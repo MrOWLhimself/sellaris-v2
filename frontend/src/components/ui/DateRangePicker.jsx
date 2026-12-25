@@ -1,7 +1,8 @@
 export function daysAgo(n) {
   const d = new Date()
   d.setDate(d.getDate() - n)
-  return d.toISOString().slice(0, 10)
+  // The business's own day, not UTC's.
+  return d.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
 }
 
 export function DateRangePicker({ from, to, onFromChange, onToChange }) {

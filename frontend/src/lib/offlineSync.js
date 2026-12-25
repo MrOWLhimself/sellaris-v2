@@ -29,6 +29,15 @@ async function runSync(tenantId) {
 
   for (const sale of due) {
     try {
+      if (sale.payload) {
+        const { error } = await supabase.rpc('till_sale', { p_tenant_id: sale.tenantId, p_branch_id: sale.branchId, p_sale: sale.payload, p_key: sale.idempotencyKey })
+        if (error) throw error
+        await removeSale(sale.localId)
+        synced++
+        continue
+      }
+
+      // Sales queued by the earlier version of the till.
       let customerId = sale.customerId || null
 
       // Customer lookup couldn't happen while offline — do it now.

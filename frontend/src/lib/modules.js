@@ -5,11 +5,13 @@ import { can, canAny } from '@/lib/permissions'
 // since they're not optional.
 export const CORE_NAV_ITEMS = [
   { to: '/', label: 'Dashboard', end: true },
+  { to: '/receipts', label: 'Receipts', needs: ['sales', 'finance'] },
   { to: '/inventory', label: 'Inventory', needs: ['inventory'] },
   { to: '/finance', label: 'Finance', needs: ['finance', 'sales'] },
   { to: '/shifts', label: 'Shifts', needs: ['shifts'] },
+  { to: '/my-work', label: 'My work' },
   { to: '/customers', label: 'Customers', needs: ['sales'] },
-  { to: '/staff', label: 'Staff', needs: ['staff'] },
+  { to: '/staff', label: 'Staff', needs: ['staff', 'payroll'] },
   { to: '/settings', label: 'Settings', needs: ['settings'] },
 ]
 
@@ -18,8 +20,8 @@ export const CORE_NAV_ITEMS = [
 // "pos" is technically optional too: a pure service/wholesale/B2B
 // business might run entirely on invoices, no till at all.
 export const MODULE_NAV_ITEMS = {
-  pos: { to: '/pos', label: 'POS / Till', needs: ['sales'] },
-  bar_flow: { to: '/bar-flow', label: 'Bar flow', needs: ['sales'] },
+  pos: { to: '/pos', label: 'Till', needs: ['sales'] },
+  bar_flow: { to: '/bar-flow', label: 'Orders to make', needs: ['sales'] },
 }
 
 // Insert POS right after Dashboard, everything else optional after

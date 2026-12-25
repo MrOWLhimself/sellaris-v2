@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { stockable } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Label, Select, Input } from '@/components/ui/Input'
@@ -23,8 +24,8 @@ export default function InventoryCounts() {
   async function loadAll() {
     setLoading(true)
     const [{ data: branchList }, { data: itemList }, { data: countList, error: countErr }] = await Promise.all([
-      supabase.from('branches').select('id, name').eq('tenant_id', staff.tenant_id),
-      supabase.from('items').select('id, name').eq('tenant_id', staff.tenant_id).order('name'),
+      supabase.from('branches').select('id, name').eq('tenant_id', staff.tenant_id).is('archived_at', null),
+      supabase.from('items').select('id, name, parent_item_id').is('archived_at', null).eq('tenant_id', staff.tenant_id).order('name'),
       supabase
         .from('inventory_counts')
         .select('id, type, status, created_at, branches(name), inventory_count_items(id, item_id, expected_stock, counted_stock, items(name))')
@@ -32,7 +33,7 @@ export default function InventoryCounts() {
         .order('created_at', { ascending: false }),
     ])
     setBranches(branchList || [])
-    setItems(itemList || [])
+    setItems(stockable(itemList))
     if (countErr) setError(countErr.message)
     else setCounts(countList || [])
     if (branchList?.length) setBranchId(staff.branch_id || branchList[0].id)
@@ -105,7 +106,7 @@ export default function InventoryCounts() {
         {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
 
         <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden mb-4">
-          <div className="grid grid-cols-[2fr_1fr_1fr] px-4.5 py-2.5 text-[11px] uppercase tracking-wide text-[var(--ink-text-muted)] border-b border-[var(--line)]">
+          <div className="grid grid-cols-[2fr_1fr_1fr] px-4.5 py-2.5 text-[12px] text-[var(--ink-text-muted)] border-b border-[var(--line)]">
             <span>Item</span>
             <span className="text-right">Expected</span>
             <span className="text-right">Counted</span>

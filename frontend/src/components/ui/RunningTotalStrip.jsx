@@ -13,7 +13,7 @@ export function RunningTotalStrip({ label, value, live = true }) {
           <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--success)]" />
         </span>
       )}
-      <span className="font-[var(--font-mono)] text-[11px] uppercase tracking-wide text-[var(--ink-text-muted)]">
+      <span className="font-[var(--font-mono)] text-[11px]  text-[var(--ink-text-muted)]">
         {label}
       </span>
       <span className="font-[var(--font-display)] text-[28px] font-medium text-[var(--gold)]">

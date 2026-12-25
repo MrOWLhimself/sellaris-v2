@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
+import { naira } from '@/lib/format'
 import { can } from '@/lib/permissions'
 import { Button } from '@/components/ui/Button'
 import { Input, Label, Select } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 
-const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
+const difference = (n) => (Number(n) === 0 ? 'Balanced' : `${naira(Math.abs(n))} ${n < 0 ? 'short' : 'over'}`)
 
 export default function Shifts() {
   const { staff } = useAuth()
@@ -35,11 +36,12 @@ export default function Shifts() {
     setLoading(true)
     // Approvers see everyone's shifts; other staff see their own.
     const scope = isFinance ? ['tenant_id', staff.tenant_id] : ['staff_id', staff.id]
-    const [{ data: mine }, { data: pending }, { data: recent }] = await Promise.all([
-      supabase.from('shifts').select('*, staff(name)').eq('staff_id', staff.id).eq('status', 'open').maybeSingle(),
-      supabase.from('shifts').select('*, staff(name)').eq(...scope).eq('status', 'pending_approval').order('closed_at', { ascending: false }),
-      supabase.from('shifts').select('*, staff(name)').eq(...scope).eq('status', 'closed').order('closed_at', { ascending: false }).limit(10),
+    const [{ data: mine, error: problem }, { data: pending }, { data: recent }] = await Promise.all([
+      supabase.from('shifts').select('*, staff:staff!shifts_staff_id_fkey(name)').eq('staff_id', staff.id).eq('status', 'open').maybeSingle(),
+      supabase.from('shifts').select('*, staff:staff!shifts_staff_id_fkey(name)').eq(...scope).eq('status', 'pending_approval').order('closed_at', { ascending: false }),
+      supabase.from('shifts').select('*, staff:staff!shifts_staff_id_fkey(name)').eq(...scope).eq('status', 'closed').order('closed_at', { ascending: false }).limit(10),
     ])
+    if (problem) { setError(problem.message); setLoading(false); return }
     setMyOpenShift(mine || null)
     setPendingApprovals(pending || [])
     setRecentShifts(recent || [])
@@ -172,7 +174,7 @@ export default function Shifts() {
             </form>
           ) : (
             <Button variant="secondary" size="sm" onClick={() => setShowMovementForm(true)} className="mb-3">
-              + Cash in / out
+              Cash in or out
             </Button>
           )}
 
@@ -195,21 +197,21 @@ export default function Shifts() {
 
       {pendingApprovals.length > 0 && (
         <>
-          <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3">Pending approval</h2>
+          <h2 className="text-[14px] font-medium mb-3">Waiting for approval</h2>
           <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden mb-8">
             {pendingApprovals.map((s, i) => (
               <div key={s.id} className={`p-4 ${i !== pendingApprovals.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
                 <div className="flex justify-between items-center mb-1.5">
                   <span className="text-[13px] font-medium">{s.staff?.name}</span>
                   <Badge tone={Math.abs(s.cash_difference) > 0 ? 'danger' : 'success'}>
-                    {s.cash_difference > 0 ? '+' : ''}{naira(s.cash_difference)} diff
+                    {difference(s.cash_difference)}
                   </Badge>
                 </div>
                 <div className="text-[12px] text-[var(--ink-text-muted)] mb-2">
-                  Expected {naira(s.closing_cash_expected)} · Counted {naira(s.closing_cash_actual)}
+                  Expected {naira(s.closing_cash_expected)}, counted {naira(s.closing_cash_actual)}
                 </div>
                 {isFinance
-                  ? <Button size="sm" variant="primary" onClick={() => approveShift(s.id)}>Approve & close</Button>
+                  ? <Button size="sm" variant="primary" onClick={() => approveShift(s.id)}>Approve</Button>
                   : <p className="text-[12px] text-[var(--ink-text-muted)]">Waiting for a manager to approve.</p>}
               </div>
             ))}
@@ -217,7 +219,7 @@ export default function Shifts() {
         </>
       )}
 
-      <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3">Recent shifts</h2>
+      <h2 className="text-[14px] font-medium mb-3">Recent shifts</h2>
       <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
         {recentShifts.length === 0 ? (
           <p className="text-[13px] text-[var(--ink-text-faint)] p-5">No closed shifts yet.</p>
@@ -231,7 +233,7 @@ export default function Shifts() {
                 </div>
               </div>
               <Badge tone={Math.abs(s.cash_difference) > 0 ? 'warning' : 'success'}>
-                {s.cash_difference > 0 ? '+' : ''}{naira(s.cash_difference)}
+                {difference(s.cash_difference)}
               </Badge>
             </div>
           ))

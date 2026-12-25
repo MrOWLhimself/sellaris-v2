@@ -1,0 +1,29 @@
+export const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`
+
+// Today's date where the business is, not in UTC (they differ after 11pm).
+export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
+export const fmtDate = (d) => (d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
+export const fmtTime = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
+export const fmtMonth = (d) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+
+export function downloadCsv(filename, headers, rows) {
+  // A leading = + - @ would run as a formula when opened in Excel.
+  const cell = (v) => {
+    // Digits that must keep their leading zeros in Excel, such as account numbers.
+    if (v?.digits !== undefined) return v.digits ? `"=""${v.digits.replace(/\D/g, '')}"""` : ''
+    let s = v == null ? '' : String(v)
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  const text = [headers, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')
+  const url = URL.createObjectURL(new Blob(['\ufeff', text], { type: 'text/csv' }))
+  Object.assign(document.createElement('a'), { href: url, download: filename }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+// 0803… becomes 234803…, which is what WhatsApp links need.
+export function whatsappLink(phone, text) {
+  let p = (phone || '').replace(/\D/g, '')
+  if (p.startsWith('0')) p = `234${p.slice(1)}`
+  return `https://wa.me/${p}?text=${encodeURIComponent(text)}`
+}

@@ -1,32 +1,28 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
+import { can, canAny } from '@/lib/permissions'
+import { Tabs } from '@/components/ui/Kit'
 
 const tabs = [
-  { to: '/staff', label: 'Employees', end: true },
-  { to: '/staff/roles', label: 'Access rights' },
+  { to: '/staff', label: 'Logins', end: true, needs: ['staff'] },
+  { to: '/staff/roles', label: 'Access rights', needs: ['staff'] },
+  { to: '/staff/records', label: 'Employee records', needs: ['payroll'] },
+  { to: '/staff/time', label: 'Hours', needs: ['staff', 'payroll'] },
+  { to: '/staff/leave', label: 'Leave', needs: ['staff', 'payroll'] },
+  { to: '/staff/payroll', label: 'Payroll', needs: ['payroll'] },
+  { to: '/staff/loans', label: 'Staff loans', needs: ['payroll'] },
 ]
 
 export default function StaffShell() {
+  const { staff } = useAuth()
+  const { pathname } = useLocation()
+  const mine = tabs.filter((t) => canAny(staff, t.needs))
+  const here = tabs.find((t) => t.to === pathname)
+  if (here && !mine.includes(here)) return <Navigate to={can(staff, 'payroll') ? '/staff/records' : mine[0]?.to || '/'} replace />
   return (
     <div>
-      <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-4">Staff</h1>
-      <div className="flex gap-1 mb-6 border-b border-[var(--line)]">
-        {tabs.map((tab) => (
-          <NavLink
-            key={tab.to}
-            to={tab.to}
-            end={tab.end}
-            className={({ isActive }) =>
-              `px-3.5 py-2.5 text-[13px] border-b-2 -mb-px transition-colors ${
-                isActive
-                  ? 'border-[var(--violet-bright)] text-[var(--ink-text)] font-medium'
-                  : 'border-transparent text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'
-              }`
-            }
-          >
-            {tab.label}
-          </NavLink>
-        ))}
-      </div>
+      <h1 className="no-print font-[var(--font-display)] text-[20px] font-medium mb-4">Staff</h1>
+      <Tabs tabs={mine} />
       <Outlet />
     </div>
   )

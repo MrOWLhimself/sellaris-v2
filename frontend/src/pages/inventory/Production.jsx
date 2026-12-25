@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { stockable } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Label, Select, Input } from '@/components/ui/Input'
@@ -23,8 +24,8 @@ export default function Production() {
   async function loadAll() {
     setLoading(true)
     const [{ data: branchList }, { data: itemList }, { data: runList, error: runErr }] = await Promise.all([
-      supabase.from('branches').select('id, name').eq('tenant_id', staff.tenant_id),
-      supabase.from('items_costed').select('id, name, cost').eq('tenant_id', staff.tenant_id).order('name'),
+      supabase.from('branches').select('id, name').eq('tenant_id', staff.tenant_id).is('archived_at', null),
+      supabase.from('items_costed').select('id, name, cost, parent_item_id').is('archived_at', null).eq('tenant_id', staff.tenant_id).order('name'),
       supabase
         .from('production_orders')
         .select('id, status, qty_produced, created_at, branches(name), output:items!production_orders_output_item_id_fkey(name), production_ingredients(id, qty_used, items(name))')
@@ -32,7 +33,7 @@ export default function Production() {
         .order('created_at', { ascending: false }),
     ])
     setBranches(branchList || [])
-    setItems(itemList || [])
+    setItems(stockable(itemList))
     if (runErr) setError(runErr.message)
     else setRuns(runList || [])
     if (branchList?.length) setBranchId(staff.branch_id || branchList[0].id)

@@ -9,8 +9,8 @@ import { AppShell } from '@/components/layout/AppShell'
 import Login from '@/pages/Login'
 import Dashboard from '@/pages/Dashboard'
 import POS from '@/pages/POS'
-import ComingSoon from '@/pages/ComingSoon'
 import InventoryShell from '@/pages/inventory/InventoryShell'
+import CategoriesAndExtras from '@/pages/inventory/CategoriesAndExtras'
 import ItemsList from '@/pages/inventory/ItemsList'
 import PurchaseOrders from '@/pages/inventory/PurchaseOrders'
 import TransferOrders from '@/pages/inventory/TransferOrders'
@@ -24,15 +24,11 @@ import BarFlow from '@/pages/BarFlow'
 import FinanceShell from '@/pages/finance/FinanceShell'
 import Payments from '@/pages/finance/Payments'
 import Expenses from '@/pages/finance/Expenses'
-import ProfitAndLoss from '@/pages/finance/ProfitAndLoss'
-import ReportsShell from '@/pages/finance/reports/ReportsShell'
-import SalesSummary from '@/pages/finance/reports/SalesSummary'
-import SalesByItem from '@/pages/finance/reports/SalesByItem'
-import SalesByCategory from '@/pages/finance/reports/SalesByCategory'
-import SalesByEmployee from '@/pages/finance/reports/SalesByEmployee'
-import SalesByPaymentType from '@/pages/finance/reports/SalesByPaymentType'
-import Discounts from '@/pages/finance/reports/Discounts'
-import Taxes from '@/pages/finance/reports/Taxes'
+import Bills from '@/pages/finance/Bills'
+import Accounts from '@/pages/finance/Accounts'
+import Entries from '@/pages/finance/Entries'
+import Bank from '@/pages/finance/Bank'
+import Reports, { ByCategory, ByDay, ByEmployee, ByItem, ByPaymentType, Discounts, Vat } from '@/pages/finance/Reports'
 import Customers from '@/pages/Customers'
 import Shifts from '@/pages/shifts/Shifts'
 import PublicMenu from '@/pages/PublicMenu'
@@ -47,6 +43,17 @@ import Stores from '@/pages/settings/Stores'
 import StaffShell from '@/pages/staff/StaffShell'
 import Employees from '@/pages/staff/Employees'
 import AccessRights from '@/pages/staff/AccessRights'
+import Records from '@/pages/staff/Records'
+import Hours from '@/pages/staff/Hours'
+import Leave from '@/pages/staff/Leave'
+import Payroll from '@/pages/staff/Payroll'
+import Loans from '@/pages/staff/Loans'
+import MyWork from '@/pages/MyWork'
+import Receipts from '@/pages/Receipts'
+import CustomerDisplay from '@/pages/CustomerDisplay'
+import ForgotPassword from '@/pages/ForgotPassword'
+import ResetPassword from '@/pages/ResetPassword'
+import Billing from '@/pages/settings/Billing'
 
 export default function App() {
   return (
@@ -57,6 +64,9 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/display" element={<CustomerDisplay />} />
           <Route path="/menu/:slug" element={<PublicMenu />} />
           <Route
             element={
@@ -66,9 +76,12 @@ export default function App() {
             }
           >
             <Route path="/" element={<Dashboard />} />
+            <Route path="/my-work" element={<MyWork />} />
+            <Route path="/receipts" element={<RequirePermission any={['sales', 'finance']}><Receipts /></RequirePermission>} />
             <Route path="/pos" element={<RequirePermission any={['sales']}><POS /></RequirePermission>} />
             <Route path="/inventory" element={<RequirePermission any={['inventory']}><InventoryShell /></RequirePermission>}>
               <Route index element={<ItemsList />} />
+              <Route path="categories" element={<CategoriesAndExtras />} />
               <Route path="purchase-orders" element={<PurchaseOrders />} />
               <Route path="transfer-orders" element={<TransferOrders />} />
               <Route path="adjustments" element={<StockAdjustments />} />
@@ -81,23 +94,31 @@ export default function App() {
             <Route path="/bar-flow" element={<RequirePermission any={['sales']}><BarFlow /></RequirePermission>} />
             <Route path="/finance" element={<RequirePermission any={['finance', 'sales']}><FinanceShell /></RequirePermission>}>
               <Route index element={<Payments />} />
-              <Route path="reports" element={<RequirePermission any={['finance']}><ReportsShell /></RequirePermission>}>
-                <Route index element={<SalesSummary />} />
-                <Route path="by-item" element={<SalesByItem />} />
-                <Route path="by-category" element={<SalesByCategory />} />
-                <Route path="by-employee" element={<SalesByEmployee />} />
-                <Route path="by-payment-type" element={<SalesByPaymentType />} />
+              <Route path="reports" element={<RequirePermission any={['finance']}><Reports /></RequirePermission>}>
+                <Route index element={<ByDay />} />
+                <Route path="by-item" element={<ByItem />} />
+                <Route path="by-category" element={<ByCategory />} />
+                <Route path="by-employee" element={<ByEmployee />} />
+                <Route path="by-payment-type" element={<ByPaymentType />} />
                 <Route path="discounts" element={<Discounts />} />
-                <Route path="taxes" element={<Taxes />} />
+                <Route path="taxes" element={<Vat />} />
               </Route>
               <Route path="expenses" element={<RequirePermission any={['finance']}><Expenses /></RequirePermission>} />
-              <Route path="profit-loss" element={<RequirePermission any={['finance']}><ProfitAndLoss /></RequirePermission>} />
+              <Route path="bills" element={<RequirePermission any={['finance']}><Bills /></RequirePermission>} />
+              <Route path="accounts" element={<RequirePermission any={['finance']}><Accounts /></RequirePermission>} />
+              <Route path="entries" element={<RequirePermission any={['finance']}><Entries /></RequirePermission>} />
+              <Route path="bank" element={<RequirePermission any={['finance']}><Bank /></RequirePermission>} />
             </Route>
             <Route path="/customers" element={<RequirePermission any={['sales']}><Customers /></RequirePermission>} />
             <Route path="/shifts" element={<RequirePermission any={['shifts']}><Shifts /></RequirePermission>} />
-            <Route path="/staff" element={<RequirePermission any={['staff']}><StaffShell /></RequirePermission>}>
+            <Route path="/staff" element={<RequirePermission any={['staff', 'payroll']}><StaffShell /></RequirePermission>}>
               <Route index element={<Employees />} />
               <Route path="roles" element={<AccessRights />} />
+              <Route path="records" element={<Records />} />
+              <Route path="time" element={<Hours />} />
+              <Route path="leave" element={<Leave />} />
+              <Route path="payroll" element={<Payroll />} />
+              <Route path="loans" element={<Loans />} />
             </Route>
             <Route path="/settings" element={<RequirePermission any={['settings']}><SettingsShell /></RequirePermission>}>
               <Route index element={<Features />} />
@@ -105,6 +126,7 @@ export default function App() {
               <Route path="loyalty" element={<Loyalty />} />
               <Route path="taxes" element={<TaxesSettings />} />
               <Route path="receipt" element={<Receipt />} />
+              <Route path="billing" element={<Billing />} />
               <Route path="stores" element={<Stores />} />
             </Route>
           </Route>

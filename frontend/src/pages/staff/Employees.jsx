@@ -1,132 +1,131 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
-import { Button } from '@/components/ui/Button'
-import { Input, Label, Select } from '@/components/ui/Input'
-import { Badge } from '@/components/ui/Badge'
+import { get, rpc } from '@/lib/api'
+import { can } from '@/lib/permissions'
+import { fmtDate, whatsappLink } from '@/lib/format'
 import { logAudit } from '@/lib/audit'
+import { Button } from '@/components/ui/Button'
+import { Input, Select } from '@/components/ui/Input'
+import { Badge } from '@/components/ui/Badge'
+import { DataTable, ErrorText, Field, Heading, Loading, Modal, PageIntro, SaveBar, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
+
+const joinLink = (email) => `${window.location.origin}${window.location.pathname}#/signup?join=${encodeURIComponent(email)}`
 
 export default function Employees() {
   const { staff } = useAuth()
-  const [employees, setEmployees] = useState([])
-  const [pendingInvites, setPendingInvites] = useState([])
-  const [roles, setRoles] = useState([])
-  const [branches, setBranches] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [showForm, setShowForm] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(null)
-
-  const [email, setEmail] = useState('')
-  const [roleId, setRoleId] = useState('')
-  const [branchId, setBranchId] = useState('')
-
-  async function load() {
-    setLoading(true)
-    const [{ data: emp }, { data: invites }, { data: roleList }, { data: branchList }] = await Promise.all([
-      supabase.from('staff').select('id, name, role, created_at, roles(name), branches(name)').eq('tenant_id', staff.tenant_id).order('created_at'),
-      supabase.from('staff_invitations').select('id, email, created_at, roles(name)').eq('tenant_id', staff.tenant_id).eq('accepted', false).order('created_at', { ascending: false }),
-      supabase.from('roles').select('id, name').eq('tenant_id', staff.tenant_id).order('name'),
-      supabase.from('branches').select('id, name').eq('tenant_id', staff.tenant_id).eq('is_warehouse', false),
+  const [editing, setEditing] = useState(null)
+  const [inviting, setInviting] = useState(false)
+  const [invite, setInvite] = useState(null)
+  const { data, error, loading, reload } = useLoad(async () => {
+    const [people, invites, roles, branches] = await Promise.all([
+      get(supabase.from('staff').select('id, name, role, role_id, branch_id, active, roles(name), branches(name)').eq('tenant_id', staff.tenant_id).order('created_at')),
+      get(supabase.from('staff_invitations').select('id, email, created_at, roles(name)').eq('tenant_id', staff.tenant_id).eq('accepted', false).is('cancelled_at', null).order('created_at', { ascending: false })),
+      get(supabase.from('roles').select('id, name').eq('tenant_id', staff.tenant_id).order('name')),
+      get(supabase.from('branches').select('id, name').eq('tenant_id', staff.tenant_id).eq('is_warehouse', false).is('archived_at', null).order('name')),
     ])
-    setEmployees(emp || [])
-    setPendingInvites(invites || [])
-    setRoles(roleList || [])
-    setBranches(branchList || [])
-    if (roleList?.length && !roleId) setRoleId(roleList.find((r) => r.name === 'Cashier')?.id || roleList[0].id)
-    if (branchList?.length && !branchId) setBranchId(branchList[0].id)
-    setLoading(false)
-  }
-
-  useEffect(() => { load() }, [staff.tenant_id])
-
-  async function sendInvite(e) {
-    e.preventDefault()
-    setError(null)
-    if (!email.trim()) return
-    setSaving(true)
-    const { error } = await supabase.from('staff_invitations').insert({
-      tenant_id: staff.tenant_id,
-      email: email.trim().toLowerCase(),
-      role_id: roleId || null,
-      branch_id: branchId || null,
-      invited_by: staff.id,
-    })
-    setSaving(false)
-    if (error) { setError(error.message); return }
-    logAudit('staff_invited', { email: email.trim().toLowerCase(), role_id: roleId, branch_id: branchId }, staff.tenant_id)
-    setEmail('')
-    setShowForm(false)
-    load()
-  }
-
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
-
+    return { people, invites, roles, branches }
+  }, [staff.tenant_id])
+  if (loading) return <Loading />
+  const { people = [], invites = [], roles = [], branches = [] } = data || {}
+  const isBoss = ['owner', 'administrator'].includes((staff.roleName || staff.role || '').toLowerCase())
+  const grantable = roles.filter((r) => r.name.toLowerCase() !== 'owner' && (isBoss || r.name.toLowerCase() !== 'administrator'))
   return (
     <div>
-      <div className="flex justify-between items-center mb-4">
-        <p className="text-[13px] text-[var(--ink-text-muted)]">
-          Invite by email — they'll be added automatically once they sign up with that address.
-        </p>
-        <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
-          {showForm ? 'Cancel' : '+ Invite employee'}
-        </Button>
-      </div>
-
-      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
-
-      {showForm && (
-        <form onSubmit={sendInvite} className="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] p-5 mb-6">
-          <div className="grid grid-cols-3 gap-4 mb-4">
-            <div>
-              <Label>Email</Label>
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            </div>
-            <div>
-              <Label>Role</Label>
-              <Select value={roleId} onChange={(e) => setRoleId(e.target.value)}>
-                {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-              </Select>
-            </div>
-            <div>
-              <Label>Branch</Label>
-              <Select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </Select>
-            </div>
-          </div>
-          <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Sending…' : 'Send invite'}
-          </Button>
-        </form>
+      <PageIntro action={<Button variant="primary" onClick={() => setInviting(true)}>Invite someone</Button>}>People who can sign in. Tap a person to change their role or store, or to switch off their login when they leave.</PageIntro>
+      <ErrorText>{error}</ErrorText>
+      <DataTable rows={people} onRow={setEditing} empty="No one yet." columns={[
+        { label: 'Name', get: (p) => p.name }, { label: 'Role', get: (p) => p.roles?.name || p.role }, { label: 'Store', get: (p) => p.branches?.name || '—' },
+        { label: 'Login', get: (p) => <Badge tone={p.active ? 'success' : 'neutral'}>{p.active ? 'On' : 'Switched off'}</Badge> },
+      ]} />
+      {invites.length > 0 && (
+        <div className="mt-7"><Heading>Waiting to join</Heading>
+          <DataTable rows={invites} onRow={setInvite} empty="" columns={[{ label: 'Email', get: (i) => i.email }, { label: 'Role', get: (i) => i.roles?.name }, { label: 'Invited', get: (i) => fmtDate(i.created_at) }]} /></div>
       )}
-
-      <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3">Employees</h2>
-      <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden mb-6">
-        {employees.map((e, i) => (
-          <div key={e.id} className={`flex justify-between items-center p-4 ${i !== employees.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
-            <div>
-              <div className="text-[13px] font-medium">{e.name}</div>
-              <div className="text-[12px] text-[var(--ink-text-muted)]">{e.branches?.name || 'No branch'}</div>
-            </div>
-            <Badge tone="info">{e.roles?.name || e.role}</Badge>
-          </div>
-        ))}
-      </div>
-
-      {pendingInvites.length > 0 && (
-        <>
-          <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3">Pending invites</h2>
-          <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
-            {pendingInvites.map((inv, i) => (
-              <div key={inv.id} className={`flex justify-between items-center p-4 ${i !== pendingInvites.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
-                <span className="text-[13px]">{inv.email}</span>
-                <Badge tone="warning">{inv.roles?.name || 'Pending'}</Badge>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+      {inviting && <InviteForm {...{ branches }} roles={grantable} onClose={() => setInviting(false)} onDone={(i) => { setInviting(false); setInvite(i); reload() }} />}
+      {invite && <InviteShare invite={invite} onClose={() => setInvite(null)} onDone={() => { setInvite(null); reload() }} />}
+      {editing && <StaffForm person={editing} roles={editing.roles?.name === 'Owner' || !can(staff, 'staff') ? roles : [...grantable, ...roles.filter((r) => r.id === editing.role_id && !grantable.includes(r))]} branches={branches} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload() }} />}
     </div>
+  )
+}
+
+function InviteForm({ roles, branches, onClose, onDone }) {
+  const { staff } = useAuth()
+  const { busy, error, save } = useSave()
+  const [email, setEmail] = useState('')
+  const [roleId, setRoleId] = useState(roles.find((r) => r.name === 'Cashier')?.id || roles[0]?.id || '')
+  const [branchId, setBranchId] = useState(branches[0]?.id || '')
+  async function submit(e) {
+    e.preventDefault()
+    const clean = email.trim().toLowerCase()
+    if (await save(async () => {
+      await get(supabase.from('staff_invitations').insert({ tenant_id: staff.tenant_id, email: clean, role_id: roleId, branch_id: branchId || null, invited_by: staff.id }))
+      logAudit('staff_invited', { email: clean, role_id: roleId, branch_id: branchId }, staff.tenant_id)
+    })) onDone({ email: clean })
+  }
+  return (
+    <Modal title="Invite someone" onClose={onClose}>
+      <form onSubmit={submit} className="grid gap-4">
+        <Field label="Their email" hint="They must sign up with this exact email."><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Role"><Select value={roleId} onChange={(e) => setRoleId(e.target.value)} required>{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
+          <Field label="Store"><Select value={branchId} onChange={(e) => setBranchId(e.target.value)}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
+        </div>
+        <ErrorText>{error}</ErrorText>
+        <SaveBar busy={busy} label="Create invite" onCancel={onClose} />
+      </form>
+    </Modal>
+  )
+}
+
+function InviteShare({ invite, onClose, onDone }) {
+  const { staff } = useAuth()
+  const { busy, error, save } = useSave()
+  const [copied, setCopied] = useState(false)
+  const link = joinLink(invite.email)
+  const message = `${staff.businessName} has invited you to Sellaris. Create your login here with the email ${invite.email}: ${link}`
+  const cancel = async () => {
+    if (await save(async () => { if (!(await get(supabase.from('staff_invitations').update({ cancelled_at: new Date().toISOString() }).eq('id', invite.id).select('id'))).length) throw new Error('Not cancelled: you don’t have permission.') })) onDone()
+  }
+  return (
+    <Modal title="Send them the link" onClose={onClose}>
+      <p className="text-[13px] text-[var(--ink-text-muted)] mb-4">Sellaris does not email the invite. Send this link yourself. If they already have a login, they only need to sign in with {invite.email}.</p>
+      <Input readOnly value={link} aria-label="Invite link" onFocus={(e) => e.target.select()} className="mb-4" />
+      <ErrorText>{error}</ErrorText>
+      <div className="grid grid-cols-2 gap-2">
+        <Button onClick={async () => { try { await navigator.clipboard.writeText(message); setCopied(true) } catch { setCopied(false) } }}>{copied ? 'Copied' : 'Copy message'}</Button>
+        <a href={whatsappLink('', message)} target="_blank" rel="noreferrer" className="h-10 rounded-[var(--radius)] bg-[var(--violet)] text-white text-[14px] font-medium flex items-center justify-center">Send on WhatsApp</a>
+      </div>
+      {invite.id && <button disabled={busy} onClick={cancel} className="text-[13px] text-[var(--danger)] mt-5">Cancel this invite</button>}
+    </Modal>
+  )
+}
+
+function StaffForm({ person, roles, branches, onClose, onDone }) {
+  const { staff, refreshStaff } = useAuth()
+  const { busy, error, save } = useSave()
+  const [f, setF] = useState({ name: person.name, role_id: person.role_id || roles.find((r) => r.name.toLowerCase() === person.role)?.id || '', branch_id: person.branch_id || '', active: person.active })
+  const isOwner = person.roles?.name === 'Owner' || person.role === 'owner'
+  const isMe = person.id === staff.id
+  async function submit(e) {
+    e.preventDefault()
+    if (await save(() => rpc('update_staff_member', { p_staff_id: person.id, p_name: f.name, p_role_id: f.role_id, p_branch_id: f.branch_id || null, p_active: f.active }))) {
+      if (isMe) refreshStaff()
+      onDone()
+    }
+  }
+  return (
+    <Modal title={person.name} onClose={onClose}>
+      <form onSubmit={submit} className="grid gap-4">
+        <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Role"><Select value={f.role_id} disabled={isOwner || isMe} onChange={(e) => setF({ ...f, role_id: e.target.value })} required><option value="">Choose…</option>{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
+          <Field label="Store"><Select value={f.branch_id} onChange={(e) => setF({ ...f, branch_id: e.target.value })}><option value="">None</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
+        </div>
+        {!isOwner && !isMe && <ToggleRow title="Can sign in" desc="Turn off when someone leaves. Their past sales stay." checked={f.active} onChange={(v) => setF({ ...f, active: v })} />}
+        <ErrorText>{error}</ErrorText>
+        <SaveBar busy={busy} onCancel={onClose} />
+      </form>
+    </Modal>
   )
 }

@@ -1,476 +1,374 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
+import { Input, Select } from '@/components/ui/Input'
+import { ErrorText, Field, Modal, Muted } from '@/components/ui/Kit'
+import { ItemOptions } from '@/components/pos/ItemOptions'
+import { PayDialog } from '@/components/pos/PayDialog'
+import { PrintButtons, ReceiptSheet } from '@/components/ReceiptSheet'
+import { Scanner, canScan } from '@/components/Scanner'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
-import { buildReceiptBytes, printViaBluetooth, printViaSerial } from '@/lib/printer'
+import { get, getAll, getSettings, rpc } from '@/lib/api'
+import { can } from '@/lib/permissions'
+import { naira } from '@/lib/format'
+import { readWeightBarcode, saleTotals } from '@/lib/money'
 import { queueSale, getAllQueuedSales, retrySale, removeSale } from '@/lib/offlineQueue'
 import { syncPendingSales } from '@/lib/offlineSync'
 import { isNetworkError } from '@/lib/errors'
 import { logAudit } from '@/lib/audit'
 
-const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
-
-const ALL_ORDER_TYPES = [
-  { value: 'table', label: 'Table' },
+const ORDER_TYPES = [
+  { value: 'table', label: 'Table', tables: true },
   { value: 'walk_in', label: 'Walk-in' },
   { value: 'takeaway', label: 'Takeaway' },
   { value: 'delivery', label: 'Delivery' },
-  { value: 'bar_tab', label: 'Bar tab' },
+  { value: 'bar_tab', label: 'Bar tab', tables: true },
 ]
 
-// Non-hospitality businesses (retail, pharmacy, etc.) never see
-// "Table" or "Bar tab" — those are the hospitality operational layer,
-// not a universal-core assumption.
-const CORE_ORDER_TYPES = ALL_ORDER_TYPES.filter((t) => !['table', 'bar_tab'].includes(t.value))
-
 // Last menu seen on this device, so the till still opens without internet.
-const menuKey = (branchId) => `sellaris-menu-${branchId}`
-function readCachedMenu(branchId) {
-  try {
-    return JSON.parse(localStorage.getItem(menuKey(branchId)))
-  } catch {
-    return null
+const menuKey = (branchId) => `sellaris-till-${branchId}`
+const draftKey = (branchId, staffId) => `sellaris-draft-${branchId}-${staffId}`
+function readStore(store, key) {
+  try { return JSON.parse(store.getItem(key)) } catch { return null }
+}
+function writeStore(store, key, value) {
+  try { store.setItem(key, JSON.stringify(value)) } catch { /* storage full or blocked */ }
+}
+
+async function loadTill(tenantId, branchId) {
+  const [settings, categories, items, stock, groups, links] = await Promise.all([
+    getSettings(tenantId),
+    get(supabase.from('categories').select('id, name, sort_order, station').eq('tenant_id', tenantId).order('sort_order')),
+    getAll(() => supabase.from('items').select('id, name, price, low_stock_threshold, category_id, representation_type, color, image_url, sku, barcode, track_stock, is_active, parent_item_id, variant_label')
+      .eq('tenant_id', tenantId).is('archived_at', null).order('name').order('id')),
+    getAll(() => supabase.from('item_stock').select('item_id, stock').eq('branch_id', branchId).order('item_id')),
+    get(supabase.from('modifier_groups').select('id, name, min_select, max_select, modifier_options(id, name, price, sort_order)').eq('tenant_id', tenantId).order('name')),
+    getAll(() => supabase.from('item_modifier_groups').select('item_id, group_id').order('item_id').order('group_id')),
+  ])
+  const { vat_rate, payment_types, settings: s } = settings
+  return {
+    vatRate: Number(vat_rate ?? 0.075), paymentTypes: payment_types.length ? payment_types : ['cash'], settings: s, categories, items, links,
+    stock: Object.fromEntries(stock.map((r) => [r.item_id, Number(r.stock)])),
+    groups: groups.map((g) => ({ ...g, options: [...g.modifier_options].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)) })),
   }
+}
+
+// Items as the till shows them: sizes and colours sit inside their parent.
+function buildMenu(till) {
+  const groupsOf = (id) => till.links.filter((l) => l.item_id === id).map((l) => till.groups.find((g) => g.id === l.group_id)).filter(Boolean)
+  const children = new Map()
+  for (const i of till.items) if (i.parent_item_id) children.set(i.parent_item_id, [...(children.get(i.parent_item_id) || []), i])
+  return till.items.filter((i) => !i.parent_item_id).map((i) => {
+    const kids = children.get(i.id) || []
+    return { ...i, price: Number(i.price), hasVariants: kids.length > 0, groups: groupsOf(i.id), variants: kids.filter((k) => k.is_active).map((k) => ({ ...k, price: Number(k.price) })) }
+  }).filter((i) => (i.hasVariants ? i.variants.length > 0 : i.is_active))
 }
 
 export default function POS() {
   const { staff } = useAuth()
-  const { activeBranchId } = useBranch()
-  const [vatRate, setVatRate] = useState(0.075)
-  const [categories, setCategories] = useState([])
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState(null) // menu couldn't load: nothing to sell from
-  const [saleError, setSaleError] = useState(null) // this sale was refused: shown beside the order
-  const [reloadKey, setReloadKey] = useState(0)
-  const saleKeyRef = useRef(null)
-  const hasTables = staff.enabledModules?.includes('bar_flow')
-  const ORDER_TYPES = hasTables ? ALL_ORDER_TYPES : CORE_ORDER_TYPES
-  const [tableLabel, setTableLabel] = useState(hasTables ? 'Table 1' : 'Sale')
-  const [orderType, setOrderType] = useState(hasTables ? 'table' : 'walk_in')
+  const { activeBranchId, availableBranches } = useBranch()
+  const isFinance = can(staff, 'finance')
+  const hasTables = !!staff.enabledModules?.includes('bar_flow')
+  const branchName = availableBranches.find((b) => b.id === activeBranchId)?.name || staff.branchName
 
-  const [activeCategory, setActiveCategory] = useState('All')
-  const [cart, setCart] = useState([]) // [{ id, qty }]
-  const [sentToBar, setSentToBar] = useState(false)
+  const [till, setTill] = useState(null)
+  const [loadError, setLoadError] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [category, setCategory] = useState('All')
+  const [search, setSearch] = useState('')
+  const [scanNote, setScanNote] = useState(null)
+  const [online, setOnline] = useState(navigator.onLine)
+
+  const [cart, setCart] = useState([])
+  const [label, setLabel] = useState('')
+  const [orderType, setOrderType] = useState(hasTables ? 'table' : 'walk_in')
+  const [phone, setPhone] = useState('')
+  const [customer, setCustomer] = useState(null)
+  const [discount, setDiscount] = useState(null)
+  const [ticket, setTicket] = useState(null) // open ticket being added to
+  const saleKey = useRef(null)
+
+  const [dialog, setDialog] = useState(null) // options | pay | tickets | scan | discount
+  const [choosing, setChoosing] = useState(null)
   const [saving, setSaving] = useState(false)
-  const [customerPhone, setCustomerPhone] = useState('')
-  const [customerId, setCustomerId] = useState(null)
-  const [customerLookupBusy, setCustomerLookupBusy] = useState(false)
-  const [printing, setPrinting] = useState(null)
-  const [printError, setPrintError] = useState(null)
-  const [offlineQueued, setOfflineQueued] = useState(false)
+  const [saleError, setSaleError] = useState(null)
+  const [done, setDone] = useState(null) // { receipt, offline, change }
+  const [openReceipt, setOpenReceipt] = useState(null)
   const [queuedSales, setQueuedSales] = useState([])
   const [retrying, setRetrying] = useState(null)
+  const searchRef = useRef(null)
+  const showCart = useRef(null)
+  const [cartInView, setCartInView] = useState(false)
 
+  // ---------- Loading ----------
   useEffect(() => {
     let cancelled = false
-
-    async function load() {
-      setLoading(true)
-      setLoadError(null)
-
-      if (!activeBranchId) {
-        setLoadError('No branch assigned to your account yet. Ask an owner to assign you to a store.')
-        setLoading(false)
-        return
-      }
-
-      // Open on the last known menu straight away, then refresh it.
-      const cached = readCachedMenu(activeBranchId)
-      if (cached) {
-        setVatRate(cached.vatRate)
-        setCategories(cached.categories)
-        setItems(cached.items)
-        setLoading(false)
-      }
-
-      const [{ data: tenant }, { data: cats, error: catErr }, { data: itms, error: itmErr }, { data: stockRows, error: stockErr }] = await Promise.all([
-        supabase.from('tenants').select('vat_rate').eq('id', staff.tenant_id).maybeSingle(),
-        supabase
-          .from('categories')
-          .select('id, name, sort_order')
-          .eq('tenant_id', staff.tenant_id)
-          .order('sort_order'),
-        supabase
-          .from('items')
-          .select('id, name, price, low_stock_threshold, category_id, representation_type, color, image_url')
-          .eq('tenant_id', staff.tenant_id)
-          .eq('is_active', true)
-          .order('name'),
-        supabase
-          .from('item_stock')
-          .select('item_id, stock')
-          .eq('branch_id', activeBranchId),
-      ])
-
+    if (!activeBranchId) { setLoadError('No store is assigned to you yet. Ask the owner to assign you to one.'); return }
+    setLoadError(null)
+    const cached = readStore(localStorage, menuKey(activeBranchId))
+    setTill(cached)
+    loadTill(staff.tenant_id, activeBranchId).then((fresh) => {
       if (cancelled) return
-
-      if (tenant?.vat_rate != null) setVatRate(Number(tenant.vat_rate))
-
-      if (catErr || itmErr || stockErr) {
-        if (!cached) setLoadError((catErr || itmErr || stockErr).message)
-      } else {
-        const stockByItem = Object.fromEntries((stockRows || []).map((s) => [s.item_id, s.stock]))
-        setCategories(cats || [])
-        const menuItems = (itms || []).map((i) => ({ ...i, stock: stockByItem[i.id] ?? 0 }))
-        setItems(menuItems)
-        try {
-          localStorage.setItem(menuKey(activeBranchId), JSON.stringify({
-            vatRate: Number(tenant?.vat_rate ?? 0.075), categories: cats || [], items: menuItems,
-          }))
-        } catch {
-          // Storage full or blocked: only the offline menu is lost.
-        }
-      }
-      setLoading(false)
-    }
-
-    load()
+      setTill(fresh)
+      writeStore(localStorage, menuKey(activeBranchId), fresh)
+    }).catch((e) => { if (!cancelled && !cached) setLoadError(e.message) })
     return () => { cancelled = true }
   }, [staff.tenant_id, activeBranchId, reloadKey])
 
-  async function refreshQueuedSales() {
-    const all = await getAllQueuedSales()
-    setQueuedSales(all.filter((s) => s.branchId === activeBranchId))
+  // An unfinished order survives a refresh, with the same sale key.
+  useEffect(() => {
+    const d = activeBranchId && readStore(sessionStorage, draftKey(activeBranchId, staff.id))
+    resetOrder()
+    if (d?.cart?.length) {
+      setCart(d.cart); setLabel(d.label); setOrderType(d.orderType); setPhone(d.phone); setCustomer(d.customer); setDiscount(d.discount); setTicket(d.ticket)
+      saleKey.current = d.key
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeBranchId, staff.id])
+  const saveDraft = useCallback(() => {
+    if (activeBranchId) writeStore(sessionStorage, draftKey(activeBranchId, staff.id), done ? null : { cart, label, orderType, phone, customer, discount, ticket, key: saleKey.current })
+  }, [activeBranchId, staff.id, cart, label, orderType, phone, customer, discount, ticket, done])
+  useEffect(saveDraft, [saveDraft])
+
+  const refreshQueue = useCallback(async () => {
+    setQueuedSales((await getAllQueuedSales()).filter((s) => s.branchId === activeBranchId))
+  }, [activeBranchId])
+  useEffect(() => {
+    refreshQueue()
+    const timer = setInterval(refreshQueue, 5000)
+    const flip = () => setOnline(navigator.onLine)
+    window.addEventListener('online', flip)
+    window.addEventListener('offline', flip)
+    return () => { clearInterval(timer); window.removeEventListener('online', flip); window.removeEventListener('offline', flip) }
+  }, [refreshQueue])
+
+  // A USB scanner types like a keyboard, so send its keys to the search box.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) return
+      searchRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // ---------- The order ----------
+  const menu = useMemo(() => (till ? buildMenu(till) : []), [till])
+  const settings = till?.settings || {}
+  const inCart = (id) => cart.filter((l) => l.item_id === id).reduce((s, l) => s + l.qty, 0)
+  const stockOf = (i) => till.stock[i.id] ?? 0
+  const soldOut = (i) => (i.hasVariants ? i.variants.every((v) => soldOut(v)) : i.track_stock !== false && stockOf(i) <= 0)
+  const totals = saleTotals(cart, till?.vatRate ?? 0, discount)
+
+  function changed() { saleKey.current = null; setSaleError(null) }
+  function resetOrder() {
+    setCart([]); setLabel(''); setPhone(''); setCustomer(null); setDiscount(null); setTicket(null); setDone(null); setDialog(null); changed()
   }
 
-  useEffect(() => {
-    refreshQueuedSales()
-    const interval = setInterval(refreshQueuedSales, 5000)
-    return () => clearInterval(interval)
-  }, [activeBranchId])
+  function addLine({ item, qty = 1, modifiers = [], note = '', price = Number(item.price) }) {
+    const key = [item.id, ...modifiers.map((m) => m.id).sort(), note].join('|')
+    if (done) resetOrder() // the last order is saved: never sell it twice
+    else changed()
+    setCart((prev) => {
+      const lines = done ? [] : prev
+      const at = lines.find((l) => l.key === key)
+      if (at) return lines.map((l) => (l === at ? { ...l, qty: Math.round((l.qty + qty) * 100) / 100 } : l))
+      return [...lines, { key, item_id: item.id, name: item.name, price, qty, note, modifiers: modifiers.map((m) => ({ id: m.id, name: m.name, price: Number(m.price) })) }]
+    })
+  }
+  function tapItem(item) {
+    if (soldOut(item)) return
+    if (item.hasVariants || item.groups.length) { setChoosing(item); setDialog('options') } else addLine({ item })
+  }
+  function setQty(key, qty) {
+    changed()
+    setCart((prev) => prev.map((l) => (l.key === key ? { ...l, qty: Math.round(qty * 100) / 100 } : l)).filter((l) => l.qty > 0))
+  }
 
-  async function handleRetrySale(localId) {
+  function findCode(code) {
+    const c = code.trim().toLowerCase()
+    const match = (x) => till.items.find((i) => i.is_active && ((i.barcode || '').toLowerCase() === x || (i.sku || '').toLowerCase() === x))
+    const exact = match(c)
+    if (exact) return { item: exact, qty: 1 }
+    const w = settings.weight_embedded_barcodes && readWeightBarcode(c)
+    const item = w && (match(w.itemCode) || match(String(Number(w.itemCode))))
+    return item ? { item, qty: w.qty } : null
+  }
+  function applyCode(code) {
+    const hit = findCode(code)
+    if (!hit) { setScanNote({ bad: true, text: `No item has the code ${code.trim()}.` }); return false }
+    if (soldOut(hit.item)) { setScanNote({ bad: true, text: `${hit.item.name} is out of stock.` }); return true }
+    const top = menu.find((m) => m.id === (hit.item.parent_item_id || hit.item.id))
+    if (top?.groups.length) { setChoosing({ ...top, ...hit.item, variants: [], groups: top.groups }); setDialog('options') } else addLine(hit)
+    setScanNote({ text: `Added ${hit.item.name}${hit.qty !== 1 ? `, ${hit.qty}` : ''}.` })
+    return true
+  }
+  function submitSearch(e) {
+    e.preventDefault()
+    if (!search.trim()) return
+    if (findCode(search)) { applyCode(search); setSearch(''); return }
+    if (visible.length === 1) { tapItem(visible[0]); setSearch(''); setScanNote(null) } else if (!visible.length) applyCode(search)
+  }
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (q) return menu.filter((i) => [i, ...i.variants].some((x) => `${x.name} ${x.sku || ''} ${x.barcode || ''}`.toLowerCase().includes(q)))
+    if (category === 'All') return menu
+    const cat = till?.categories.find((c) => c.name === category)
+    return menu.filter((i) => i.category_id === cat?.id)
+  }, [search, menu, category, till])
+
+  async function lookUpCustomer() {
+    const p = phone.trim()
+    if (!p || !navigator.onLine) { setCustomer(null); return }
+    const { data } = await supabase.from('customers').select('id, name, phone, loyalty_points').eq('tenant_id', staff.tenant_id).eq('phone', p).is('archived_at', null).order('created_at').limit(1)
+    setCustomer(data?.[0] ? { ...data[0], points: Number(data[0].loyalty_points) } : null)
+  }
+
+  // ---------- Second screen ----------
+  useEffect(() => {
+    if (!settings.customer_display || !('BroadcastChannel' in window)) return
+    const ch = new BroadcastChannel('sellaris-display')
+    const send = () => ch.postMessage({ business: staff.businessName, thanks: !!done, lines: done ? [] : cart, ...totals })
+    ch.onmessage = (e) => { if (e.data === 'hello') send() }
+    send()
+    return () => ch.close()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart, discount, done, till])
+
+  // ---------- Saving ----------
+  async function save({ payments = [], points = 0, change = 0 } = {}) {
+    if (!cart.length || saving) return
+    if (!payments.length && !points && totals.total > 0 && !ticket && !label.trim()) {
+      setSaleError(hasTables ? 'Enter the table or a name for this ticket first.' : 'Enter a name for this ticket first.'); return
+    }
+    setSaving(true); setSaleError(null)
+    // One key per order. A retry of the same order can never sell it twice.
+    saleKey.current ??= crypto.randomUUID()
+    saveDraft()
+    const payload = {
+      order_id: ticket?.id || null, table_label: label.trim() || null, order_type: orderType,
+      customer_id: customer?.id || null, customer_phone: phone.trim() || null, discount: ticket ? null : discount, points,
+      items: cart.map((l) => ({ item_id: l.item_id, qty: l.qty, options: l.modifiers.map((m) => m.id), note: l.note || null })), payments,
+    }
+    try {
+      if (!navigator.onLine) throw new Error('Failed to fetch')
+      const receipt = await rpc('till_sale', { p_tenant_id: staff.tenant_id, p_branch_id: activeBranchId, p_sale: payload, p_key: saleKey.current })
+      setDone({ receipt, change, added: !!ticket })
+      getAll(() => supabase.from('item_stock').select('item_id, stock').eq('branch_id', activeBranchId).order('item_id'))
+        .then((rows) => setTill((t) => ({ ...t, stock: Object.fromEntries(rows.map((r) => [r.item_id, Number(r.stock)])) }))).catch(() => {})
+    } catch (e) {
+      if (!isNetworkError(e) || points > 0) { setSaleError(isNetworkError(e) ? 'Points can only be spent while online.' : e.message); setSaving(false); return }
+      await queueSale({ tenantId: staff.tenant_id, branchId: activeBranchId, idempotencyKey: saleKey.current, payload, total: totals.total, cartLines: cart })
+      setTill((t) => {
+        const stock = { ...t.stock }
+        for (const l of cart) stock[l.item_id] = (stock[l.item_id] ?? 0) - l.qty
+        const next = { ...t, stock }
+        writeStore(localStorage, menuKey(activeBranchId), next)
+        return next
+      })
+      setDone({
+        offline: true, change, added: !!ticket,
+        receipt: {
+          branch: branchName, staff: staff.name, table_label: label.trim() || ticket?.label, opened_at: new Date().toISOString(), customer: customer || (phone.trim() ? { phone: phone.trim() } : null),
+          lines: cart.map((l) => ({ ...l, unit_price: l.price })), payments: payments.map((p) => ({ ...p, status: 'pending' })), ...totals,
+        },
+      })
+      refreshQueue()
+    }
+    saleKey.current = null
+    setSaving(false)
+    setDialog(null)
+  }
+
+  async function retry(localId) {
     setRetrying(localId)
     await retrySale(localId)
     await syncPendingSales(staff.tenant_id)
-    await refreshQueuedSales()
+    await refreshQueue()
     setRetrying(null)
   }
-
-  async function handleDismissSale(sale) {
+  async function discard(sale) {
     if (!window.confirm(`Discard this ${naira(sale.total)} sale? It will never be recorded as a sale.`)) return
     await removeSale(sale.localId)
     logAudit('offline_sale_discarded', {
-      total: sale.total, error: sale.errorMessage, soldAt: sale.createdAt,
-      items: sale.cartLines?.map((l) => ({ name: l.name, qty: l.qty })),
+      total: sale.total, error: sale.errorMessage, soldAt: sale.createdAt, items: sale.cartLines?.map((l) => ({ name: l.name, qty: l.qty })),
     }, sale.tenantId)
-    await refreshQueuedSales()
+    refreshQueue()
   }
 
-  const categoryNames = useMemo(() => ['All', ...categories.map((c) => c.name)], [categories])
-
-  const visibleItems = useMemo(() => {
-    if (activeCategory === 'All') return items
-    const cat = categories.find((c) => c.name === activeCategory)
-    return items.filter((i) => i.category_id === cat?.id)
-  }, [activeCategory, items, categories])
-
-  // Any change to the order makes it a different sale, so it gets a new key.
-  function orderChanged() {
-    saleKeyRef.current = null
-    setSaleError(null)
-  }
-
-  function addItem(item) {
-    orderChanged()
-    // The last order is already saved: start a fresh one, don't sell it twice.
-    if (sentToBar) {
-      clearOrder()
-      setCart([{ id: item.id, qty: 1 }])
-      return
-    }
-    setCart((prev) => {
-      const existing = prev.find((c) => c.id === item.id)
-      if (existing) {
-        return prev.map((c) => (c.id === item.id ? { ...c, qty: c.qty + 1 } : c))
-      }
-      return [...prev, { id: item.id, qty: 1 }]
-    })
-  }
-
-  function changeQty(id, delta) {
-    if (sentToBar) return
-    orderChanged()
-    setCart((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, qty: c.qty + delta } : c)).filter((c) => c.qty > 0)
-    )
-  }
-
-  const cartLines = cart.filter((c) => items.some((m) => m.id === c.id)).map((c) => {
-    const item = items.find((m) => m.id === c.id)
-    return { ...item, qty: c.qty, lineTotal: item.price * c.qty }
-  })
-
-  const subtotal = cartLines.reduce((sum, l) => sum + l.lineTotal, 0)
-  const vat = Math.round(subtotal * vatRate)
-  const total = subtotal + vat
-
-  async function findOrCreateCustomer() {
-    if (!customerPhone.trim()) return null
-    setCustomerLookupBusy(true)
-
-    const { data: existing } = await supabase
-      .from('customers')
-      .select('id')
-      .eq('tenant_id', staff.tenant_id)
-      .eq('phone', customerPhone.trim())
-      .maybeSingle()
-
-    if (existing) {
-      setCustomerLookupBusy(false)
-      setCustomerId(existing.id)
-      return existing.id
-    }
-
-    const { data: created, error: createErr } = await supabase
-      .from('customers')
-      .insert({ tenant_id: staff.tenant_id, name: customerPhone.trim(), phone: customerPhone.trim() })
-      .select('id')
-      .single()
-
-    setCustomerLookupBusy(false)
-    if (createErr) return null
-    setCustomerId(created.id)
-    return created.id
-  }
-
-  async function sendToBar() {
-    if (cart.length === 0) return
-    setSaving(true)
-    setSaleError(null)
-
-    // Generated once per sale attempt. If this exact sale gets retried
-    // (offline sync, or a network hiccup mid-request), the same key is
-    // reused — the RPC treats a repeat as "already done" instead of
-    // creating a duplicate order.
-    saleKeyRef.current ??= crypto.randomUUID()
-    const idempotencyKey = saleKeyRef.current
-
-    // Offline: skip the network entirely, queue locally. Customer
-    // lookup/creation also needs the network, so it's deferred to sync time.
-    if (!navigator.onLine) {
-      await queueSale({
-        tenantId: staff.tenant_id,
-        branchId: activeBranchId,
-        tableLabel,
-        orderType,
-        customerPhone: customerPhone.trim() || null,
-        cartLines,
-        subtotal,
-        vat,
-        total,
-        idempotencyKey,
-      })
-      setSaving(false)
-      setSentToBar(true)
-      setOfflineQueued(true)
-      return
-    }
-
-    try {
-      const linkedCustomerId = customerId || (await findOrCreateCustomer())
-
-      const { error: saleErr } = await supabase.rpc('create_pos_sale', {
-        p_tenant_id: staff.tenant_id,
-        p_branch_id: activeBranchId,
-        p_table_label: tableLabel,
-        p_order_type: orderType,
-        p_customer_id: linkedCustomerId,
-        p_items: cartLines.map((l) => ({ item_id: l.id, qty: l.qty, unit_price: l.price })),
-        p_idempotency_key: idempotencyKey,
-      })
-
-      if (saleErr) throw saleErr
-
-      setSaving(false)
-      setSentToBar(true)
-      setOfflineQueued(false)
-
-      // Refresh stock levels locally to reflect the DB trigger's deduction
-      const { data: refreshedStock } = await supabase
-        .from('item_stock')
-        .select('item_id, stock')
-        .eq('branch_id', activeBranchId)
-      if (refreshedStock) {
-        const stockByItem = Object.fromEntries(refreshedStock.map((s) => [s.item_id, s.stock]))
-        setItems((prev) => prev.map((i) => ({ ...i, stock: stockByItem[i.id] ?? i.stock })))
-      }
-    } catch (e) {
-      // A genuine business-rule error (e.g. insufficient stock) should
-      // surface normally. A network-level failure (fetch couldn't even
-      // reach the server) should fall back to the offline queue instead
-      // of just failing — the connection may have dropped mid-request.
-      if (isNetworkError(e)) {
-        await queueSale({
-          tenantId: staff.tenant_id,
-          branchId: activeBranchId,
-          tableLabel,
-          orderType,
-          customerPhone: customerPhone.trim() || null,
-          cartLines,
-          subtotal,
-          vat,
-          total,
-          idempotencyKey,
-        })
-        setSaving(false)
-        setSentToBar(true)
-        setOfflineQueued(true)
-      } else {
-        setSaleError(e.message)
-        setSaving(false)
-      }
-    }
-  }
-
-  function clearOrder() {
-    setCart([])
-    setSentToBar(false)
-    setOfflineQueued(false)
-    setPrintError(null)
-    orderChanged()
-    setCustomerPhone('')
-    setCustomerId(null)
-  }
-
-  async function handlePrint(method) {
-    setPrintError(null)
-    setPrinting(method)
-    try {
-      const { data: tenant } = await supabase
-        .from('tenants')
-        .select('receipt_header, receipt_footer')
-        .eq('id', staff.tenant_id)
-        .maybeSingle()
-
-      const bytes = buildReceiptBytes({
-        businessName: staff.businessName || 'Sellaris',
-        branchName: staff.branchName || '',
-        tableLabel,
-        lines: cartLines,
-        subtotal,
-        vat,
-        total,
-        naira,
-        header: tenant?.receipt_header,
-        footer: tenant?.receipt_footer,
-      })
-      if (method === 'bluetooth') await printViaBluetooth(bytes)
-      else await printViaSerial(bytes)
-    } catch (e) {
-      setPrintError(e.message)
-    } finally {
-      setPrinting(null)
-    }
-  }
-
-  if (loading) {
-    return (
-      <div className="h-full min-h-[500px] flex items-center justify-center text-[13px] text-[var(--ink-text-muted)]">
-        Loading menu…
-      </div>
-    )
-  }
+  // On a phone the floating bar leads to the order; once there it would cover the buttons.
+  const loaded = !!till
+  useEffect(() => {
+    if (!loaded || !showCart.current) return
+    const watch = new IntersectionObserver(([e]) => setCartInView(e.isIntersecting), { rootMargin: '0px 0px -140px 0px' })
+    watch.observe(showCart.current)
+    return () => watch.disconnect()
+  }, [loaded])
 
   if (loadError) {
     return (
-      <div className="h-full min-h-[500px] flex flex-col items-center justify-center text-center gap-2">
+      <div className="min-h-[400px] flex flex-col items-center justify-center text-center gap-3">
         <p className="text-[13px] text-[var(--danger)] max-w-[360px]">{loadError}</p>
         <Button size="sm" onClick={() => setReloadKey((k) => k + 1)}>Try again</Button>
       </div>
     )
   }
+  if (!till) return <div className="min-h-[400px] flex items-center justify-center text-[13px] text-[var(--ink-text-muted)]">Loading menu…</div>
+
+  const limit = Number(settings.till_discount_limit || 0)
+  const types = ORDER_TYPES.filter((t) => hasTables || !t.tables)
+  const chip = (on) => `shrink-0 px-3.5 h-9 rounded-full text-[13px] transition-colors ${on ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface-2)] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'}`
+  const count = cart.reduce((s, l) => s + (Number.isInteger(l.qty) ? l.qty : 1), 0)
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-0 -m-4 md:-m-7 md:min-h-[720px]">
-      <div className="p-4 md:p-7 md:border-r border-[var(--line)]">
-        {hasTables ? (
-          <input
-            value={tableLabel}
-            onChange={(e) => setTableLabel(e.target.value)}
-            className="font-[var(--font-display)] text-[18px] font-medium bg-transparent border-none outline-none focus:ring-2 focus:ring-[var(--violet-bright)] rounded-[var(--radius-sm)] px-1 -ml-1"
-          />
-        ) : (
-          <h1 className="font-[var(--font-display)] text-[18px] font-medium">New sale</h1>
+    <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] -m-4 md:-m-7 md:min-h-[calc(100dvh)]">
+      <div className="p-4 md:p-7 md:border-r border-[var(--line)] pb-24 md:pb-7">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h1 className="font-[var(--font-display)] text-[20px] font-medium">{ticket ? `Adding to ${ticket.label}` : 'New sale'}</h1>
+            <Muted>{branchName}</Muted>
+          </div>
+          <div className="flex gap-2">
+            {settings.customer_display && <Button size="sm" onClick={() => window.open('#/display', 'sellaris-display', 'width=1000,height=700')}>Customer screen</Button>}
+            <Button size="sm" onClick={() => setDialog('tickets')} disabled={!online}>Open tickets</Button>
+          </div>
+        </div>
+
+        <form onSubmit={submitSearch} className="flex gap-2 mb-3">
+          <Input ref={searchRef} value={search} onChange={(e) => { setSearch(e.target.value); setScanNote(null) }} placeholder="Search or scan a barcode" aria-label="Search or scan" autoComplete="off" />
+          {canScan() && <Button type="button" onClick={() => setDialog('scan')}>Scan</Button>}
+        </form>
+        {scanNote && <p role="status" className={`text-[13px] mb-3 ${scanNote.bad ? 'text-[var(--danger)]' : 'text-[var(--success)]'}`}>{scanNote.text}</p>}
+
+        {!search.trim() && (
+          <div className="flex gap-2 mb-5 overflow-x-auto pb-1">
+            {['All', ...till.categories.map((c) => c.name)].map((c) => <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)} className={chip(category === c)}>{c}</button>)}
+          </div>
         )}
-        <p className="text-[13px] text-[var(--ink-text-muted)] mt-1 mb-3">
-          {staff.branchName || 'Main branch'}
-        </p>
 
-        <div className="flex gap-1.5 mb-5 flex-wrap">
-          {ORDER_TYPES.map((t) => (
-            <button
-              key={t.value}
-              onClick={() => setOrderType(t.value)}
-              className={`px-2.5 py-1 rounded-full text-[11.5px] transition-colors ${
-                orderType === t.value
-                  ? 'bg-[var(--violet)] text-[#F5F3FA]'
-                  : 'bg-[var(--surface-3)] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-2 mb-5 flex-wrap">
-          {categoryNames.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`px-3.5 py-1.5 rounded-full text-[13px] transition-colors ${
-                activeCategory === cat
-                  ? 'bg-[var(--violet)] text-[#F5F3FA]'
-                  : 'bg-[var(--surface-2)] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        {visibleItems.length === 0 ? (
-          <p className="text-[13px] text-[var(--ink-text-faint)]">No items in this category yet.</p>
+        {visible.length === 0 ? (
+          <p className="text-[13px] text-[var(--ink-text-muted)]">{search.trim() ? 'Nothing matches that search.' : menu.length ? 'No items in this category yet.' : 'No items yet. Add them in Inventory.'}</p>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {visibleItems.map((item) => {
-              const outOfStock = item.stock <= 0
-              const hasImage = item.representation_type === 'image' && item.image_url
-              const swatchColor = item.color || '#6A3CB5'
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+            {visible.map((item) => {
+              const out = soldOut(item)
+              const low = !item.hasVariants && item.track_stock !== false && stockOf(item) <= item.low_stock_threshold
+              const prices = item.variants.map((v) => v.price)
               return (
-                <button
-                  key={item.id}
-                  onClick={() => !outOfStock && addItem(item)}
-                  disabled={outOfStock}
-                  className={`text-left bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] overflow-hidden transition-colors ${
-                    outOfStock
-                      ? 'opacity-40 cursor-not-allowed'
-                      : 'hover:border-[var(--violet-bright)]'
-                  }`}
-                >
-                  {hasImage ? (
-                    <img src={item.image_url} alt="" className="w-full h-16 object-cover" />
-                  ) : (
-                    <div
-                      className="w-full h-16 flex items-center justify-center text-[20px] font-[var(--font-display)] font-medium text-white/90"
-                      style={{ backgroundColor: swatchColor }}
-                    >
-                      {item.name.charAt(0).toUpperCase()}
-                    </div>
-                  )}
+                <button key={item.id} onClick={() => tapItem(item)} disabled={out}
+                  className={`flex flex-col items-stretch justify-start text-left bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] overflow-hidden transition-colors ${out ? 'opacity-40 cursor-not-allowed' : 'hover:border-[var(--violet-bright)]'}`}>
+                  {item.representation_type === 'image' && item.image_url
+                    ? <img src={item.image_url} alt="" loading="lazy" className="w-full h-16 object-cover" />
+                    : <div className="w-full h-16 flex items-center justify-center text-[20px] font-medium text-white" style={{ backgroundColor: item.color || '#6A3CB5' }}>{item.name.charAt(0).toUpperCase()}</div>}
                   <div className="p-3">
                     <div className="text-[13px] font-medium mb-1.5">{item.name}</div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-[var(--font-mono)] text-[13px] text-[var(--gold)]">
-                        {naira(item.price)}
-                      </span>
-                      {outOfStock ? (
-                        <Badge tone="danger">Out of stock</Badge>
-                      ) : item.stock <= item.low_stock_threshold ? (
-                        <Badge tone="warning">{item.stock} left</Badge>
-                      ) : null}
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="font-[var(--font-mono)] text-[13px]">{prices.length ? `${Math.min(...prices) !== Math.max(...prices) ? 'from ' : ''}${naira(Math.min(...prices))}` : naira(item.price)}</span>
+                      {out ? <Badge tone="danger">Out of stock</Badge> : !done && inCart(item.id) > 0 ? <Badge tone="info">{inCart(item.id)} added</Badge> : low ? <Badge tone="warning">{stockOf(item)} left</Badge> : null}
                     </div>
                   </div>
                 </button>
@@ -480,148 +378,176 @@ export default function POS() {
         )}
       </div>
 
-      <div className="p-4 md:p-7 bg-[var(--surface-2)] flex flex-col">
-        <div className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3.5">
-          Order
-        </div>
-
-        <input
-          type="tel"
-          value={customerPhone}
-          onChange={(e) => { setCustomerPhone(e.target.value); setCustomerId(null) }}
-          placeholder="Customer phone (optional — for loyalty points)"
-          className="h-9 w-full rounded-[var(--radius)] bg-[var(--surface-3)] border border-[var(--line-strong)] px-3 text-[12.5px] text-[var(--ink-text)] placeholder:text-[var(--ink-text-faint)] mb-4 focus:outline-none focus:ring-2 focus:ring-[var(--violet-bright)]"
-        />
-
-        {cartLines.length === 0 ? (
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-[13px] text-[var(--ink-text-faint)] text-center max-w-[180px]">
-              Tap an item to add it to this order.
-            </p>
-          </div>
+      <div ref={showCart} className="p-4 md:p-7 bg-[var(--surface-2)] flex flex-col scroll-mt-2 md:sticky md:top-0 md:max-h-[100dvh] md:overflow-auto">
+        {done ? (
+          <DonePanel {...{ done, hasTables, openDrawer: done.receipt.payments?.some((p) => p.method === 'cash') }} onNew={resetOrder} onOpen={() => setOpenReceipt(done.receipt.id)} />
         ) : (
-          <div className="flex-1 overflow-auto">
-            {cartLines.map((line) => (
-              <div
-                key={line.id}
-                className="flex items-center justify-between py-2.5 border-b border-[var(--line)] text-[13.5px]"
-              >
-                <div className="flex-1">
-                  <div>{line.name}</div>
-                  <div className="font-[var(--font-mono)] text-[12px] text-[var(--ink-text-muted)]">
-                    {naira(line.price)} each
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => changeQty(line.id, -1)}
-                    className="w-6 h-6 rounded-full bg-[var(--surface-3)] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] flex items-center justify-center"
-                    aria-label={`Remove one ${line.name}`}
-                  >
-                    &minus;
-                  </button>
-                  <span className="font-[var(--font-mono)] text-[13px] w-4 text-center">{line.qty}</span>
-                  <button
-                    onClick={() => changeQty(line.id, 1)}
-                    className="w-6 h-6 rounded-full bg-[var(--surface-3)] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] flex items-center justify-center"
-                    aria-label={`Add one ${line.name}`}
-                  >
-                    +
-                  </button>
-                  <span className="font-[var(--font-mono)] text-[13px] w-16 text-right">
-                    {naira(line.lineTotal)}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="pt-4 mt-4 border-t border-[var(--line)]">
-          <div className="flex justify-between text-[13px] text-[var(--ink-text-muted)] mb-2">
-            <span>Subtotal</span>
-            <span className="font-[var(--font-mono)]">{naira(subtotal)}</span>
-          </div>
-          <div className="flex justify-between text-[13px] text-[var(--ink-text-muted)] mb-2">
-            <span>VAT ({(vatRate * 100).toFixed(1)}%)</span>
-            <span className="font-[var(--font-mono)]">{naira(vat)}</span>
-          </div>
-          <div className="flex justify-between font-[var(--font-display)] text-[24px] font-medium mt-2 pt-2.5 border-t border-[var(--line)]">
-            <span>Total</span>
-            <span>{naira(total)}</span>
-          </div>
-
-          {sentToBar ? (
-            <div className="mt-4">
-              <div className={`text-[13px] rounded-[var(--radius)] px-4 py-3 text-center mb-2 ${offlineQueued ? 'bg-[var(--warning-bg)] text-[var(--warning)]' : 'bg-[var(--success-bg)] text-[var(--success)]'}`}>
-                {offlineQueued ? 'Saved offline — will sync when back online' : hasTables ? 'Sent to bar and saved' : 'Sale saved'}
-              </div>
-              {printError && <p className="text-[12px] text-[var(--danger)] mb-2">{printError}</p>}
-              <div className="flex gap-2">
-                <Button variant="secondary" className="flex-1" disabled={printing} onClick={() => handlePrint('bluetooth')}>
-                  {printing === 'bluetooth' ? 'Printing…' : 'Print (Bluetooth)'}
-                </Button>
-                <Button variant="secondary" className="flex-1" disabled={printing} onClick={() => handlePrint('serial')}>
-                  {printing === 'serial' ? 'Printing…' : 'Print (Cable)'}
-                </Button>
-              </div>
+          <>
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="text-[15px] font-medium">Order</h2>
+              {(cart.length > 0 || ticket) && <button onClick={() => { if (!cart.length || window.confirm('Clear this order?')) resetOrder() }} className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--danger)]">Clear</button>}
             </div>
-          ) : (
-            <>
-            {saleError && (
-              <div role="alert" className="mt-4 flex items-start justify-between gap-3 text-[13px] rounded-[var(--radius)] px-4 py-3 bg-[var(--danger-bg)] text-[var(--danger)]">
-                <span>{saleError}</span>
-                <button onClick={() => setSaleError(null)} aria-label="Dismiss message" className="shrink-0">✕</button>
+            {!ticket && (
+              <div className="grid grid-cols-2 gap-2 mb-4">
+                <Input value={label} onChange={(e) => { setLabel(e.target.value); changed() }} placeholder={hasTables ? 'Table or name' : 'Name (optional)'} aria-label="Table or name" className="bg-[var(--surface)]" />
+                {(hasTables || settings.dining_options) && <Select value={orderType} onChange={(e) => { setOrderType(e.target.value); changed() }} aria-label="Order type" className="bg-[var(--surface)]">{types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</Select>}
+                <div className="col-span-2">
+                  <Input type="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setCustomer(null); changed() }} onBlur={lookUpCustomer} placeholder="Customer phone, for points and accounts (optional)" aria-label="Customer phone" className="bg-[var(--surface)]" />
+                  {customer && <Muted className="block mt-1">{customer.name}, {customer.points} points</Muted>}
+                </div>
               </div>
             )}
-            <Button
-              variant="primary"
-              size="lg"
-              className="w-full mt-4"
-              disabled={cart.length === 0 || saving}
-              onClick={sendToBar}
-            >
-              {saving ? 'Sending…' : hasTables ? 'Send to bar →' : 'Complete sale →'}
-            </Button>
-            </>
-          )}
 
-          {cart.length > 0 && (
-            <Button variant="ghost" size="sm" className="w-full mt-2" onClick={clearOrder}>
-              {sentToBar ? 'New order' : 'Clear order'}
-            </Button>
-          )}
-
-          {queuedSales.length > 0 && (
-            <div className="mt-5 pt-4 border-t border-[var(--line)]">
-              <div className="text-[11px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-2">
-                Offline queue ({queuedSales.length})
-              </div>
-              {queuedSales.map((s) => (
-                <div key={s.localId} className="bg-[var(--surface-3)] rounded-[var(--radius-sm)] p-3 mb-2">
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-[12px] font-[var(--font-mono)]">{naira(s.total)}</span>
-                    <Badge tone={s.status === 'failed' ? 'danger' : 'warning'}>
-                      {s.status === 'failed' ? 'Failed' : 'Pending sync'}
-                    </Badge>
-                  </div>
-                  {s.errorMessage && (
-                    <p className="text-[11px] text-[var(--danger)] mb-2">{s.errorMessage}{s.status === 'failed' && ' · Retrying automatically.'}</p>
-                  )}
-                  {s.status === 'failed' && (
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="secondary" disabled={retrying === s.localId} onClick={() => handleRetrySale(s.localId)}>
-                        {retrying === s.localId ? 'Retrying…' : 'Retry'}
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => handleDismissSale(s)}>Discard</Button>
+            {cart.length === 0 ? (
+              <p className="flex-1 text-[13px] text-[var(--ink-text-muted)] py-10 text-center">Tap or scan an item to start.</p>
+            ) : (
+              <ul className="flex-1">
+                {cart.map((l) => (
+                  <li key={l.key} className="flex items-center justify-between gap-2 py-2.5 border-b border-[var(--line)] text-[13.5px]">
+                    <div className="flex-1 min-w-0">
+                      <div>{l.name}</div>
+                      {(l.modifiers.length > 0 || l.note) && <Muted className="block">{[...l.modifiers.map((m) => m.name), l.note && `“${l.note}”`].filter(Boolean).join(', ')}</Muted>}
+                      <Muted>{naira(l.price)} each</Muted>
                     </div>
-                  )}
-                </div>
-              ))}
+                    <div className="flex items-center gap-1.5">
+                      <button onClick={() => setQty(l.key, l.qty - 1)} aria-label={`Remove one ${l.name}`} className="w-9 h-9 rounded-full bg-[var(--surface-3)] text-[16px]">−</button>
+                      <input type="number" step="0.01" min="0" aria-label={`Quantity of ${l.name}`} value={l.qty} onFocus={(e) => e.target.select()} onChange={(e) => e.target.value !== '' && Number(e.target.value) > 0 && setQty(l.key, Number(e.target.value))} className="w-11 h-9 text-center bg-transparent font-[var(--font-mono)] text-[13px] rounded-[var(--radius-sm)] focus:outline-2 focus:outline-[var(--violet-bright)] [appearance:textfield]" />
+                      <button onClick={() => setQty(l.key, l.qty + 1)} aria-label={`Add one ${l.name}`} className="w-9 h-9 rounded-full bg-[var(--surface-3)] text-[16px]">+</button>
+                      <span className="font-[var(--font-mono)] text-[13px] w-[72px] text-right">{naira(l.price * l.qty)}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="pt-4 mt-2">
+              <Row label={ticket ? 'New items' : 'Subtotal'} value={naira(totals.subtotal)} />
+              {!ticket && cart.length > 0 && (isFinance || limit > 0) && (
+                <Row label={<button onClick={() => setDialog('discount')} className="text-[var(--violet)]">{discount ? `Discount${discount.type === 'percent' ? ` ${discount.value}%` : ''}, change` : '+ Add discount'}</button>} value={discount ? `-${naira(totals.discount)}` : ''} />
+              )}
+              <Row label={`VAT (${(till.vatRate * 100).toFixed(1)}%)`} value={naira(totals.vat)} />
+              <div className="flex justify-between text-[24px] font-medium mt-2 pt-2.5 border-t border-[var(--line)]"><span>{ticket ? 'To add' : 'Total'}</span><span>{naira(totals.total)}</span></div>
+              <div className="mt-4">
+                {dialog !== 'pay' && <ErrorText>{saleError}</ErrorText>}
+                {ticket ? (
+                  <Button variant="primary" size="lg" className="w-full" disabled={!cart.length || saving} onClick={() => save()}>{saving ? 'Saving…' : `Add to ${ticket.label}`}</Button>
+                ) : (
+                  <div className={`grid gap-2 ${hasTables ? 'grid-cols-2' : ''}`}>
+                    <Button variant={hasTables ? 'secondary' : 'primary'} size="lg" className={hasTables ? '' : 'order-first'} disabled={!cart.length || saving} onClick={() => { setSaleError(null); if (totals.total > 0) setDialog('pay'); else save() }}>Pay now</Button>
+                    <Button variant={hasTables ? 'primary' : 'secondary'} size="lg" disabled={!cart.length || saving} onClick={() => save()}>{saving && !dialog ? 'Saving…' : hasTables ? 'Send order' : 'Save for later'}</Button>
+                  </div>
+                )}
+              </div>
             </div>
-          )}
-        </div>
+          </>
+        )}
+
+        {queuedSales.length > 0 && (
+          <section className="mt-6 pt-4 border-t border-[var(--line)]">
+            <h2 className="text-[13px] font-medium mb-2">Waiting to send ({queuedSales.length})</h2>
+            {queuedSales.map((s) => (
+              <div key={s.localId} className="bg-[var(--surface-3)] rounded-[var(--radius-sm)] p-3 mb-2">
+                <div className="flex justify-between items-center"><span className="text-[13px] font-[var(--font-mono)]">{naira(s.total)}</span><Badge tone={s.status === 'failed' ? 'danger' : 'warning'}>{s.status === 'failed' ? 'Refused' : 'Waiting'}</Badge></div>
+                {s.errorMessage && <p className="text-[12px] text-[var(--danger)] mt-1">{s.errorMessage} It will be tried again automatically.</p>}
+                {s.status === 'failed' && (
+                  <div className="flex gap-2 mt-2">
+                    <Button size="sm" disabled={retrying === s.localId} onClick={() => retry(s.localId)}>{retrying === s.localId ? 'Trying…' : 'Try now'}</Button>
+                    <Button size="sm" variant="ghost" onClick={() => discard(s)}>Discard</Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </section>
+        )}
+      </div>
+
+      {!done && !cartInView && cart.length > 0 && (
+        <button onClick={() => showCart.current?.scrollIntoView({ behavior: 'smooth' })} className="md:hidden fixed bottom-4 inset-x-4 h-13 rounded-[var(--radius)] bg-[var(--violet)] text-white px-5 flex items-center justify-between text-[15px] font-medium shadow-lg z-10">
+          <span>View order, {count} item{count === 1 ? '' : 's'}</span><span>{naira(totals.total)}</span>
+        </button>
+      )}
+
+      {dialog === 'options' && choosing && <ItemOptions item={choosing} soldOut={soldOut} onClose={() => setDialog(null)} onAdd={(line) => { setDialog(null); addLine(line) }} />}
+      {dialog === 'scan' && <Scanner onCode={applyCode} onClose={() => setDialog(null)} />}
+      {dialog === 'pay' && <PayDialog total={totals.total} methods={till.paymentTypes} customer={customer} pointValue={Number(settings.loyalty_point_value ?? 1)} online={online} busy={saving} error={saleError} onClose={() => setDialog(null)} onPay={save} />}
+      {dialog === 'discount' && <DiscountDialog {...{ discount, isFinance, limit }} subtotal={totals.subtotal} onClose={() => setDialog(null)} onSave={(d) => { changed(); setDiscount(d); setDialog(null) }} />}
+      {dialog === 'tickets' && <Tickets tenantId={staff.tenant_id} branchId={activeBranchId} onClose={() => setDialog(null)} onView={(id) => { setDialog(null); setOpenReceipt(id) }}
+        onAdd={(t) => { if (done) resetOrder(); changed(); setDiscount(null); setTicket({ id: t.id, label: t.table_label || `receipt ${t.receipt_no}` }); setDialog(null) }} />}
+      {openReceipt && <ReceiptSheet orderId={openReceipt} onClose={() => setOpenReceipt(null)} onChanged={(r) => { setReloadKey((k) => k + 1); setDone((d) => (d?.receipt.id === r.id ? { ...d, receipt: r } : d)) }} />}
+    </div>
+  )
+}
+
+const Row = ({ label, value }) => <div className="flex justify-between text-[13px] text-[var(--ink-text-muted)] mb-2"><span>{label}</span><span className="font-[var(--font-mono)]">{value}</span></div>
+
+function DonePanel({ done, hasTables, onNew, onOpen, openDrawer }) {
+  const r = done.receipt
+  const paid = (r.payments || []).filter((p) => p.status !== 'rejected').reduce((s, p) => s + Number(p.amount), 0)
+  const left = Math.round((r.total - paid) * 100) / 100
+  const waiting = (r.payments || []).some((p) => p.status === 'pending')
+  return (
+    <div role="status">
+      <h2 className="text-[20px] font-medium mb-1">{done.offline ? 'Saved on this device' : done.added ? 'Added to the ticket' : left > 0 ? (hasTables ? 'Order sent' : 'Saved for later') : 'Sale complete'}</h2>
+      <p className="text-[13px] text-[var(--ink-text-muted)] mb-5">
+        {done.offline ? 'It will be sent by itself when the internet returns.' : `Receipt ${r.receipt_no}${r.table_label ? `, ${r.table_label}` : ''}.${waiting ? ' A manager still has to confirm the payment.' : ''}`}
+      </p>
+      <div className="flex justify-between text-[24px] font-medium mb-1"><span>{done.offline && done.added ? 'Added' : 'Total'}</span><span>{naira(r.total)}</span></div>
+      {done.change > 0 && <div className="flex justify-between text-[20px] font-medium text-[var(--success)]"><span>Change to give</span><span>{naira(done.change)}</span></div>}
+      {left > 0 && <div className="flex justify-between text-[14px] text-[var(--warning)]"><span>Left to pay</span><span>{naira(left)}</span></div>}
+      <div className="grid gap-3 mt-6">
+        <Button variant="primary" size="lg" onClick={onNew}>New sale</Button>
+        <PrintButtons receipt={r} openDrawer={openDrawer} />
+        {!done.offline && <Button onClick={onOpen}>{left > 0 ? 'Take payment or change' : 'Open receipt'}</Button>}
       </div>
     </div>
+  )
+}
+
+function DiscountDialog({ discount, isFinance, limit, subtotal, onSave, onClose }) {
+  const [type, setType] = useState(discount?.type || 'percent')
+  const [value, setValue] = useState(discount?.value || '')
+  const [reason, setReason] = useState(discount?.reason || '')
+  const pct = type === 'percent' ? Number(value) : subtotal > 0 ? (Number(value) / subtotal) * 100 : 0
+  const over = !isFinance && pct > limit + 0.005
+  const bad = pct > 100 || pct < 0
+  return (
+    <Modal title="Discount" onClose={onClose}>
+      <form onSubmit={(e) => { e.preventDefault(); onSave(Number(value) > 0 ? { type, value: Number(value), reason } : null) }}>
+        <div className="grid grid-cols-2 gap-3 mb-3">
+          <Field label="Type"><Select value={type} onChange={(e) => setType(e.target.value)}><option value="percent">Percent</option><option value="flat">Naira</option></Select></Field>
+          <Field label={type === 'percent' ? 'Percent off' : 'Naira off'}><Input type="number" min="0" step="any" value={value} onChange={(e) => setValue(e.target.value)} /></Field>
+        </div>
+        <Field label="Reason"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Optional" /></Field>
+        {over && <p className="text-[13px] text-[var(--danger)] mt-3">You can give up to {limit}% off. Ask a manager for more.</p>}
+        {bad && <p className="text-[13px] text-[var(--danger)] mt-3">The discount is more than the sale.</p>}
+        <div className="flex justify-end gap-2 mt-5">
+          {discount && <Button type="button" variant="ghost" onClick={() => onSave(null)}>Remove discount</Button>}
+          <Button type="submit" variant="primary" disabled={over || bad}>Apply</Button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function Tickets({ tenantId, branchId, onView, onAdd, onClose }) {
+  const [rows, setRows] = useState(null)
+  const [error, setError] = useState(null)
+  useEffect(() => {
+    rpc('list_receipts', { p_tenant_id: tenantId, p_branch_id: branchId, p_search: null, p_status: 'open', p_limit: 200, p_offset: 0 }).then(setRows).catch((e) => setError(e.message))
+  }, [tenantId, branchId])
+  return (
+    <Modal title="Open tickets" onClose={onClose}>
+      <ErrorText>{error}</ErrorText>
+      {!rows && !error && <Muted>Loading…</Muted>}
+      {rows?.length === 0 && <p className="text-[13px] text-[var(--ink-text-muted)]">There are no open tickets in this store.</p>}
+      <ul className="divide-y divide-[var(--line)]">
+        {rows?.map((t) => (
+          <li key={t.id} className="py-3 flex items-center justify-between gap-3">
+            <div><div className="text-[14px] font-medium">{t.table_label || t.customer || `Receipt ${t.receipt_no}`}</div><Muted>{naira(t.total)}{Number(t.paid) + Number(t.pending) > 0 ? `, ${naira(t.total - t.paid - t.pending)} left` : ''}, {t.staff}</Muted></div>
+            <div className="flex gap-2"><Button size="sm" onClick={() => onAdd(t)}>Add items</Button><Button size="sm" variant="primary" onClick={() => onView(t.id)}>Open</Button></div>
+          </li>
+        ))}
+      </ul>
+    </Modal>
   )
 }

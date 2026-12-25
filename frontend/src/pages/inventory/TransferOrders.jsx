@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { stockable } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Label, Select, Input } from '@/components/ui/Input'
@@ -22,8 +23,8 @@ export default function TransferOrders() {
   async function loadAll() {
     setLoading(true)
     const [{ data: branchList }, { data: itemList }, { data: transferList, error: tErr }] = await Promise.all([
-      supabase.from('branches').select('id, name, is_warehouse').eq('tenant_id', staff.tenant_id).order('is_warehouse', { ascending: false }),
-      supabase.from('items').select('id, name').eq('tenant_id', staff.tenant_id).order('name'),
+      supabase.from('branches').select('id, name, is_warehouse').eq('tenant_id', staff.tenant_id).is('archived_at', null).order('is_warehouse', { ascending: false }),
+      supabase.from('items').select('id, name, parent_item_id').is('archived_at', null).eq('tenant_id', staff.tenant_id).order('name'),
       supabase
         .from('transfer_orders')
         .select('id, status, created_at, completed_at, from:branches!transfer_orders_from_branch_id_fkey(name), to:branches!transfer_orders_to_branch_id_fkey(name), transfer_order_items(id, qty, items(name))')
@@ -32,7 +33,7 @@ export default function TransferOrders() {
     ])
 
     setBranches(branchList || [])
-    setItems(itemList || [])
+    setItems(stockable(itemList))
     if (tErr) setError(tErr.message)
     else setTransfers(transferList || [])
 
@@ -130,7 +131,7 @@ export default function TransferOrders() {
               <Label>From</Label>
               <Select value={fromBranch} onChange={(e) => setFromBranch(e.target.value)}>
                 {branches.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name}{b.is_warehouse ? ' (warehouse)' : ''}</option>
+                  <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </Select>
             </div>
@@ -138,7 +139,7 @@ export default function TransferOrders() {
               <Label>To</Label>
               <Select value={toBranch} onChange={(e) => setToBranch(e.target.value)}>
                 {branches.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name}{b.is_warehouse ? ' (warehouse)' : ''}</option>
+                  <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </Select>
             </div>

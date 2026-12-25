@@ -1,282 +1,98 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
+import { useBranch } from '@/context/BranchContext'
 import { can } from '@/lib/permissions'
+import { get, rpc } from '@/lib/api'
+import { fmtDate, naira, today } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
-import { Select, Input, Label } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
-
-const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
+import { DataTable, ErrorText, Heading, Loading, Modal, Muted, Panel, useLoad, useSave } from '@/components/ui/Kit'
+import { ReceiptSheet } from '@/components/ReceiptSheet'
 
 export default function Payments() {
   const { staff } = useAuth()
+  const { activeBranchId } = useBranch()
   const isFinance = can(staff, 'finance')
-  const [vatRate, setVatRate] = useState(0.075)
-  const [openOrders, setOpenOrders] = useState([])
-  const [pendingPayments, setPendingPayments] = useState([])
-  const [staffDebt, setStaffDebt] = useState([])
-  const [settledOrders, setSettledOrders] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [recordingFor, setRecordingFor] = useState(null)
-  const [amount, setAmount] = useState('')
-  const [method, setMethod] = useState('cash')
-  const [saving, setSaving] = useState(false)
-  const [refundingFor, setRefundingFor] = useState(null)
-  const [refundAmount, setRefundAmount] = useState('')
-  const [refundReason, setRefundReason] = useState('')
+  const [openId, setOpenId] = useState(null)
+  const [debt, setDebt] = useState(null)
+  const { data, error, loading, reload } = useLoad(async () => {
+    const list = (status) => rpc('list_receipts', { p_tenant_id: staff.tenant_id, p_branch_id: activeBranchId, p_search: null, p_status: status, p_limit: 200, p_offset: 0 })
+    const [open, account, debts] = await Promise.all([
+      list('open'), list('on_account'),
+      isFinance ? get(supabase.from('staff_debt').select('id, amount, reason, settled, settlement, created_at, staff:staff!staff_debt_staff_id_fkey(name)').eq('tenant_id', staff.tenant_id).order('settled').order('created_at', { ascending: false }).limit(30)) : [],
+    ])
+    return { open, account, debts }
+  }, [staff.tenant_id, activeBranchId, isFinance])
 
-  async function loadAll() {
-    setLoading(true)
-    const [{ data: tenant }, { data: orders, error: ordErr }, { data: payments, error: payErr }, { data: debt, error: debtErr }, { data: settled, error: settledErr }] =
-      await Promise.all([
-        supabase.from('tenants').select('vat_rate').eq('id', staff.tenant_id).maybeSingle(),
-        supabase
-          .from('orders')
-          .select('id, table_label, status, opened_at, order_items(qty, unit_price)')
-          .eq('tenant_id', staff.tenant_id)
-          .in('status', ['open', 'sent_to_bar'])
-          .order('opened_at', { ascending: false }),
-        supabase
-          .from('payments')
-          .select('id, amount, method, status, created_at, orders(table_label)')
-          .in('order_id', await tenantOrderIds(staff.tenant_id))
-          .eq('status', 'pending')
-          .order('created_at'),
-        supabase
-          .from('staff_debt')
-          .select('id, amount, reason, settled, created_at, staff(name)')
-          .eq('tenant_id', staff.tenant_id)
-          .order('created_at', { ascending: false })
-          .limit(20),
-        supabase
-          .from('orders')
-          .select('id, table_label, closed_at, order_items(qty, unit_price), refunds(amount)')
-          .eq('tenant_id', staff.tenant_id)
-          .eq('status', 'settled')
-          .order('closed_at', { ascending: false })
-          .limit(10),
-      ])
-
-    if (tenant?.vat_rate) setVatRate(Number(tenant.vat_rate))
-    if (ordErr || payErr || debtErr || settledErr) setError((ordErr || payErr || debtErr || settledErr).message)
-    setSettledOrders(settled || [])
-    setOpenOrders(orders || [])
-    setPendingPayments(payments || [])
-    setStaffDebt(debt || [])
-    setLoading(false)
-  }
-
-  async function tenantOrderIds(tenantId) {
-    const { data } = await supabase.from('orders').select('id').eq('tenant_id', tenantId)
-    return (data || []).map((o) => o.id)
-  }
-
-  useEffect(() => { loadAll() }, [staff.tenant_id])
-
-  function orderTotal(order) {
-    const subtotal = order.order_items.reduce((s, l) => s + l.qty * l.unit_price, 0)
-    return Math.round(subtotal * (1 + vatRate))
-  }
-
-  async function submitPayment(orderId) {
-    if (!Number(amount) || Number(amount) <= 0) {
-      setError('Enter a valid amount.')
-      return
-    }
-    setSaving(true)
-    setError(null)
-    const { error } = await supabase.from('payments').insert({
-      order_id: orderId,
-      amount: Number(amount),
-      method,
-      status: 'pending',
-    })
-    setSaving(false)
-    if (error) { setError(error.message); return }
-    setRecordingFor(null)
-    setAmount('')
-    loadAll()
-  }
-
-  async function confirmPayment(id) {
-    const { error } = await supabase.from('payments').update({ status: 'confirmed', confirmed_by: staff.id }).eq('id', id)
-    if (error) setError(error.message)
-    else loadAll()
-  }
-
-  async function rejectPayment(id) {
-    const { error } = await supabase.from('payments').update({ status: 'rejected', confirmed_by: staff.id }).eq('id', id)
-    if (error) setError(error.message)
-    else loadAll()
-  }
-
-  function settledOrderTotal(order) {
-    const subtotal = order.order_items.reduce((s, l) => s + l.qty * l.unit_price, 0)
-    const refunded = order.refunds.reduce((s, r) => s + Number(r.amount), 0)
-    return Math.round(subtotal * (1 + vatRate)) - refunded
-  }
-
-  async function submitRefund(orderId) {
-    if (!Number(refundAmount) || Number(refundAmount) <= 0) {
-      setError('Enter a valid refund amount.')
-      return
-    }
-    setSaving(true)
-    setError(null)
-    const { error } = await supabase.from('refunds').insert({
-      tenant_id: staff.tenant_id,
-      order_id: orderId,
-      amount: Number(refundAmount),
-      reason: refundReason,
-      refunded_by: staff.id,
-    })
-    setSaving(false)
-    if (error) { setError(error.message); return }
-    setRefundingFor(null)
-    setRefundAmount('')
-    setRefundReason('')
-    loadAll()
-  }
-
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
+  if (loading) return <Loading />
+  const { open, account, debts } = data || { open: [], account: [], debts: [] }
+  const waiting = [...open, ...account].filter((o) => Number(o.pending) > 0)
+  const unpaid = open.filter((o) => !Number(o.pending))
+  const left = (o) => o.total - o.paid - o.pending
 
   return (
     <div>
-      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3">
-            Open tickets ({openOrders.length})
-          </h2>
-          <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
-            {openOrders.length === 0 ? (
-              <p className="text-[13px] text-[var(--ink-text-faint)] p-5">No open tickets.</p>
-            ) : (
-              openOrders.map((o, i) => (
-                <div key={o.id} className={`p-4 ${i !== openOrders.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-[13px] font-medium">{o.table_label}</span>
-                    <span className="font-[var(--font-mono)] text-[13px] text-[var(--gold)]">{naira(orderTotal(o))}</span>
-                  </div>
-                  {recordingFor === o.id ? (
-                    <div className="flex gap-2 items-end">
-                      <div className="flex-1">
-                        <Label>Amount</Label>
-                        <Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
-                      </div>
-                      <div>
-                        <Label>Method</Label>
-                        <Select value={method} onChange={(e) => setMethod(e.target.value)}>
-                          <option value="cash">Cash</option>
-                          <option value="transfer">Transfer</option>
-                          <option value="card">Card</option>
-                          <option value="pos">POS</option>
-                        </Select>
-                      </div>
-                      <Button size="sm" variant="primary" disabled={saving} onClick={() => submitPayment(o.id)}>
-                        {saving ? '…' : 'Record'}
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setRecordingFor(null)}>Cancel</Button>
-                    </div>
-                  ) : (
-                    <Button size="sm" variant="secondary" onClick={() => { setRecordingFor(o.id); setAmount(String(orderTotal(o))) }}>
-                      Record payment
-                    </Button>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        <div>
-          <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3">
-            Awaiting confirmation ({pendingPayments.length})
-          </h2>
-          <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden mb-6">
-            {pendingPayments.length === 0 ? (
-              <p className="text-[13px] text-[var(--ink-text-faint)] p-5">Nothing pending.</p>
-            ) : (
-              pendingPayments.map((p, i) => (
-                <div key={p.id} className={`flex justify-between items-center p-4 ${i !== pendingPayments.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
-                  <div>
-                    <div className="text-[13px] font-medium">{p.orders?.table_label}</div>
-                    <div className="text-[12px] text-[var(--ink-text-muted)] capitalize">{p.method} — {naira(p.amount)}</div>
-                  </div>
-                  {!isFinance ? <Badge tone="warning">Waiting for manager</Badge> : <div className="flex gap-2">
-                    <Button size="sm" variant="primary" onClick={() => confirmPayment(p.id)}>Confirm</Button>
-                    <Button size="sm" variant="danger" onClick={() => rejectPayment(p.id)}>Reject</Button>
-                  </div>}
-                </div>
-              ))
-            )}
-          </div>
-
-          {isFinance && <>
-          <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3">Staff debt</h2>
-          <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
-            {staffDebt.length === 0 ? (
-              <p className="text-[13px] text-[var(--ink-text-faint)] p-5">No debt on record.</p>
-            ) : (
-              staffDebt.map((d, i) => (
-                <div key={d.id} className={`flex justify-between items-center p-4 ${i !== staffDebt.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
-                  <div>
-                    <div className="text-[13px] font-medium">{d.staff?.name}</div>
-                    <div className="text-[12px] text-[var(--ink-text-muted)]">{d.reason}</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-[var(--font-mono)] text-[13px] text-[var(--danger)]">{naira(d.amount)}</span>
-                    <Badge tone={d.settled ? 'success' : 'warning'}>{d.settled ? 'Settled' : 'Owing'}</Badge>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-          </>}
-        </div>
-      </div>
-
-      {isFinance && <>
-      <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3 mt-6">
-        Recently settled — issue a refund
-      </h2>
-      <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
-        {settledOrders.length === 0 ? (
-          <p className="text-[13px] text-[var(--ink-text-faint)] p-5">No settled orders yet.</p>
-        ) : (
-          settledOrders.map((o, i) => (
-            <div key={o.id} className={`p-4 ${i !== settledOrders.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
-              <div className="flex justify-between items-center mb-1">
-                <span className="text-[13px] font-medium">{o.table_label}</span>
-                <span className="font-[var(--font-mono)] text-[13px] text-[var(--gold)]">{naira(settledOrderTotal(o))}</span>
-              </div>
-              {refundingFor === o.id ? (
-                <div className="flex gap-2 items-end mt-2">
-                  <div className="flex-1">
-                    <Label>Refund amount</Label>
-                    <Input type="number" value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} />
-                  </div>
-                  <div className="flex-1">
-                    <Label>Reason</Label>
-                    <Input value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="Optional" />
-                  </div>
-                  <Button size="sm" variant="danger" disabled={saving} onClick={() => submitRefund(o.id)}>
-                    {saving ? '…' : 'Issue refund'}
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => setRefundingFor(null)}>Cancel</Button>
-                </div>
-              ) : (
-                <Button size="sm" variant="ghost" onClick={() => { setRefundingFor(o.id); setRefundAmount('') }}>
-                  Issue refund
-                </Button>
-              )}
-            </div>
-          ))
+      <ErrorText>{error}</ErrorText>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section>
+          <Heading>Payments to confirm ({waiting.length})</Heading>
+          <List rows={waiting} empty="Nothing to confirm." onOpen={setOpenId} amount={(o) => o.pending} note={isFinance ? 'Check the money arrived, then confirm' : 'Waiting for a manager'} />
+        </section>
+        <section>
+          <Heading>Open tickets ({unpaid.length})</Heading>
+          <List rows={unpaid} empty="No open tickets." onOpen={setOpenId} amount={left} />
+        </section>
+        <section>
+          <Heading>Customers who owe you ({naira(account.reduce((s, o) => s + left(o), 0))})</Heading>
+          <List rows={account} empty="No one is paying later. Open a ticket and choose Pay later to use this." onOpen={setOpenId} amount={left}
+            tag={(o) => o.due_date && <Badge tone={o.due_date < today() ? 'danger' : 'neutral'}>{o.due_date < today() ? 'Overdue' : `Due ${fmtDate(o.due_date)}`}</Badge>} />
+        </section>
+        {isFinance && (
+          <section>
+            <Heading>Money staff owe</Heading>
+            <DataTable rows={debts} empty="No staff debts. A rejected payment creates one." columns={[
+              { label: 'Staff', get: (d) => <>{d.staff?.name}<Muted className="block">{d.reason}</Muted></> },
+              { label: 'Amount', right: true, get: (d) => naira(d.amount) },
+              { label: '', right: true, get: (d) => (d.settled ? <Badge tone="success">{d.settlement === 'waived' ? 'Waived' : 'Settled'}</Badge> : <Button size="sm" onClick={() => setDebt(d)}>Settle</Button>) },
+            ]} />
+          </section>
         )}
       </div>
-      </>}
+      <p className="text-[13px] mt-6"><Link to="/receipts" className="text-[var(--violet)]">See all receipts, refunds and reprints</Link></p>
+      {openId && <ReceiptSheet orderId={openId} onClose={() => setOpenId(null)} onChanged={reload} />}
+      {debt && <SettleDebt debt={debt} onClose={() => setDebt(null)} onDone={() => { setDebt(null); reload() }} />}
     </div>
+  )
+}
+
+function List({ rows, empty, onOpen, amount, note, tag }) {
+  if (!rows.length) return <Panel className="p-5 text-[13px] text-[var(--ink-text-muted)]">{empty}</Panel>
+  return (
+    <Panel className="divide-y divide-[var(--line)] max-h-[420px] overflow-auto">
+      {rows.map((o) => (
+        <button key={o.id} onClick={() => onOpen(o.id)} className="w-full flex justify-between items-center gap-3 p-4 text-left hover:bg-[var(--surface-3)]">
+          <span><span className="block text-[13.5px] font-medium">{o.customer || o.table_label || `Receipt ${o.receipt_no}`}</span><Muted>{note || `Receipt ${o.receipt_no}, ${o.staff || 'staff'}`}</Muted></span>
+          <span className="flex items-center gap-2">{tag?.(o)}<span className="font-[var(--font-mono)] text-[13px]">{naira(amount(o))}</span></span>
+        </button>
+      ))}
+    </Panel>
+  )
+}
+
+function SettleDebt({ debt, onClose, onDone }) {
+  const { busy, error, save } = useSave()
+  const go = async (how) => { if (await save(() => rpc('settle_staff_debt', { p_debt_id: debt.id, p_how: how }))) onDone() }
+  return (
+    <Modal title={`${debt.staff?.name} owes ${naira(debt.amount)}`} onClose={onClose}>
+      <p className="text-[13px] text-[var(--ink-text-muted)] mb-4">Money paid back is recorded against the original sale. Waiving clears the debt without any money coming in.</p>
+      <ErrorText>{error}</ErrorText>
+      <div className="grid gap-2">
+        <Button variant="primary" disabled={busy} onClick={() => go('cash')}>Paid back in cash</Button>
+        <Button disabled={busy} onClick={() => go('transfer')}>Paid back by transfer</Button>
+        <Button variant="ghost" disabled={busy} onClick={() => go('waived')}>Waive the debt</Button>
+      </div>
+    </Modal>
   )
 }

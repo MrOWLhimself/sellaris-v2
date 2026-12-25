@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { stockable } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Label, Select, Input } from '@/components/ui/Input'
@@ -32,8 +33,8 @@ export default function StockAdjustments() {
   async function loadAll() {
     setLoading(true)
     const [{ data: branchList }, { data: itemList }, { data: adjList, error: adjErr }] = await Promise.all([
-      supabase.from('branches').select('id, name').eq('tenant_id', staff.tenant_id),
-      supabase.from('items').select('id, name').eq('tenant_id', staff.tenant_id).order('name'),
+      supabase.from('branches').select('id, name').eq('tenant_id', staff.tenant_id).is('archived_at', null),
+      supabase.from('items').select('id, name, parent_item_id').is('archived_at', null).eq('tenant_id', staff.tenant_id).order('name'),
       supabase
         .from('stock_adjustments')
         .select('id, reason, notes, created_at, branches(name), stock_adjustment_items(id, qty_change, items(name))')
@@ -41,7 +42,7 @@ export default function StockAdjustments() {
         .order('created_at', { ascending: false }),
     ])
     setBranches(branchList || [])
-    setItems(itemList || [])
+    setItems(stockable(itemList))
     if (adjErr) setError(adjErr.message)
     else setAdjustments(adjList || [])
     if (branchList?.[0]) setBranchId(staff.branch_id || branchList[0].id)

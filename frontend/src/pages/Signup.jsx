@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { Logo } from '@/components/ui/Logo'
 import { useAuth } from '@/context/AuthContext'
@@ -8,11 +8,14 @@ import { Input, Label, Select } from '@/components/ui/Input'
 import { BUSINESS_TYPES } from '@/lib/modules'
 
 export default function Signup() {
-  const { session, staff, signUp, refreshStaff } = useAuth()
+  const { session, staff, signUp, signOut, refreshStaff } = useAuth()
   const navigate = useNavigate()
+  // Someone opening an invite link joins a business instead of starting one.
+  const [params] = useSearchParams()
+  const invited = params.get('join')
 
   const [step, setStep] = useState(session ? 'business' : 'account')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(invited || '')
   const [password, setPassword] = useState('')
   const [ownerName, setOwnerName] = useState('')
   const [businessName, setBusinessName] = useState('')
@@ -35,10 +38,10 @@ export default function Signup() {
     e.preventDefault()
     setError(null)
     setBusy(true)
-    const { error } = await signUp(email, password)
+    const { error } = await signUp(email.trim(), password)
     setBusy(false)
     if (error) { setError(error.message); return }
-    setInfo('Account created. If email confirmation is required, check your inbox, then come back and sign in to continue setup.')
+    setInfo(`Almost there. If we ask you to confirm your email, open the link we sent to ${email.trim()}, then sign in to continue.`)
   }
 
   async function handleCreateBusiness(e) {
@@ -67,16 +70,16 @@ export default function Signup() {
         {step === 'account' && !session ? (
           <>
             <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1.5">
-              Start your free trial
+              {invited ? 'Join your team' : 'Start your free trial'}
             </h1>
             <p className="text-[13px] text-[var(--ink-text-muted)] mb-6">
-              Create your login first, then set up your business.
+              {invited ? 'Choose a password to create your Sellaris login. Keep the email your manager invited.' : 'Create your login first, then set up your business.'}
             </p>
             <form onSubmit={handleCreateAccount}>
               <Label>Email</Label>
               <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="mb-4" />
               <Label>Password</Label>
-              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} className="mb-4" />
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" className="mb-4" />
               {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
               {info && <p className="text-[13px] text-[var(--success)] mb-4">{info}</p>}
               <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
@@ -109,6 +112,9 @@ export default function Signup() {
                 {busy ? 'Setting up…' : 'Create my business'}
               </Button>
             </form>
+            <p className="text-[13px] text-[var(--ink-text-muted)] mt-4 text-center">
+              Signed in as {session?.user.email}. Joining an existing business? Ask the owner to invite this email. <button onClick={signOut} className="text-[var(--violet)]">Sign out</button>
+            </p>
           </>
         )}
       </div>

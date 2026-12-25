@@ -58,7 +58,7 @@ export default function InventoryHistory() {
 
   return (
     <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden overflow-x-auto">
-      <div className="grid grid-cols-[140px_1.5fr_1fr_100px_100px_1fr] px-4.5 py-2.5 text-[11px] uppercase tracking-wide text-[var(--ink-text-muted)] border-b border-[var(--line)] min-w-[720px]">
+      <div className="grid grid-cols-[140px_1.5fr_1fr_100px_100px_1fr] px-4.5 py-2.5 text-[12px] text-[var(--ink-text-muted)] border-b border-[var(--line)] min-w-[720px]">
         <span>Date</span>
         <span>Item</span>
         <span>Branch</span>

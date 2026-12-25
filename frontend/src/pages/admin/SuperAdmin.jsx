@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { Logo } from '@/components/ui/Logo'
 import { MetricCard } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
+import AdminBilling from '@/pages/admin/AdminBilling'
 import { useAuth } from '@/context/AuthContext'
 
 const naira = (n) => `₦${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`
@@ -40,7 +41,7 @@ export default function SuperAdmin() {
         <div className="flex justify-between items-center mb-8">
           <div className="flex items-center">
             <Logo className="h-7" />
-            <span className="text-[13px] font-normal text-[var(--ink-text-muted)] ml-2">Super Admin</span>
+            <span className="text-[13px] font-normal text-[var(--ink-text-muted)] ml-2">Admin</span>
           </div>
           <button onClick={signOut} className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]">
             Sign out
@@ -52,12 +53,12 @@ export default function SuperAdmin() {
         <div className="grid grid-cols-3 gap-3.5 mb-8">
           <MetricCard label="Total businesses" value={stats?.total_businesses ?? 0} accent />
           <MetricCard label="Active in last 30 days" value={stats?.active_businesses_30d ?? 0} accent />
-          <MetricCard label="Total GMV (all-time)" value={naira(stats?.total_gmv ?? 0)} accent />
+          <MetricCard label="Total sales, all time" value={naira(stats?.total_gmv ?? 0)} accent />
         </div>
 
-        <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3">Businesses</h2>
+        <h2 className="text-[14px] font-medium mb-3">Businesses</h2>
         <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden overflow-x-auto">
-          <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] px-4.5 py-2.5 text-[11px] uppercase tracking-wide text-[var(--ink-text-muted)] border-b border-[var(--line)] min-w-[700px]">
+          <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] px-4.5 py-2.5 text-[12px] text-[var(--ink-text-muted)] border-b border-[var(--line)] min-w-[700px]">
             <span>Business</span>
             <span>Slug</span>
             <span>Plan</span>
@@ -77,12 +78,14 @@ export default function SuperAdmin() {
           ))}
         </div>
 
-        <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3 mt-8">
+        <div className="mt-8"><AdminBilling /></div>
+
+        <h2 className="text-[14px] font-medium mb-3 mt-8">
           Recent errors (last 20, across all businesses)
         </h2>
         <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
           {recentErrors.length === 0 ? (
-            <p className="text-[13px] text-[var(--ink-text-faint)] p-5">No errors logged. Good sign.</p>
+            <p className="text-[13px] text-[var(--ink-text-faint)] p-5">No errors recorded.</p>
           ) : (
             recentErrors.map((e, i) => (
               <div key={e.id} className={`p-4 ${i !== recentErrors.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>

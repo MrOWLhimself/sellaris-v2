@@ -1,50 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
+import { get, getAll, rpc } from '@/lib/api'
+import { naira } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
-import { Input, Label, Select } from '@/components/ui/Input'
+import { Input } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
-import { ItemRepresentationPicker } from '@/components/ui/ItemRepresentationPicker'
+import { DataTable, ErrorText } from '@/components/ui/Kit'
+import { ItemForm } from '@/pages/inventory/ItemForm'
 import { exportItemsCsv, parseItemsCsv, importItems } from '@/lib/itemsCsv'
-
-const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
-
-function Toggle({ checked, onChange }) {
-  return (
-    <button
-      type="button"
-      onClick={onChange}
-      className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${checked ? 'bg-[var(--violet)]' : 'bg-[var(--ink-text-faint)]'}`}
-    >
-      <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5' : 'translate-x-0.5'}`} />
-    </button>
-  )
-}
 
 export default function ItemsList() {
   const { staff } = useAuth()
   const [rows, setRows] = useState([])
   const [branches, setBranches] = useState([])
   const [categories, setCategories] = useState([])
+  const [groups, setGroups] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [showForm, setShowForm] = useState(false)
-  const [saving, setSaving] = useState(false)
-
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [categoryId, setCategoryId] = useState('')
-  const [addingCategory, setAddingCategory] = useState(false)
-  const [newCategoryName, setNewCategoryName] = useState('')
-  const [price, setPrice] = useState('')
-  const [sku, setSku] = useState('')
-  const [barcode, setBarcode] = useState('')
-  const [trackStock, setTrackStock] = useState(true)
-  const [isActive, setIsActive] = useState(true)
-  const [lowStockThreshold, setLowStockThreshold] = useState('10')
-  const [representationType, setRepresentationType] = useState('color')
-  const [color, setColor] = useState('#6A3CB5')
-  const [imageUrl, setImageUrl] = useState(null)
+  const [editing, setEditing] = useState(null)
+  const [search, setSearch] = useState('')
+  const [archived, setArchived] = useState(false)
 
   const fileInputRef = useRef(null)
   const [importPreview, setImportPreview] = useState(null) // parsed rows awaiting confirmation
@@ -53,98 +29,31 @@ export default function ItemsList() {
   const [importResult, setImportResult] = useState(null)
 
   async function load() {
-    setLoading(true)
-    const [{ data: items, error: itmErr }, { data: branchList, error: brErr }, { data: stock, error: stErr }, { data: cats }] =
-      await Promise.all([
-        supabase
-          .from('items_costed')
-          .select('id, name, description, price, cost, sku, barcode, category_id, is_active, track_stock, representation_type, color, image_url, categories(name)')
-          .eq('tenant_id', staff.tenant_id)
-          .order('name'),
-        supabase
-          .from('branches')
-          .select('id, name, is_warehouse')
-          .eq('tenant_id', staff.tenant_id)
-          .order('is_warehouse', { ascending: false }),
-        supabase
-          .from('item_stock')
-          .select('item_id, branch_id, stock')
-          .eq('tenant_id', staff.tenant_id),
-        supabase.from('categories').select('id, name').eq('tenant_id', staff.tenant_id).order('name'),
+    try {
+      const [items, branchList, stock, cats, grps] = await Promise.all([
+        getAll(() => supabase.from('items_costed').select('id, name, description, price, cost, sku, barcode, category_id, is_active, track_stock, low_stock_threshold, representation_type, color, image_url, parent_item_id, variant_label, archived_at, categories(name)').eq('tenant_id', staff.tenant_id).order('name').order('id')),
+        get(supabase.from('branches').select('id, name, is_warehouse').eq('tenant_id', staff.tenant_id).is('archived_at', null).order('is_warehouse', { ascending: false })),
+        getAll(() => supabase.from('item_stock').select('item_id, branch_id, stock').eq('tenant_id', staff.tenant_id).order('item_id').order('branch_id')),
+        get(supabase.from('categories').select('id, name').eq('tenant_id', staff.tenant_id).order('name')),
+        get(supabase.from('modifier_groups').select('id, name').eq('tenant_id', staff.tenant_id).order('name')),
       ])
-
-    if (itmErr || brErr || stErr) {
-      setError((itmErr || brErr || stErr).message)
-      setLoading(false)
-      return
-    }
-
-    const stockMap = {}
-    for (const s of stock || []) stockMap[`${s.item_id}:${s.branch_id}`] = s.stock
-
-    setBranches(branchList || [])
-    setCategories(cats || [])
-    setRows(
-      (items || []).map((i) => ({
-        ...i,
-        categoryName: i.categories?.name || '—',
+      const stockMap = {}
+      for (const s of stock) stockMap[`${s.item_id}:${s.branch_id}`] = Number(s.stock)
+      const parents = new Set(items.filter((i) => !i.archived_at).map((i) => i.parent_item_id).filter(Boolean))
+      setBranches(branchList); setCategories(cats); setGroups(grps); setError(null)
+      setRows(items.map((i) => ({
+        ...i, categoryName: i.categories?.name || '—', isParent: parents.has(i.id),
         margin: i.price > 0 ? Math.round(((i.price - i.cost) / i.price) * 100) : 0,
-        stockByBranch: (branchList || []).map((b) => ({ branchId: b.id, stock: stockMap[`${i.id}:${b.id}`] ?? 0 })),
-      }))
-    )
-    if (cats?.length && !categoryId) setCategoryId(cats[0].id)
+        stockByBranch: branchList.map((b) => ({ branchId: b.id, stock: stockMap[`${i.id}:${b.id}`] ?? 0 })),
+      })))
+    } catch (e) { setError(e.message) }
     setLoading(false)
   }
-
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load() }, [staff.tenant_id])
 
-  async function createCategoryInline() {
-    if (!newCategoryName.trim()) return
-    const { data, error } = await supabase
-      .from('categories')
-      .insert({ tenant_id: staff.tenant_id, name: newCategoryName.trim() })
-      .select('id, name')
-      .single()
-    if (error) { setError(error.message); return }
-    setCategories((prev) => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)))
-    setCategoryId(data.id)
-    setNewCategoryName('')
-    setAddingCategory(false)
-  }
-
-  async function createItem(e) {
-    e.preventDefault()
-    setError(null)
-    if (!name.trim() || !Number(price)) {
-      setError('Enter a name and a price.')
-      return
-    }
-    setSaving(true)
-    const { error } = await supabase.from('items').insert({
-      tenant_id: staff.tenant_id,
-      category_id: categoryId || null,
-      name,
-      description,
-      price: Number(price),
-      sku: sku || null,
-      barcode: barcode || null,
-      track_stock: trackStock,
-      is_active: isActive,
-      low_stock_threshold: Number(lowStockThreshold) || 10,
-      representation_type: representationType,
-      color,
-      image_url: imageUrl,
-    })
-    setSaving(false)
-    if (error) { setError(error.message); return }
-    setName(''); setDescription(''); setPrice(''); setSku(''); setBarcode('')
-    setRepresentationType('color'); setColor('#6A3CB5'); setImageUrl(null)
-    setShowForm(false)
-    load()
-  }
-
   function handleExport() {
-    exportItemsCsv(rows, branches)
+    exportItemsCsv(rows.filter((r) => !r.archived_at && !r.isParent), branches)
   }
 
   async function handleFileChosen(e) {
@@ -181,21 +90,26 @@ export default function ItemsList() {
   }
 
   if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading items…</p>
-  if (error && !showForm) return <p className="text-[13px] text-[var(--danger)]">{error}</p>
+
+  const q = search.trim().toLowerCase()
+  const shown = rows.filter((r) => !!r.archived_at === archived && (!q || `${r.name} ${r.sku || ''} ${r.barcode || ''} ${r.categoryName}`.toLowerCase().includes(q)))
+  const open = (r) => setEditing(rows.find((x) => x.id === r.parent_item_id) || r)
+  async function restore(r) {
+    try { await rpc('archive_record', { p_kind: 'items', p_id: r.id, p_restore: true }); load() } catch (e) { setError(e.message) }
+  }
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-4 gap-3">
-        <p className="text-[13px] text-[var(--ink-text-muted)]">
-          Cost isn't set here — it's calculated automatically from what you actually pay via
-          Purchase Orders, so it's never a guess.
+      <div className="flex flex-wrap justify-between items-center mb-4 gap-3">
+        <p className="text-[13px] text-[var(--ink-text-muted)] max-w-[520px]">
+          Tap an item to change it. Cost is worked out from what you pay in purchase orders.
         </p>
         <div className="flex gap-2 shrink-0">
           <Button variant="secondary" onClick={handleExport}>Export</Button>
           <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>Import</Button>
           <input ref={fileInputRef} type="file" accept=".csv" onChange={handleFileChosen} className="hidden" />
-          <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
-            {showForm ? 'Cancel' : '+ Add item'}
+          <Button variant="primary" onClick={() => setEditing({})}>
+            Add item
           </Button>
         </div>
       </div>
@@ -236,141 +150,27 @@ export default function ItemsList() {
         </div>
       )}
 
-      {showForm && (
-        <form onSubmit={createItem} className="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] p-5 mb-6">
-          <div className="grid grid-cols-2 gap-4 mb-4">
-            <div>
-              <Label>Name</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} required />
-            </div>
-            <div>
-              <Label>Category</Label>
-              {addingCategory ? (
-                <div className="flex gap-2">
-                  <Input
-                    value={newCategoryName}
-                    onChange={(e) => setNewCategoryName(e.target.value)}
-                    placeholder="New category name"
-                    autoFocus
-                  />
-                  <Button type="button" size="sm" variant="primary" onClick={createCategoryInline}>Add</Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setAddingCategory(false)}>Cancel</Button>
-                </div>
-              ) : (
-                <Select
-                  value={categoryId}
-                  onChange={(e) => {
-                    if (e.target.value === '__add__') setAddingCategory(true)
-                    else setCategoryId(e.target.value)
-                  }}
-                >
-                  <option value="">No category</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  <option value="__add__">+ Add category</option>
-                </Select>
-              )}
-            </div>
-          </div>
-
-          <Label>Description</Label>
-          <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" className="mb-4" />
-
-          <div className="grid grid-cols-2 gap-4 mb-4">
-            <div>
-              <Label>Price</Label>
-              <Input type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} required />
-            </div>
-            <div>
-              <Label>Low stock threshold</Label>
-              <Input type="number" min="0" value={lowStockThreshold} onChange={(e) => setLowStockThreshold(e.target.value)} />
-            </div>
-            <div>
-              <Label>SKU</Label>
-              <Input value={sku} onChange={(e) => setSku(e.target.value)} placeholder="Optional" />
-            </div>
-            <div>
-              <Label>Barcode</Label>
-              <Input value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder="Optional" />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between p-3.5 bg-[var(--surface-3)] rounded-[var(--radius)] mb-2">
-            <div>
-              <div className="text-[13.5px] font-medium">Available for sale</div>
-              <div className="text-[12px] text-[var(--ink-text-muted)]">Shows on POS and the public menu.</div>
-            </div>
-            <Toggle checked={isActive} onChange={() => setIsActive((v) => !v)} />
-          </div>
-          <div className="flex items-center justify-between p-3.5 bg-[var(--surface-3)] rounded-[var(--radius)] mb-4">
-            <div>
-              <div className="text-[13.5px] font-medium">Track stock</div>
-              <div className="text-[12px] text-[var(--ink-text-muted)]">Off for made-to-order items with no fixed inventory.</div>
-            </div>
-            <Toggle checked={trackStock} onChange={() => setTrackStock((v) => !v)} />
-          </div>
-
-          <div className="p-3.5 bg-[var(--surface-3)] rounded-[var(--radius)] mb-4">
-            <ItemRepresentationPicker
-              type={representationType}
-              color={color}
-              imageUrl={imageUrl}
-              onChange={({ representation_type, color: c, image_url }) => {
-                setRepresentationType(representation_type)
-                setColor(c)
-                setImageUrl(image_url)
-              }}
-            />
-          </div>
-
-          {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
-
-          <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Saving…' : 'Save item'}
-          </Button>
-        </form>
-      )}
-
-      <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden overflow-x-auto">
-        <div
-          className="grid px-4.5 py-2.5 text-[11px] uppercase tracking-wide text-[var(--ink-text-muted)] border-b border-[var(--line)] min-w-[720px]"
-          style={{ gridTemplateColumns: `2fr 1fr 100px 100px 90px ${branches.map(() => '90px').join(' ')}` }}
-        >
-          <span>Item</span>
-          <span>Category</span>
-          <span className="text-right">Price</span>
-          <span className="text-right">Cost</span>
-          <span className="text-right">Margin</span>
-          {branches.map((b) => (
-            <span key={b.id} className="text-right truncate" title={b.name}>{b.name}</span>
-          ))}
-        </div>
-        {rows.map((row, i) => (
-          <div
-            key={row.id}
-            className={`grid px-4.5 py-3 text-[13px] items-center min-w-[720px] ${i !== rows.length - 1 ? 'border-b border-[var(--line)]' : ''}`}
-            style={{ gridTemplateColumns: `2fr 1fr 100px 100px 90px ${branches.map(() => '90px').join(' ')}` }}
-          >
-            <span className="font-medium flex items-center gap-2">
-              {row.representation_type === 'image' && row.image_url ? (
-                <img src={row.image_url} alt="" className="w-6 h-6 rounded-full object-cover" />
-              ) : (
-                <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: row.color || '#6A3CB5' }} />
-              )}
-              {row.name}
-              {!row.is_active && <Badge tone="neutral">Hidden</Badge>}
-            </span>
-            <span className="text-[var(--ink-text-muted)]">{row.categoryName}</span>
-            <span className="text-right font-[var(--font-mono)] text-[var(--gold)]">{naira(row.price)}</span>
-            <span className="text-right font-[var(--font-mono)] text-[var(--ink-text-muted)]">{naira(row.cost)}</span>
-            <span className="text-right font-[var(--font-mono)]">{row.margin}%</span>
-            {row.stockByBranch.map((sb) => (
-              <span key={sb.branchId} className="text-right font-[var(--font-mono)]">
-                {sb.stock <= 0 ? <Badge tone="danger">0</Badge> : sb.stock}
-              </span>
-            ))}
-          </div>
-        ))}
+      <div className="flex flex-wrap gap-3 items-center mb-4">
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, SKU, barcode or category" aria-label="Search items" className="max-w-[320px]" />
+        <label className="text-[13px] flex gap-2 items-center"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="w-4 h-4 accent-[var(--violet)]" />Show removed</label>
       </div>
+      <ErrorText>{error}</ErrorText>
+      <DataTable rows={shown} onRow={archived ? undefined : open} empty={q ? 'No item matches.' : archived ? 'No removed items.' : 'No items yet. Add one, or import a file from Loyverse.'} columns={[
+        { label: 'Item', get: (r) => (
+          <span className={`flex items-center gap-2 ${r.parent_item_id ? 'pl-5' : ''}`}>
+            {r.representation_type === 'image' && r.image_url ? <img src={r.image_url} alt="" loading="lazy" className="w-6 h-6 rounded-full object-cover" /> : <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: r.color || '#6A3CB5' }} />}
+            {r.name}{r.isParent ? <Badge tone="info">Has options</Badge> : !r.is_active && !archived && <Badge>Hidden</Badge>}
+          </span>) },
+        { label: 'Category', get: (r) => r.categoryName },
+        { label: 'Price', right: true, get: (r) => (r.isParent ? '' : naira(r.price)) },
+        { label: 'Cost', right: true, get: (r) => (r.isParent || !(r.cost > 0) ? '' : naira(r.cost)) },
+        { label: 'Margin', right: true, get: (r) => (r.isParent || !(r.cost > 0) ? '' : `${r.margin}%`) },
+        ...branches.map((b, i) => ({ label: b.name, right: true, get: (r) => (r.isParent || !r.track_stock ? '' : r.stockByBranch[i].stock <= 0 ? <Badge tone="danger">{r.stockByBranch[i].stock}</Badge> : r.stockByBranch[i].stock) })),
+        ...(archived ? [{ label: '', right: true, get: (r) => <Button size="sm" onClick={() => restore(r)}>Bring back</Button> }] : []),
+      ]} />
+      {editing && <ItemForm item={editing} variantsOf={rows.filter((r) => r.parent_item_id && r.parent_item_id === editing.id && !r.archived_at)} categories={categories} groups={groups}
+        totalStock={(editing.stockByBranch || []).reduce((s, b) => s + Math.max(b.stock, 0), 0)} onCategory={(c) => setCategories((x) => [...x, c])}
+        onClose={() => { setEditing(null); load() }} onDone={() => { setEditing(null); load() }} />}
     </div>
   )
 }

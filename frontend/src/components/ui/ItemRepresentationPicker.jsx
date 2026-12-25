@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 
-// Matches Loyverse's 8-swatch "Representation on POS" pattern, tuned
+// Matches Loyverse's 8-swatch "How it looks on the till" pattern, tuned
 // to our brand palette instead of theirs.
 export const SWATCHES = ['#6A3CB5', '#C0392B', '#D35400', '#B8860B', '#2E8B57', '#1F6F8B', '#3F63A8', '#8E44AD']
 
@@ -33,7 +33,7 @@ export function ItemRepresentationPicker({ type, color, imageUrl, onChange }) {
 
   return (
     <div>
-      <div className="text-[13.5px] font-medium mb-2.5">Representation on POS</div>
+      <div className="text-[13.5px] font-medium mb-2.5">How it looks on the till</div>
       <div className="flex gap-2 mb-3">
         <button
           type="button"

@@ -1,145 +1,64 @@
-import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
+import { supabase } from '@/lib/supabase'
+import { get, rpc } from '@/lib/api'
+import { can } from '@/lib/permissions'
+import { fmtTime, naira, today } from '@/lib/format'
+import { loadSales } from '@/lib/sales'
 import { Button } from '@/components/ui/Button'
 import { MetricCard } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { RunningTotalStrip } from '@/components/ui/RunningTotalStrip'
-import { Table, TableHead, TableRow } from '@/components/ui/Table'
-import { can, canAny } from '@/lib/permissions'
-import { useAuth } from '@/context/AuthContext'
-import { supabase } from '@/lib/supabase'
-
-const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
-
-const orderColumns = [
-  { key: 'item', label: 'Item', width: '2fr' },
-  { key: 'qty', label: 'Qty', width: '80px', numeric: true },
-  { key: 'total', label: 'Total', width: '110px', numeric: true },
-  {
-    key: 'status',
-    label: 'Status',
-    width: '110px',
-    render: (row) => (
-      <Badge tone={row.status === 'settled' ? 'success' : row.status === 'sent_to_bar' ? 'info' : 'warning'}>
-        {row.status === 'settled' ? 'Settled' : row.status === 'sent_to_bar' ? 'At bar' : row.status}
-      </Badge>
-    ),
-  },
-]
+import { STATUS } from '@/components/ReceiptSheet'
+import { DataTable, ErrorText, Heading, Loading, Muted, useLoad } from '@/components/ui/Kit'
 
 export default function Dashboard() {
   const { staff } = useAuth()
-  const isFinance = can(staff, 'finance')
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
-  const [todaysTill, setTodaysTill] = useState(0)
-  const [grossProfitToday, setGrossProfitToday] = useState(0)
-  const [openTabs, setOpenTabs] = useState(0)
-  const [lowStockCount, setLowStockCount] = useState(0)
-  const [recentOrders, setRecentOrders] = useState([])
-
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      setLoading(true)
-      const todayStart = new Date()
-      todayStart.setHours(0, 0, 0, 0)
-
-      const [{ data: todaysItems }, { count: openCount }, { data: lowStock }, { data: recent }] = await Promise.all([
-        supabase
-          .from(isFinance ? 'order_items_costed' : 'order_items')
-          .select(`qty, unit_price, ${isFinance ? 'unit_cost, ' : ''}orders!inner(tenant_id)`)
-          .eq('orders.tenant_id', staff.tenant_id)
-          .gte('created_at', todayStart.toISOString()),
-        supabase
-          .from('orders')
-          .select('id', { count: 'exact', head: true })
-          .eq('tenant_id', staff.tenant_id)
-          .in('status', ['open', 'sent_to_bar']),
-        supabase.rpc('get_low_stock_items', { p_tenant_id: staff.tenant_id }),
-        supabase
-          .from('orders')
-          .select('id, table_label, status, order_items(qty, unit_price, items(name))')
-          .eq('tenant_id', staff.tenant_id)
-          .order('opened_at', { ascending: false })
-          .limit(4),
-      ])
-
-      if (cancelled) return
-
-      const till = (todaysItems || []).reduce((s, r) => s + r.qty * r.unit_price, 0)
-      const profit = (todaysItems || []).reduce((s, r) => s + r.qty * (r.unit_price - (r.unit_cost || 0)), 0)
-      setTodaysTill(till)
-      setGrossProfitToday(profit)
-      setOpenTabs(openCount ?? 0)
-      setLowStockCount((lowStock || []).length)
-
-      const flattened = (recent || []).flatMap((o) =>
-        o.order_items.map((oi) => ({
-          item: oi.items?.name || 'Item',
-          qty: oi.qty,
-          total: naira(oi.qty * oi.unit_price),
-          status: o.status,
-        }))
-      )
-      setRecentOrders(flattened.slice(0, 6))
-      setLoading(false)
-    }
-    load()
-    return () => { cancelled = true }
-  }, [staff.tenant_id, isFinance])
-
+  const isFinance = can(staff, 'finance'); const sells = can(staff, 'sales') || isFinance; const stocks = can(staff, 'inventory')
+  const { data, error, loading } = useLoad(async () => {
+    const t = staff.tenant_id
+    const [sales, open, low, recent] = await Promise.all([
+      sells ? loadSales(t, today(), today(), '', isFinance) : [],
+      sells ? get(supabase.from('orders').select('id').eq('tenant_id', t).in('status', ['open', 'sent_to_bar']).limit(1000)) : [],
+      stocks || sells ? rpc('get_low_stock_items', { p_tenant_id: t }) : [],
+      sells ? rpc('list_receipts', { p_tenant_id: t, p_branch_id: null, p_search: null, p_status: null, p_limit: 6, p_offset: 0 }) : [],
+    ])
+    return { total: sales.reduce((s, o) => s + o.total, 0), profit: sales.reduce((s, o) => s + o.net - o.cost, 0), count: sales.length, open: open.length, low, recent }
+  }, [staff.tenant_id, isFinance, sells, stocks])
+  const hour = Number(new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Lagos' }))
   return (
     <>
-      <div className="flex items-start justify-between pb-5 mb-6 border-b border-[var(--line)]">
+      <div className="flex flex-wrap gap-3 items-start justify-between pb-5 mb-6 border-b border-[var(--line)]">
         <div>
-          <h1 className="font-[var(--font-display)] text-[22px] font-medium">
-            Good evening, {staff?.name || 'there'}
-          </h1>
-          <p className="text-[13px] text-[var(--ink-text-muted)] mt-1">
-            {staff?.businessName || 'Your business'}
-            {staff?.branchName ? ` — ${staff.branchName}` : ''}
-          </p>
+          <h1 className="font-[var(--font-display)] text-[22px] font-medium">Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, {staff.name}</h1>
+          <p className="text-[13px] text-[var(--ink-text-muted)] mt-1">{staff.businessName}{staff.branchName ? `, ${staff.branchName}` : ''}</p>
         </div>
-        {can(staff, 'sales') && staff.enabledModules?.includes('pos') && (
-          <Button variant="primary" onClick={() => navigate('/pos')}>New sale</Button>
-        )}
+        <div className="flex gap-2">
+          <Button onClick={() => navigate('/my-work')}>Clock in or out</Button>
+          {can(staff, 'sales') && staff.enabledModules?.includes('pos') && <Button variant="primary" onClick={() => navigate('/pos')}>New sale</Button>}
+        </div>
       </div>
-
-      {loading ? (
-        <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
-      ) : (
+      <ErrorText>{error}</ErrorText>
+      {loading ? <Loading /> : data && (
         <>
-          <div className="mb-6">
-            <RunningTotalStrip label="Today's till" value={naira(todaysTill)} />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-7">
-            {isFinance && <MetricCard label="Gross profit today" value={naira(grossProfitToday)} trend={grossProfitToday >= 0 ? 'up' : 'down'} accent />}
-            <MetricCard label="Open bar tabs" value={openTabs} accent />
-            <MetricCard label="Low stock alerts" value={lowStockCount} accent />
-          </div>
-
-          <div className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3">
-            Recent orders
-          </div>
-          {recentOrders.length === 0 ? (
-            <div className="bg-[var(--surface-2)] rounded-[var(--radius)] p-8 text-center">
-              <p className="text-[13px] text-[var(--ink-text-faint)]">No orders yet — make your first sale on POS.</p>
+          {sells && <>
+            <div className="mb-6"><RunningTotalStrip label="Sold today" value={naira(data.total)} /></div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-7">
+              <MetricCard label="Sales today" value={data.count} accent />
+              {isFinance && <MetricCard label="Gross profit today" value={naira(data.profit)} accent />}
+              <MetricCard label="Open tickets" value={data.open} accent />
+              <MetricCard label="Items running low" value={data.low.length} accent />
             </div>
-          ) : (
-            <Table>
-              <TableHead columns={orderColumns} />
-              {recentOrders.map((row, i) => (
-                <TableRow key={i} columns={orderColumns} row={row} isLast={i === recentOrders.length - 1} />
-              ))}
-            </Table>
-          )}
-
-          <div className="flex gap-2 mt-6">
-            {isFinance && <Button variant="secondary" onClick={() => navigate('/finance/reports')}>View reports</Button>}
-            {canAny(staff, ['finance', 'sales']) && <Button variant="ghost" onClick={() => navigate('/finance')}>View all orders</Button>}
-          </div>
+            <Heading>Latest sales</Heading>
+            <DataTable rows={data.recent} onRow={() => navigate('/receipts')} empty="No sales yet. Make your first one at the till." columns={[
+              { label: 'Receipt', get: (r) => <>#{r.receipt_no}{r.table_label && <Muted> {r.table_label}</Muted>}</> }, { label: 'Time', get: (r) => fmtTime(r.opened_at) },
+              { label: 'Status', get: (r) => <Badge tone={STATUS[r.status]?.[1]}>{STATUS[r.status]?.[0] || r.status}</Badge> }, { label: 'Total', right: true, get: (r) => naira(r.total) },
+            ]} />
+          </>}
+          {data.low.length > 0 && <div className="mt-7"><Heading>Running low</Heading>
+            <DataTable rows={data.low.slice(0, 8)} empty="" columns={[{ label: 'Item', get: (l) => l.item_name }, { label: 'Store', get: (l) => l.branch_name }, { label: 'Left', right: true, get: (l) => Number(l.stock) }]} /></div>}
+          {!sells && !stocks && <p className="text-[13px] text-[var(--ink-text-muted)]">Use My work to clock in, ask for leave and see your payslips.</p>}
         </>
       )}
     </>

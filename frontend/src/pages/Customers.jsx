@@ -1,100 +1,94 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
+import { get, getAll, rpc, updateRow } from '@/lib/api'
+import { can } from '@/lib/permissions'
+import { fmtDate, naira, whatsappLink } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
-import { Input, Label } from '@/components/ui/Input'
+import { Input } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
+import { DataTable, ErrorText, Field, Heading, Loading, Modal, Muted, PageIntro, SaveBar, useLoad, useSave } from '@/components/ui/Kit'
+import { ReceiptSheet, STATUS } from '@/components/ReceiptSheet'
 
 export default function Customers() {
   const { staff } = useAuth()
-  const [customers, setCustomers] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [showForm, setShowForm] = useState(false)
-  const [saving, setSaving] = useState(false)
-
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [email, setEmail] = useState('')
-
-  async function load() {
-    setLoading(true)
-    const { data } = await supabase
-      .from('customers')
-      .select('id, name, phone, email, loyalty_points, created_at')
-      .eq('tenant_id', staff.tenant_id)
-      .order('created_at', { ascending: false })
-    setCustomers(data || [])
-    setLoading(false)
-  }
-
-  useEffect(() => { load() }, [staff.tenant_id])
-
-  async function addCustomer(e) {
-    e.preventDefault()
-    if (!name.trim()) return
-    setSaving(true)
-    await supabase.from('customers').insert({ tenant_id: staff.tenant_id, name, phone, email })
-    setSaving(false)
-    setName(''); setPhone(''); setEmail('')
-    setShowForm(false)
-    load()
-  }
-
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
-
+  const [search, setSearch] = useState('')
+  const [archived, setArchived] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const { data, error, loading, reload } = useLoad(() => getAll(() => {
+    const q = supabase.from('customers').select('id, name, phone, email, loyalty_points, archived_at').eq('tenant_id', staff.tenant_id)
+    return (archived ? q.not('archived_at', 'is', null) : q.is('archived_at', null)).order('name').order('id')
+  }), [staff.tenant_id, archived])
+  const q = search.trim().toLowerCase()
+  const rows = (data || []).filter((c) => !q || `${c.name} ${c.phone || ''} ${c.email || ''}`.toLowerCase().includes(q))
   return (
     <div>
-      <div className="flex justify-between items-center mb-4">
-        <div>
-          <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1">Customers</h1>
-          <p className="text-[13px] text-[var(--ink-text-muted)]">
-            Loyalty points earn automatically — 1 point per ₦100 spent, once an order settles.
-          </p>
-        </div>
-        <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
-          {showForm ? 'Cancel' : '+ Add customer'}
-        </Button>
+      <PageIntro title="Customers" action={<Button variant="primary" onClick={() => setEditing({})}>Add customer</Button>}>
+        Points are added by themselves once a sale is paid. Open a customer to see what they bought.
+      </PageIntro>
+      <div className="flex flex-wrap gap-3 items-center mb-4">
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, phone or email" aria-label="Search customers" className="max-w-[320px]" />
+        <label className="text-[13px] flex gap-2 items-center"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="w-4 h-4 accent-[var(--violet)]" />Show removed</label>
       </div>
-
-      {showForm && (
-        <form onSubmit={addCustomer} className="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] p-5 mb-6">
-          <div className="grid grid-cols-3 gap-4 mb-4">
-            <div>
-              <Label>Name</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Bola Adeyemi" required />
-            </div>
-            <div>
-              <Label>Phone</Label>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="080…" />
-            </div>
-            <div>
-              <Label>Email</Label>
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Optional" />
-            </div>
-          </div>
-          <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Saving…' : 'Save customer'}
-          </Button>
-        </form>
-      )}
-
-      <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
-        {customers.length === 0 ? (
-          <p className="text-[13px] text-[var(--ink-text-faint)] p-5">No customers yet.</p>
-        ) : (
-          customers.map((c, i) => (
-            <div key={c.id} className={`flex justify-between items-center p-4 ${i !== customers.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
-              <div>
-                <div className="text-[13px] font-medium">{c.name}</div>
-                <div className="text-[12px] text-[var(--ink-text-muted)]">{c.phone || c.email || '—'}</div>
-              </div>
-              <Badge tone={c.loyalty_points > 0 ? 'success' : 'neutral'}>
-                {c.loyalty_points} pts
-              </Badge>
-            </div>
-          ))
-        )}
-      </div>
+      <ErrorText>{error}</ErrorText>
+      {loading ? <Loading /> : <DataTable rows={rows} onRow={setEditing} empty={q ? 'No customer matches.' : archived ? 'No removed customers.' : 'No customers yet.'} columns={[
+        { label: 'Name', get: (c) => c.name }, { label: 'Phone', get: (c) => c.phone || '—' }, { label: 'Email', get: (c) => c.email || '—' },
+        { label: 'Points', right: true, get: (c) => Number(c.loyalty_points) },
+      ]} />}
+      {editing && <CustomerForm customer={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload() }} />}
     </div>
+  )
+}
+
+function CustomerForm({ customer, onClose, onDone }) {
+  const { staff } = useAuth()
+  const { busy, error, save } = useSave()
+  const [f, setF] = useState({ name: customer.name || '', phone: customer.phone || '', email: customer.email || '' })
+  const [openId, setOpenId] = useState(null)
+  const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const { data: orders } = useLoad(async () => (customer.id
+    ? get(supabase.from('orders').select('id, receipt_no, status, opened_at, order_items(qty, unit_price)').eq('customer_id', customer.id).neq('status', 'merged').order('opened_at', { ascending: false }).limit(20)) : []), [customer.id])
+  async function submit(e) {
+    e.preventDefault()
+    const row = { name: f.name.trim(), phone: f.phone.trim() || null, email: f.email.trim() || null }
+    if (await save(async () => {
+      if (row.phone) {
+        const same = await get(supabase.from('customers').select('id, name').eq('tenant_id', staff.tenant_id).eq('phone', row.phone).is('archived_at', null).limit(2))
+        const other = same.find((c) => c.id !== customer.id)
+        if (other) throw new Error(`${other.name} already has that phone number.`)
+      }
+      if (customer.id) await updateRow('customers', customer.id, row)
+      else await get(supabase.from('customers').insert({ ...row, tenant_id: staff.tenant_id }))
+    })) onDone()
+  }
+  const archive = async () => { if (await save(() => rpc('archive_record', { p_kind: 'customers', p_id: customer.id, p_restore: !!customer.archived_at }))) onDone() }
+  return (
+    <Modal title={customer.id ? customer.name : 'Add customer'} onClose={onClose}>
+      <form onSubmit={submit} className="grid gap-4">
+        <Field label="Name"><Input value={f.name} onChange={on('name')} required /></Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Phone"><Input type="tel" value={f.phone} onChange={on('phone')} /></Field>
+          <Field label="Email"><Input type="email" value={f.email} onChange={on('email')} /></Field>
+        </div>
+        <ErrorText>{error}</ErrorText>
+        <SaveBar busy={busy} onCancel={onClose} />
+      </form>
+      {customer.id && (
+        <>
+          <div className="flex gap-4 text-[13px] mb-5">
+            {customer.phone && <a className="text-[var(--violet)]" href={whatsappLink(customer.phone, `Hello ${customer.name}, `)} target="_blank" rel="noreferrer">Message on WhatsApp</a>}
+            {(customer.archived_at || can(staff, 'finance') || can(staff, 'settings')) && <button onClick={archive} disabled={busy} className={customer.archived_at ? 'text-[var(--violet)]' : 'text-[var(--danger)]'}>{customer.archived_at ? 'Bring back' : 'Remove customer'}</button>}
+          </div>
+          <Heading>Recent purchases</Heading>
+          {!orders?.length ? <Muted>Nothing bought yet.</Muted> : (
+            <ul className="divide-y divide-[var(--line)]">{orders.map((o) => (
+              <li key={o.id}><button onClick={() => setOpenId(o.id)} className="w-full py-2.5 flex justify-between items-center text-[13px]"><span>Receipt {o.receipt_no}, {fmtDate(o.opened_at)}</span>
+                <span className="flex gap-2 items-center"><Badge tone={STATUS[o.status]?.[1]}>{STATUS[o.status]?.[0]}</Badge>{naira(o.order_items.reduce((s, l) => s + l.qty * l.unit_price, 0))}</span></button></li>
+            ))}</ul>
+          )}
+          {openId && <ReceiptSheet orderId={openId} onClose={() => setOpenId(null)} />}
+        </>
+      )}
+    </Modal>
   )
 }

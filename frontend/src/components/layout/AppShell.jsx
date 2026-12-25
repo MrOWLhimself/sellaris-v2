@@ -1,4 +1,7 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { supabase } from '@/lib/supabase'
+import { fmtDate } from '@/lib/format'
 import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { useOfflineSync } from '@/hooks/useOfflineSync'
@@ -6,6 +9,26 @@ import { Badge } from '@/components/ui/Badge'
 import { can } from '@/lib/permissions'
 import { Logo } from '@/components/ui/Logo'
 import { getNavItems } from '@/lib/modules'
+
+// Reminds the owner before Sellaris stops selling, and says why once it has.
+function PlanNotice({ staff }) {
+  const [sub, setSub] = useState(null)
+  const { pathname } = useLocation()
+  useEffect(() => {
+    let live = true
+    supabase.rpc('my_subscription', { p_tenant_id: staff.tenant_id }).then(({ data }) => { if (live) setSub(data) })
+    return () => { live = false }
+  }, [staff.tenant_id, pathname])
+  const soon = sub && ['trial', 'paid'].includes(sub.state) && new Date(sub.ends_at) - Date.now() < 5 * 86400000
+  if (!sub || !(soon || ['grace', 'ended'].includes(sub.state)) || (soon && !can(staff, 'settings'))) return null
+  const bad = !soon
+  return (
+    <div className={`no-print text-[13px] px-6 py-2.5 ${bad ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--warning-bg)] text-[var(--warning)]'}`}>
+      {soon ? `Your ${sub.state === 'trial' ? 'free trial' : 'plan'} ends on ${fmtDate(sub.ends_at)}. ` : sub.state === 'grace' ? 'Your Sellaris payment is due. The till will stop soon. ' : 'Your Sellaris plan has ended, so the till cannot make new sales. '}
+      {can(staff, 'settings') ? <NavLink to="/settings/billing" className="underline">{sub.state === 'trial' ? 'Choose a plan' : 'Renew now'}</NavLink> : 'Tell the owner.'}
+    </div>
+  )
+}
 
 export function AppShell() {
   const { staff, signOut } = useAuth()
@@ -15,7 +38,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
-      <aside className="sidebar-dark w-full md:w-[220px] shrink-0 p-3 md:p-4 md:border-r border-[var(--line)] flex flex-col">
+      <aside className="no-print sidebar-dark w-full md:w-[220px] shrink-0 p-3 md:p-4 md:border-r border-[var(--line)] flex flex-col">
         <div className="font-[var(--font-display)] text-[20px] font-semibold px-2 mb-3 md:mb-4 flex items-center justify-between">
           <Logo white className="h-8" />
           <span
@@ -26,10 +49,10 @@ export function AppShell() {
 
         {canSwitch && (
           <div className="px-2 mb-4">
-            <label className="text-[10px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-1 block">
-              Branch
+            <label className="text-[12px] text-[var(--ink-text-muted)] mb-1 block" htmlFor="store">
+              Store
             </label>
-            <select
+            <select id="store"
               value={activeBranchId || ''}
               onChange={(e) => setActiveBranchId(e.target.value)}
               className="w-full h-8 rounded-[var(--radius-sm)] bg-[var(--surface-2)] border border-[var(--line-strong)] px-2 text-[12.5px] text-[var(--ink-text)]"
@@ -84,9 +107,10 @@ export function AppShell() {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
+        <PlanNotice staff={staff} />
         {!isOnline && (
           <div className="bg-[var(--warning-bg)] text-[var(--warning)] text-[13px] px-6 py-2.5 flex items-center justify-between">
-            <span>You're offline — sales at the till will save locally and sync automatically once you're back online.</span>
+            <span>You are offline. Sales are kept on this device and sent when the internet is back.</span>
             {pending > 0 && <Badge tone="warning">{pending} pending</Badge>}
           </div>
         )}

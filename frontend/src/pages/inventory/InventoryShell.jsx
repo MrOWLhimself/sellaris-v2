@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 
 const tabs = [
   { to: '/inventory', label: 'Items', end: true },
+  { to: '/inventory/categories', label: 'Categories and extras' },
   { to: '/inventory/purchase-orders', label: 'Purchase orders' },
   { to: '/inventory/transfer-orders', label: 'Transfer orders' },
   { to: '/inventory/adjustments', label: 'Adjustments' },

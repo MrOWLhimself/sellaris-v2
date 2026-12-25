@@ -38,6 +38,7 @@ export function BranchProvider({ children }) {
         .select('id, name, is_warehouse')
         .eq('tenant_id', tenantId)
         .eq('is_warehouse', false)
+        .is('archived_at', null)
         .order('name')
       setAvailableBranches(branches || [])
       setCanSwitch(backOffice && (branches?.length || 0) > 1)

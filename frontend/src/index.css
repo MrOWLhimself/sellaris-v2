@@ -1,1 +1,12 @@
 @import "./styles/tokens.css";
+
+/* Printing: only the sheet marked for print comes out, never the app around it. */
+.print-sheet { display: none; }
+@media print {
+  body:has(> .print-sheet) > :not(.print-sheet) { display: none !important; }
+  body > .print-sheet { display: block; padding: 0; color: #000; }
+  .no-print { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; scroll-behavior: auto !important; }
+}

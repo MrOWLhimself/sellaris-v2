@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { stockable } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Label, Select, Input } from '@/components/ui/Input'
+import { ErrorText, Modal, Muted, SaveBar, useSave } from '@/components/ui/Kit'
+import { rpc } from '@/lib/api'
 import { Badge } from '@/components/ui/Badge'
 
 const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
@@ -20,15 +23,15 @@ export default function PurchaseOrders() {
   const [supplierId, setSupplierId] = useState('')
   const [lines, setLines] = useState([{ itemId: '', qty: '', unitCost: '' }])
   const [saving, setSaving] = useState(false)
-  const [receivingId, setReceivingId] = useState(null)
+  const [receiving, setReceiving] = useState(null)
 
   async function loadAll() {
     setLoading(true)
     const [{ data: supplierList }, { data: itemList }, { data: branchList }, { data: poList, error: poErr }] =
       await Promise.all([
-        supabase.from('suppliers').select('id, name').eq('tenant_id', staff.tenant_id).order('name'),
-        supabase.from('items').select('id, name').eq('tenant_id', staff.tenant_id).order('name'),
-        supabase.from('branches').select('id, is_warehouse').eq('tenant_id', staff.tenant_id),
+        supabase.from('suppliers').select('id, name').eq('tenant_id', staff.tenant_id).is('archived_at', null).order('name'),
+        supabase.from('items').select('id, name, parent_item_id').is('archived_at', null).eq('tenant_id', staff.tenant_id).order('name'),
+        supabase.from('branches').select('id, is_warehouse').eq('tenant_id', staff.tenant_id).is('archived_at', null),
         supabase
           .from('purchase_orders')
           .select('id, status, created_at, suppliers(name), purchase_order_items(id, item_id, qty_ordered, unit_cost, items(name))')
@@ -37,7 +40,7 @@ export default function PurchaseOrders() {
       ])
 
     setSuppliers(supplierList || [])
-    setItems(itemList || [])
+    setItems(stockable(itemList))
     setWarehouseId((branchList || []).find((b) => b.is_warehouse)?.id || null)
     if (poErr) setError(poErr.message)
     else setOrders(poList || [])
@@ -88,47 +91,13 @@ export default function PurchaseOrders() {
     loadAll()
   }
 
-  async function receivePO(po) {
-    setReceivingId(po.id)
-    setError(null)
-
-    const { data: grn, error: grnErr } = await supabase
-      .from('grns')
-      .insert({ tenant_id: staff.tenant_id, branch_id: warehouseId, purchase_order_id: po.id, received_by: staff.id })
-      .select('id')
-      .single()
-
-    if (grnErr) { setError(grnErr.message); setReceivingId(null); return }
-
-    const { error: grnItemsErr } = await supabase.from('grn_items').insert(
-      po.purchase_order_items.map((li) => ({
-        grn_id: grn.id,
-        item_id: li.item_id,
-        qty_received: li.qty_ordered,
-        unit_cost: li.unit_cost,
-      }))
-    )
-
-    if (grnItemsErr) { setError(grnItemsErr.message); setReceivingId(null); return }
-
-    const { error: statusErr } = await supabase
-      .from('purchase_orders')
-      .update({ status: 'received' })
-      .eq('id', po.id)
-
-    setReceivingId(null)
-    if (statusErr) { setError(statusErr.message); return }
-
-    loadAll()
-  }
-
   if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
         <p className="text-[13px] text-[var(--ink-text-muted)]">
-          Plan purchases and send to suppliers. Receiving creates a GRN into the warehouse automatically.
+          Plan purchases and send to suppliers. When they arrive, mark them received to add the stock to your warehouse.
         </p>
         <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
           {showForm ? 'Cancel' : '+ New purchase order'}
@@ -187,17 +156,40 @@ export default function PurchaseOrders() {
                   <Button
                     size="sm"
                     variant="secondary"
-                    disabled={receivingId === po.id}
-                    onClick={() => receivePO(po)}
-                  >
-                    {receivingId === po.id ? 'Receiving…' : 'Mark received → warehouse'}
-                  </Button>
+                    onClick={() => setReceiving(po)}>Receive</Button>
                 )}
               </div>
             )
           })
         )}
       </div>
+      {receiving && <ReceiveForm po={receiving} branchId={warehouseId} onClose={() => setReceiving(null)} onDone={() => { setReceiving(null); loadAll() }} />}
     </div>
+  )
+}
+
+// What arrived is often not what was ordered, so both numbers can be changed.
+function ReceiveForm({ po, branchId, onClose, onDone }) {
+  const { busy, error, save } = useSave()
+  const [lines, setLines] = useState(po.purchase_order_items.map((l) => ({ id: l.id, name: l.items?.name, qty: l.qty_ordered, cost: l.unit_cost })))
+  const set = (i, patch) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)))
+  async function submit(e) {
+    e.preventDefault()
+    if (await save(() => rpc('receive_purchase_order', { p_po_id: po.id, p_branch_id: branchId, p_lines: lines.map((l) => ({ line_id: l.id, qty: Number(l.qty) || 0, cost: Number(l.cost) || 0 })) }))) onDone()
+  }
+  return (
+    <Modal title="What arrived?" onClose={onClose}>
+      <form onSubmit={submit}>
+        <p className="text-[13px] text-[var(--ink-text-muted)] mb-4">Change anything that differs from the order. The stock goes into your warehouse, and the bill appears in Finance.</p>
+        <div className="grid grid-cols-[1fr_80px_110px] gap-2 items-center text-[13px]">
+          <Muted>Item</Muted><Muted>Quantity</Muted><Muted>Cost each</Muted>
+          {lines.map((l, i) => <Fragment key={l.id}><span>{l.name}</span>
+            <Input type="number" min="0" step="any" aria-label={`${l.name} quantity`} value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} />
+            <Input type="number" min="0" step="any" aria-label={`${l.name} cost`} value={l.cost} onChange={(e) => set(i, { cost: e.target.value })} /></Fragment>)}
+        </div>
+        <div className="mt-4"><ErrorText>{error}</ErrorText></div>
+        <SaveBar busy={busy} label="Add to stock" onCancel={onClose} />
+      </form>
+    </Modal>
   )
 }

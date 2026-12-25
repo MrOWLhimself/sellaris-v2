@@ -60,12 +60,12 @@ export default function PublicMenu() {
           <>
             <div className="text-center mb-8">
               <h1 className="font-[var(--font-display)] text-[26px] font-medium mb-1">{businessName}</h1>
-              <p className="text-[12px] text-[var(--ink-text-faint)] font-[var(--font-mono)] uppercase tracking-wide">Menu</p>
+              <p className="text-[12px] text-[var(--ink-text-faint)] font-[var(--font-mono)]">Menu</p>
             </div>
 
             {Object.entries(grouped).map(([category, catItems]) => (
               <div key={category} className="mb-7">
-                <h2 className="text-[12px] uppercase tracking-wide text-[var(--gold)] mb-3">{category}</h2>
+                <h2 className="text-[12px] text-[var(--gold)] mb-3">{category}</h2>
                 <div className="flex flex-col gap-3">
                   {catItems.map((item) => (
                     <div key={item.id} className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--line)]">
@@ -91,7 +91,7 @@ export default function PublicMenu() {
               </div>
             ))}
 
-            <div className="flex items-center justify-center gap-2 text-[11px] text-[var(--ink-text-muted)] mt-10 mb-6">
+            <div className="flex items-center justify-center gap-2 text-[12px] text-[var(--ink-text-muted)] mt-10 mb-6">
               Powered by <Logo className="h-4" />
             </div>
           </>

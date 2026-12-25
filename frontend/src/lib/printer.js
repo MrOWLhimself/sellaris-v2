@@ -14,49 +14,65 @@ function textEncoder() {
   return new TextEncoder()
 }
 
-// Builds a basic ESC/POS byte sequence for a receipt.
-export function buildReceiptBytes({ businessName, branchName, tableLabel, lines, subtotal, vat, total, naira, header, footer }) {
+// Thermal printers have no ₦ sign and print other symbols as junk.
+const plain = (s) => String(s ?? '').replace(/₦/g, 'N').replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').normalize('NFD').replace(/[^\x20-\x7e\n]/g, '')
+const money = (n) => Number(n || 0).toLocaleString('en-NG', { maximumFractionDigits: 2 })
+const WIDTH = 32
+const pair = (l, r) => {
+  const left = plain(l).slice(0, WIDTH - r.length - 1)
+  return `${left}${' '.repeat(WIDTH - left.length - r.length)}${r}\n`
+}
+
+// Opens the cash drawer plugged into the printer.
+const DRAWER = [ESC, 0x70, 0x00, 0x19, 0xfa]
+export const drawerBytes = () => new Uint8Array(DRAWER)
+
+// r is what till_receipt returns (or the same shape built offline).
+export function buildReceiptBytes(r, { businessName, header, footer, openDrawer } = {}) {
   const enc = textEncoder()
-  const chunks = []
+  const out = []
+  const push = (s) => out.push(...enc.encode(plain(s)))
+  const raw = (...b) => out.push(...b)
+  const rule = '-'.repeat(WIDTH) + '\n'
 
-  const push = (str) => chunks.push(enc.encode(str))
-  const raw = (...bytes) => chunks.push(new Uint8Array(bytes))
-
-  raw(ESC, 0x40) // initialize printer
-  raw(ESC, 0x61, 0x01) // center align
-  push(`${businessName}\n`)
-  push(`${branchName}\n`)
+  raw(ESC, 0x40, ESC, 0x61, 0x01, ESC, 0x21, 0x10)
+  push(`${businessName || ''}\n`)
+  raw(ESC, 0x21, 0x00)
+  if (r.branch) push(`${r.branch}\n`)
   if (header) push(`${header}\n`)
-  push('--------------------------------\n')
-  raw(ESC, 0x61, 0x00) // left align
-  push(`${tableLabel}\n\n`)
-
-  for (const line of lines) {
-    push(`${line.name} x${line.qty}\n`)
-    push(`  ${naira(line.lineTotal)}\n`)
+  raw(ESC, 0x61, 0x00)
+  push(rule)
+  if (r.receipt_no) push(`Receipt ${r.receipt_no}\n`)
+  push(`${new Date(r.opened_at || Date.now()).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}\n`)
+  if (r.table_label) push(`${r.table_label}\n`)
+  if (r.staff) push(`Served by ${r.staff}\n`)
+  push(rule)
+  for (const l of r.lines) {
+    push(pair(`${Number(l.qty)} x ${l.name}`, money(l.qty * l.unit_price)))
+    for (const m of l.modifiers || []) push(`   ${m.name}\n`)
+    if (l.note) push(`   ${l.note}\n`)
   }
-
-  push('--------------------------------\n')
-  push(`Subtotal: ${naira(subtotal)}\n`)
-  push(`VAT: ${naira(vat)}\n`)
-  raw(ESC, 0x21, 0x10) // double height for total
-  push(`TOTAL: ${naira(total)}\n`)
-  raw(ESC, 0x21, 0x00) // reset text size
+  push(rule)
+  push(pair('Subtotal', money(r.subtotal)))
+  if (r.discount > 0) push(pair('Discount', `-${money(r.discount)}`))
+  push(pair('VAT', money(r.vat)))
+  raw(ESC, 0x21, 0x10)
+  push(pair('TOTAL N', money(r.total)))
+  raw(ESC, 0x21, 0x00)
+  for (const p of (r.payments || []).filter((x) => x.status !== 'rejected')) push(pair(`${p.method}${p.status === 'pending' ? ' (to confirm)' : ''}`, money(p.amount)))
+  for (const f of r.refunds || []) push(pair('Refund', `-${money(f.amount)}`))
   push('\n')
-  raw(ESC, 0x61, 0x01) // center
-  push('Thank you!\n')
-  if (footer) push(`${footer}\n`)
-  push('Powered by Sellaris\n\n\n')
-  raw(GS, 0x56, 0x00) // cut paper
+  raw(ESC, 0x61, 0x01)
+  push(`${footer || 'Thank you!'}\nPowered by Sellaris\n\n\n`)
+  if (openDrawer) raw(...DRAWER)
+  raw(GS, 0x56, 0x00)
+  return new Uint8Array(out)
+}
 
-  const totalLength = chunks.reduce((sum, c) => sum + c.length, 0)
-  const merged = new Uint8Array(totalLength)
-  let offset = 0
-  for (const c of chunks) {
-    merged.set(c, offset)
-    offset += c.length
-  }
-  return merged
+export function receiptText(r, businessName) {
+  const lines = r.lines.map((l) => `${Number(l.qty)} x ${l.name}${l.modifiers?.length ? ` (${l.modifiers.map((m) => m.name).join(', ')})` : ''}: ₦${money(l.qty * l.unit_price)}`)
+  return [`*${businessName || 'Receipt'}*`, r.receipt_no ? `Receipt ${r.receipt_no}` : null, '', ...lines, '',
+    r.discount > 0 ? `Discount: -₦${money(r.discount)}` : null, `VAT: ₦${money(r.vat)}`, `*Total: ₦${money(r.total)}*`, '', 'Thank you!'].filter((x) => x !== null).join('\n')
 }
 
 // Standard printer service UUIDs vary by manufacturer; this is a

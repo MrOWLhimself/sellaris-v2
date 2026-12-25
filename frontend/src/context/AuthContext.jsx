@@ -17,21 +17,27 @@ function readCachedProfile(userId) {
   }
 }
 
+// Emailed links come back here; main.jsx reads what they carry.
+const siteRoot = () => window.location.origin + window.location.pathname
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [staff, setStaff] = useState(null) // { id, tenant_id, branch_id, name, role }
   const [loading, setLoading] = useState(true)
+  const [checkedUser, setCheckedUser] = useState(null) // whose staff record we have finished looking up
+  const [switchedOff, setSwitchedOff] = useState(false) // the owner turned this login off
   const staffIdRef = useRef(null)
 
-  async function loadStaff(userId) {
+  async function loadStaff(userId, triedInvite) {
     if (!userId) {
+      setSwitchedOff(false)
       setStaff(null)
       staffIdRef.current = null
       return
     }
     const { data, error } = await supabase
       .from('staff')
-      .select('id, tenant_id, branch_id, name, role, role_id, roles(name, permissions, back_office_access), tenants(name, enabled_modules), branches(name)')
+      .select('id, tenant_id, branch_id, name, role, role_id, active, roles(name, permissions, back_office_access), tenants(name, enabled_modules), branches(name)')
       .eq('user_id', userId)
       .maybeSingle()
 
@@ -42,9 +48,16 @@ export function AuthProvider({ children }) {
       return
     }
 
-    if (!data) {
+    // Someone who already had a login when they were invited joins here.
+    if (!data && !triedInvite) {
+      const { data: joined } = await supabase.rpc('accept_my_invitation')
+      if (joined) return loadStaff(userId, true)
+    }
+    setSwitchedOff(data?.active === false)
+    if (!data || data.active === false) {
       setStaff(null)
       staffIdRef.current = null
+      localStorage.removeItem(PROFILE_KEY)
       return
     }
 
@@ -69,12 +82,12 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
-      loadStaff(session?.user?.id).finally(() => setLoading(false))
+      loadStaff(session?.user?.id).finally(() => { setCheckedUser(session?.user?.id || null); setLoading(false) })
     })
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session)
-      loadStaff(session?.user?.id)
+      loadStaff(session?.user?.id).finally(() => setCheckedUser(session?.user?.id || null))
 
       // Refresh tokens rotate on use — the cached one for PIN login
       // must be updated every time, or the next unlock attempt fails.
@@ -98,7 +111,12 @@ export function AuthProvider({ children }) {
   }
 
   async function signUp(email, password) {
-    const { error } = await supabase.auth.signUp({ email, password })
+    const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: siteRoot() } })
+    return { error }
+  }
+
+  async function sendPasswordReset(email) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: siteRoot() })
     return { error }
   }
 
@@ -125,7 +143,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ session, staff, loading, signIn, signUp, signOut, refreshStaff, switchToStaffSession }}
+      value={{ session, staff, loading: loading || (!!session && !staff && checkedUser !== session.user.id), switchedOff, sendPasswordReset, signIn, signUp, signOut, refreshStaff, switchToStaffSession }}
     >
       {children}
     </AuthContext.Provider>
