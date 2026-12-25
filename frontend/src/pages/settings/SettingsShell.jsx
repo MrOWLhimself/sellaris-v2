@@ -3,7 +3,7 @@ import { Tabs } from '@/components/ui/Kit'
 
 const tabs = [
   { to: '/settings', label: 'Till', end: true }, { to: '/settings/payment-types', label: 'Payment types' }, { to: '/settings/loyalty', label: 'Loyalty points' }, { to: '/settings/taxes', label: 'VAT' },
-  { to: '/settings/receipt', label: 'Receipt' }, { to: '/settings/stores', label: 'Stores' }, { to: '/settings/tables', label: 'Tables' }, { to: '/settings/online', label: 'Online orders' }, { to: '/settings/approvals', label: 'Approvals' }, { to: '/settings/alerts', label: 'Alerts' }, { to: '/settings/billing', label: 'Billing' },
+  { to: '/settings/receipt', label: 'Receipt' }, { to: '/settings/stores', label: 'Stores' }, { to: '/settings/tables', label: 'Tables' }, { to: '/settings/service', label: 'Table service' }, { to: '/settings/online', label: 'Online orders' }, { to: '/settings/approvals', label: 'Approvals' }, { to: '/settings/alerts', label: 'Alerts' }, { to: '/settings/billing', label: 'Billing' },
 ]
 export default function SettingsShell() {
   return <div><h1 className="font-[var(--font-display)] text-[20px] font-medium mb-4">Settings</h1><Tabs tabs={tabs} /><Outlet /></div>

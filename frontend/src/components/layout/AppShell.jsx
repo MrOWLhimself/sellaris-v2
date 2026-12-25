@@ -10,6 +10,8 @@ import { can } from '@/lib/permissions'
 import { Bell } from '@/components/layout/Bell'
 import { Logo } from '@/components/ui/Logo'
 import { getNavItems } from '@/lib/modules'
+import { deviceMode } from '@/lib/floor'
+import { AlertStack, SoundButton } from '@/components/floor/Alerts'
 
 // Reminds the owner before Sellaris stops selling, and says why once it has.
 function PlanNotice({ staff }) {
@@ -34,8 +36,8 @@ function PlanNotice({ staff }) {
 }
 
 export function AppShell() {
-  const { staff, signOut } = useAuth()
-  const { isOnline, pending, failedCount } = useOfflineSync(can(staff, 'sales') ? staff.tenant_id : null)
+  const { staff, signOut, lock } = useAuth()
+  const { isOnline, pending, failedCount } = useOfflineSync(can(staff, 'sales') || can(staff, 'serve') ? staff.tenant_id : null, staff.id)
   const { activeBranchId, setActiveBranchId, availableBranches, canSwitch } = useBranch()
   const navItems = getNavItems(staff)
   const nav = useRef(null)
@@ -50,12 +52,13 @@ export function AppShell() {
     <div className="min-h-screen flex flex-col md:flex-row">
       <aside className="no-print sidebar-dark w-full md:w-[220px] shrink-0 p-3 md:p-4 md:border-r border-[var(--line)] flex flex-col">
         <div className="font-[var(--font-display)] text-[20px] font-semibold px-2 mb-3 md:mb-4 flex items-center justify-between">
-          <Logo white className="h-8 md:h-6" />
-          <span className="flex items-center gap-2 md:-mr-2">
+          <Logo white className="h-8 md:h-5" />
+          <span className="flex items-center gap-2 md:gap-0 md:-mr-3">
             <span
-              className={`w-2 h-2 rounded-full ${isOnline ? 'bg-[#6EE7A0]' : 'bg-[#FFB4B8]'}`}
+              className={`w-2 h-2 md:mr-1 shrink-0 rounded-full ${isOnline ? 'bg-[#6EE7A0]' : 'bg-[#FFB4B8]'}`}
               title={isOnline ? 'Online' : 'Offline'}
             />
+            <SoundButton />
             {staff && <Bell tenantId={staff.tenant_id} />}
           </span>
         </div>
@@ -109,6 +112,7 @@ export function AppShell() {
               <div className="text-[13px] font-medium truncate">{staff.name}</div>
               <div className="text-[11px] text-[var(--ink-text-muted)] capitalize">{staff.roleName || staff.role}</div>
             </div>
+            {deviceMode() === 'shared' && <button onClick={lock} className="md:w-full text-left px-2 py-1.5 rounded-[var(--radius-sm)] text-[12.5px] text-[var(--ink-text)] hover:bg-[var(--surface-2)]">Switch person</button>}
             <button
               onClick={signOut}
               className="md:w-full text-left px-2 py-1.5 rounded-[var(--radius-sm)] text-[12.5px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] hover:bg-[var(--surface-2)]"
@@ -143,6 +147,7 @@ export function AppShell() {
             <Outlet />
           </div>
         </main>
+        <AlertStack floating />
       </div>
     </div>
   )

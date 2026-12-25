@@ -8,6 +8,9 @@ import { DataTable, ErrorText, Field, Loading, Modal, PageIntro, SaveBar, Toggle
 
 const RIGHTS = [
   ['sales', 'Sell', 'Use the till, open tickets, receipts and customers.'],
+  ['serve', 'Serve tables', 'Take orders at tables and collect payment. Someone else confirms the money.'],
+  ['bar', 'Bar screen', 'See drink orders and mark them ready. No prices.'],
+  ['kitchen', 'Kitchen screen', 'See food orders and mark them ready. No prices.'],
   ['shifts', 'Shifts', 'Open and close their own cash shift.'],
   ['inventory', 'Stock', 'Add items, receive, move and count stock. Shows what stock costs.'],
   ['finance', 'Money', 'Confirm payments, give refunds, void, approve shifts, and see reports and accounts.'],

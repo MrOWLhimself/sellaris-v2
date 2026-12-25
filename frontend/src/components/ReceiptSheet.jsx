@@ -4,6 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { can } from '@/lib/permissions'
 import { submitAction, WAITING } from '@/lib/actions'
 import { PayLink } from '@/components/PayLink'
+import { ConfirmButtons } from '@/components/floor/Alerts'
 import { rpc, get, getSettings } from '@/lib/api'
 import { naira, fmtDate, fmtTime, whatsappLink } from '@/lib/format'
 import { buildReceiptBytes, printViaBluetooth, printViaSerial, receiptText } from '@/lib/printer'
@@ -125,8 +126,8 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
 
       {r.payments.map((p) => (
         <div key={p.id} className="flex justify-between items-center gap-2 text-[13px] mt-2">
-          <span className="capitalize">{p.method === 'loyalty' ? 'Points' : p.method}, {naira(p.amount)}{p.reference && !p.reference.startsWith('pay_') && <Muted className="block normal-case">Reference {p.reference}</Muted>}</span>
-          {p.status === 'pending' && isFinance ? (
+          <span className="capitalize">{p.method === 'loyalty' ? 'Points' : p.method}, {naira(p.amount)}{p.at_table && <Muted className="block normal-case">Taken at the table by {p.by}</Muted>}{p.reference && !p.reference.startsWith('pay_') && <Muted className="block normal-case">Reference {p.reference}</Muted>}</span>
+          {p.status === 'pending' && p.at_table ? <ConfirmButtons size="sm" payment={p} onError={setError} onDone={(ok) => run(async () => {}, ok ? 'Money received.' : 'Not received. The table is owing again.')} /> : p.status === 'pending' && isFinance ? (
             <span className="flex gap-1.5">
               <Button size="sm" variant="primary" disabled={busy} onClick={() => decide(p, 'confirmed')}>Confirm</Button>
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => decide(p, 'rejected')}>Reject</Button>

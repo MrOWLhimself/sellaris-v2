@@ -1,13 +1,16 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { updateCachedToken } from '@/lib/pinAuth'
+import { listPinProfiles, removePinProfile, updateCachedToken } from '@/lib/pinAuth'
 import { logAudit } from '@/lib/audit'
+import { FLOOR_DEFAULTS } from '@/lib/floor'
 
 const AuthContext = createContext(null)
 
 // Last known profile on this device, so a dropped connection doesn't throw
 // staff out of the till. Display only: the database still checks every action.
 const PROFILE_KEY = 'sellaris-profile'
+// A shared tablet between two people: the next one taps their name.
+const LOCK_KEY = 'sellaris-locked'
 function readCachedProfile(userId) {
   try {
     const cached = JSON.parse(localStorage.getItem(PROFILE_KEY))
@@ -26,13 +29,19 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const [checkedUser, setCheckedUser] = useState(null) // whose staff record we have finished looking up
   const [switchedOff, setSwitchedOff] = useState(false) // the owner turned this login off
-  const staffIdRef = useRef(null)
+  const [locked, setLocked] = useState(() => localStorage.getItem(LOCK_KEY) === '1')
+  const lastLoad = useRef(null) // the newest look-up; an older one waits for it instead of answering
 
-  async function loadStaff(userId, triedInvite) {
+  function loadStaff(userId) {
+    const mine = {}
+    lastLoad.current = mine
+    mine.done = findStaff(userId, mine)
+    return mine.done
+  }
+  async function findStaff(userId, mine, triedInvite) {
     if (!userId) {
       setSwitchedOff(false)
       setStaff(null)
-      staffIdRef.current = null
       return
     }
     const { data, error } = await supabase
@@ -40,10 +49,10 @@ export function AuthProvider({ children }) {
       .select('id, tenant_id, branch_id, name, role, role_id, active, roles(name, permissions, back_office_access), tenants(name, enabled_modules, settings), branches(name)')
       .eq('user_id', userId)
       .maybeSingle()
+    if (mine !== lastLoad.current) return lastLoad.current.done // someone else signed in meanwhile
 
     if (error) {
       const cached = readCachedProfile(userId)
-      staffIdRef.current = cached?.id || null
       setStaff(cached)
       return
     }
@@ -51,17 +60,15 @@ export function AuthProvider({ children }) {
     // Someone who already had a login when they were invited joins here.
     if (!data && !triedInvite) {
       const { data: joined } = await supabase.rpc('accept_my_invitation')
-      if (joined) return loadStaff(userId, true)
+      if (joined) return findStaff(userId, mine, true)
     }
     setSwitchedOff(data?.active === false)
     if (!data || data.active === false) {
       setStaff(null)
-      staffIdRef.current = null
       localStorage.removeItem(PROFILE_KEY)
       return
     }
 
-    staffIdRef.current = data.id
     const profile = {
       ...data,
       roleName: data.roles?.name || null,
@@ -71,6 +78,7 @@ export function AuthProvider({ children }) {
       branchName: data.branches?.name || null,
       onlineOrders: !!data.tenants?.settings?.online_orders?.on,
       enabledModules: data.tenants?.enabled_modules || [],
+      floor: { ...FLOOR_DEFAULTS, ...data.tenants?.settings?.floor },
     }
     setStaff(profile)
     try {
@@ -92,8 +100,8 @@ export function AuthProvider({ children }) {
 
       // Refresh tokens rotate on use — the cached one for PIN login
       // must be updated every time, or the next unlock attempt fails.
-      if (event === 'TOKEN_REFRESHED' && session?.refresh_token && staffIdRef.current) {
-        updateCachedToken(staffIdRef.current, session.refresh_token)
+      if (['TOKEN_REFRESHED', 'SIGNED_IN'].includes(event) && session?.refresh_token) {
+        updateCachedToken(session.user.id, session.refresh_token)
       }
     })
 
@@ -101,13 +109,19 @@ export function AuthProvider({ children }) {
   }, [])
 
   async function signIn(email, password) {
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     // Note: failed sign-ins can't be attributed to a user (no session
     // exists yet), so only successful sign-ins are logged here — RLS
     // requires actor_user_id = auth.uid(), which is null pre-auth.
     // Logging failed attempts would need a server-side function; not
     // built yet, noted as a real gap rather than faked.
-    if (!error) logAudit('signin_success', { email })
+    if (!error) {
+      logAudit('signin_success', { email })
+      setStaff(null)
+      await loadStaff(data.user.id)
+      setCheckedUser(data.user.id)
+      unlock()
+    }
     return { error }
   }
 
@@ -121,9 +135,16 @@ export function AuthProvider({ children }) {
     return { error }
   }
 
+  function lock() { localStorage.setItem(LOCK_KEY, '1'); setLocked(true) }
+  function unlock() { localStorage.removeItem(LOCK_KEY); setLocked(false) }
+
+  // Ends this sign-in on this device only: their own phone stays signed in.
   async function signOut() {
     localStorage.removeItem(PROFILE_KEY)
-    await supabase.auth.signOut()
+    const userId = session?.user?.id
+    for (const p of await listPinProfiles().catch(() => [])) if (p.userId === userId || !p.userId) await removePinProfile(p.staffId)
+    await supabase.auth.signOut({ scope: 'local' })
+    unlock()
   }
 
   async function refreshStaff() {
@@ -134,17 +155,21 @@ export function AuthProvider({ children }) {
   // to a different staff member's cached one, then updates the cache
   // with whatever NEW refresh token comes back (rotation).
   async function switchToStaffSession(staffId, refreshToken) {
+    if (staff?.id === staffId) { unlock(); return { error: null } } // same person came back
     const { data, error } = await supabase.auth.refreshSession({ refresh_token: refreshToken })
     if (error) return { error }
-    if (data.session?.refresh_token) {
-      await updateCachedToken(staffId, data.session.refresh_token)
-    }
+    setStaff(null) // nothing of the last person's may show while the next one loads
+    localStorage.removeItem(PROFILE_KEY)
+    await updateCachedToken(data.session.user.id, data.session.refresh_token)
+    await loadStaff(data.session.user.id)
+    setCheckedUser(data.session.user.id)
+    unlock()
     return { error: null }
   }
 
   return (
     <AuthContext.Provider
-      value={{ session, staff, loading: loading || (!!session && !staff && checkedUser !== session.user.id), switchedOff, sendPasswordReset, signIn, signUp, signOut, refreshStaff, switchToStaffSession }}
+      value={{ session, staff, loading: loading || (!!session && !staff && checkedUser !== session.user.id), switchedOff, sendPasswordReset, signIn, signUp, signOut, refreshStaff, locked, lock, unlock, switchToStaffSession }}
     >
       {children}
     </AuthContext.Provider>

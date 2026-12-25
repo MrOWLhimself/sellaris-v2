@@ -69,6 +69,22 @@ export function buildReceiptBytes(r, { businessName, header, footer, openDrawer 
   return new Uint8Array(out)
 }
 
+// A paper order for the kitchen or bar when the internet is down. No prices.
+export function buildOrderBytes({ label, by, at, lines }) {
+  const enc = textEncoder(); const out = []
+  const push = (s) => out.push(...enc.encode(plain(s)))
+  out.push(ESC, 0x40, ESC, 0x61, 0x01, ESC, 0x21, 0x30); push(`${label}\n`)
+  out.push(ESC, 0x21, 0x00, ESC, 0x61, 0x00); push(`${new Date(at || Date.now()).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}, ${by}\n${'-'.repeat(WIDTH)}\n`)
+  for (const l of lines) {
+    out.push(ESC, 0x21, 0x10); push(`${Number(l.qty)} x ${l.name}\n`); out.push(ESC, 0x21, 0x00)
+    for (const m of l.modifiers || []) push(`   ${m.name}\n`)
+    if (l.note) push(`   ** ${l.note}\n`)
+  }
+  push('\nAlready made by hand? It will also\nshow on the screen later.\n\n\n')
+  out.push(GS, 0x56, 0x00)
+  return new Uint8Array(out)
+}
+
 export function receiptText(r, businessName) {
   const lines = r.lines.map((l) => `${Number(l.qty)} x ${l.name}${l.modifiers?.length ? ` (${l.modifiers.map((m) => m.name).join(', ')})` : ''}: ₦${money(l.qty * l.unit_price)}`)
   return [`*${businessName || 'Receipt'}*`, r.receipt_no ? `Receipt ${r.receipt_no}` : null, '', ...lines, '',

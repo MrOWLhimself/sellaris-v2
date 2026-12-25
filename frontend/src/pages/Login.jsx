@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
+import { can } from '@/lib/permissions'
+import { isNetworkError } from '@/lib/errors'
+import { approveTablet, deviceMode, isFloorOnly, setDeviceMode } from '@/lib/floor'
 import { AuthShell } from '@/components/layout/AuthShell'
 import { Button } from '@/components/ui/Button'
 import { Input, Label } from '@/components/ui/Input'
@@ -8,7 +12,7 @@ import { PinPad } from '@/components/ui/PinPad'
 import { listPinProfiles, verifyPin, savePinProfile, hasPinProfile, removePinProfile, checkLockout, recordFailedAttempt, clearAttempts } from '@/lib/pinAuth'
 
 export default function Login() {
-  const { session, staff, loading, switchedOff, signOut, signIn, switchToStaffSession } = useAuth()
+  const { session, staff, loading, switchedOff, signOut, signIn, switchToStaffSession, locked } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [email, setEmail] = useState('')
@@ -22,9 +26,9 @@ export default function Login() {
   const [pinError, setPinError] = useState(null)
   const [pinBusy, setPinBusy] = useState(false)
 
-  const [needsPinSetup, setNeedsPinSetup] = useState(false)
-  const [newPin, setNewPin] = useState(null)
-  const [pinSetupError, setPinSetupError] = useState(null)
+  // After an email sign-in: ask how this device is used, then set a PIN if people share it.
+  const [step, setStep] = useState('check') // check | device | pin | done
+  const [setupError, setSetupError] = useState(null)
 
   useEffect(() => {
     listPinProfiles().then((profiles) => {
@@ -33,20 +37,26 @@ export default function Login() {
     })
   }, [])
 
-  // Right after a real login (email/password), offer to set up a PIN
-  // for next time on this device — but only once per staff member.
   useEffect(() => {
-    if (staff) {
-      hasPinProfile(staff.id).then((has) => setNeedsPinSetup(!has))
-    }
-  }, [staff])
+    if (!staff || locked) return
+    hasPinProfile(staff.id).then((has) => {
+      const mode = deviceMode(); const f = staff.floor
+      if (has) return setStep('done')
+      if (!mode && f.shared === false) { setDeviceMode('own'); return setStep('done') }
+      if (!mode && isFloorOnly(staff) && f.own_phone === false) { setDeviceMode('shared'); return setStep('pin') }
+      setStep(mode === 'shared' ? 'pin' : mode ? 'done' : 'device')
+    })
+  }, [staff, locked])
+  useEffect(() => { if (staff && !locked && step === 'done') navigate('/', { replace: true }) }, [staff, locked, step, navigate])
 
-  // Once staff is loaded and there's no pending PIN setup, leave /login.
-  useEffect(() => {
-    if (staff && !needsPinSetup) {
-      navigate('/', { replace: true })
+  async function chooseDevice(mode) {
+    setSetupError(null)
+    if (mode === 'shared' && staff.enabledModules.includes('bar_flow') && (can(staff, 'settings') || can(staff, 'finance'))) {
+      try { await approveTablet(staff) } catch (e) { setSetupError(e.message); return }
     }
-  }, [staff, needsPinSetup, navigate])
+    setDeviceMode(mode)
+    setStep(mode === 'shared' ? 'pin' : 'done')
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -80,8 +90,11 @@ export default function Login() {
     await clearAttempts(activeProfile.staffId)
     const { error } = await switchToStaffSession(activeProfile.staffId, refreshToken)
     setPinBusy(false)
-    if (error) {
-      setPinError('This device needs a fresh sign-in. Use email & password.')
+    if (error && isNetworkError(error)) setPinError(`There is no internet. Until it is back, only ${staff?.name || 'the last person'} can open this device.`)
+    else if (error) {
+      setPinError(null)
+      setError(`${activeProfile.name}, sign in with your email and password once more on this device.`)
+      setShowEmailForm(true)
       await removePinProfile(activeProfile.staffId)
       setPinProfiles((p) => p.filter((x) => x.staffId !== activeProfile.staffId))
       setActiveProfile(null)
@@ -89,47 +102,39 @@ export default function Login() {
   }
 
   async function saveNewPin(pin) {
-    setPinSetupError(null)
+    setSetupError(null)
     const { data: { session: current } } = await supabase.auth.getSession()
-    if (!current?.refresh_token) {
-      setPinSetupError('Could not read session — try again.')
-      return
-    }
-    await savePinProfile({
-      staffId: staff.id,
-      name: staff.name,
-      businessName: staff.businessName,
-      pin,
-      refreshToken: current.refresh_token,
-    })
-    setNeedsPinSetup(false)
+    if (!current?.refresh_token) { setSetupError('Your PIN was not saved. Try again.'); return }
+    await savePinProfile({ staffId: staff.id, userId: current.user.id, name: staff.name, businessName: staff.businessName, pin, refreshToken: current.refresh_token })
+    setStep('done')
   }
 
-  // --- Staff is fully logged in but hasn't set a device PIN yet ---
-  if (staff && needsPinSetup) {
+  if (staff && !locked && step === 'device') {
     return (
-      <AuthShell>
-        <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1.5">
-          Set a PIN for this device
-        </h1>
-        <p className="text-[13px] text-[var(--ink-text-muted)] mb-6">
-          Next time on this till, just tap your name and enter this PIN — no need to type your
-          email and password again.
-        </p>
-        {pinSetupError && <p className="text-[13px] text-[var(--danger)] mb-4">{pinSetupError}</p>}
+      <AuthShell title="Who uses this device?" intro="You can change this later by signing out.">
+        {setupError && <p role="alert" className="text-[13px] text-[var(--danger)] mb-4">{setupError}</p>}
+        <div className="grid gap-3">
+          {[['own', 'Only me', 'You stay signed in.'], ['shared', 'We share it', 'Each person taps their name and enters a PIN.']].map(([mode, title, text]) => (
+            <button key={mode} type="button" onClick={() => chooseDevice(mode)} className="text-left p-4 rounded-[var(--radius)] border border-[var(--line-strong)] hover:border-[var(--violet)]">
+              <span className="block text-[15px] font-medium">{title}</span><span className="block text-[13px] text-[var(--ink-text-muted)]">{text}</span>
+            </button>
+          ))}
+        </div>
+      </AuthShell>
+    )
+  }
+  if (staff && !locked && step === 'pin') {
+    return (
+      <AuthShell title={`${staff.name}, choose a PIN`} intro="Next time on this device, tap your name and enter these four numbers. Do not share them.">
+        {setupError && <p role="alert" className="text-[13px] text-[var(--danger)] mb-4">{setupError}</p>}
         <PinPad onComplete={saveNewPin} />
-        <button
-          onClick={() => setNeedsPinSetup(false)}
-          className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] mt-6"
-        >
-          Skip for now
-        </button>
+        {!isFloorOnly(staff) && <button onClick={() => setStep('done')} className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] mt-6">Skip for now</button>}
       </AuthShell>
     )
   }
 
   // --- Logged in, staff loaded, no PIN setup needed: ProtectedRoute takes over ---
-  if (staff) return null
+  if (staff && !locked) return null
 
   if (loading) return null
 
@@ -142,7 +147,7 @@ export default function Login() {
   }
 
   // Signed in with no business yet: go and set one up (admins are sent to admin there).
-  if (session) return <Navigate to="/signup" replace />
+  if (session && !locked) return <Navigate to="/signup" replace />
 
   // --- PIN entry for a specific cached staff member ---
   if (activeProfile) {
@@ -167,7 +172,7 @@ export default function Login() {
   if (pinProfiles && pinProfiles.length > 0 && !showEmailForm) {
     return (
       <AuthShell wide>
-        <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1.5">Who's logging in?</h1>
+        <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1.5">Who is using this device?</h1>
         <p className="text-[13px] text-[var(--ink-text-muted)] mb-6">{pinProfiles[0]?.businessName}</p>
         <div className="flex flex-wrap gap-3 mb-6">
           {pinProfiles.map((p) => (
@@ -184,7 +189,7 @@ export default function Login() {
           ))}
         </div>
         <button onClick={() => setShowEmailForm(true)} className="text-[13px] text-[var(--violet)] hover:underline">
-          Sign in with a different account
+          Someone else, sign in with email
         </button>
       </AuthShell>
     )
@@ -198,7 +203,7 @@ export default function Login() {
           onClick={() => setShowEmailForm(false)}
           className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] mb-5"
         >
-          &larr; Back to quick login
+          &larr; Back to names
         </button>
       )}
       <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1.5">

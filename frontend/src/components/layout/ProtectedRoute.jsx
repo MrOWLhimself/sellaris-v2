@@ -2,7 +2,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 
 export function ProtectedRoute({ children }) {
-  const { session, staff, loading } = useAuth()
+  const { session, staff, loading, locked } = useAuth()
 
   if (loading) {
     return (
@@ -12,7 +12,7 @@ export function ProtectedRoute({ children }) {
     )
   }
 
-  if (!session || !staff) {
+  if (!session || !staff || locked) {
     return <Navigate to="/login" replace />
   }
 

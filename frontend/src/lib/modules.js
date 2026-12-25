@@ -1,4 +1,5 @@
 import { can, canAny } from '@/lib/permissions'
+import { servesTables } from '@/lib/floor'
 
 // The universal core of Sellaris — every tenant, regardless of
 // business type, has these. Not gated behind enabled_modules at all,
@@ -24,7 +25,9 @@ export const CORE_NAV_ITEMS = [
 // business might run entirely on invoices, no till at all.
 export const MODULE_NAV_ITEMS = {
   pos: { to: '/pos', label: 'Till', needs: ['sales'] },
-  bar_flow: { to: '/bar-flow', label: 'Orders to make', needs: ['sales'] },
+  bar_flow: { to: '/bar-flow', label: 'Orders to make', needs: ['sales', 'bar', 'kitchen'] },
+  serve: { to: '/serve', label: 'Serve tables', when: servesTables },
+  closing: { to: '/closing', label: 'Closing', needs: ['sales', 'finance'], when: (s) => s.floor?.on },
 }
 
 // Insert POS right after Dashboard, everything else optional after
@@ -34,7 +37,7 @@ export function getNavItems(staff) {
   const items = [CORE_NAV_ITEMS[0]] // Dashboard
 
   if (enabledModules.includes('pos')) items.push(MODULE_NAV_ITEMS.pos)
-  if (enabledModules.includes('bar_flow')) items.push(MODULE_NAV_ITEMS.bar_flow)
+  if (enabledModules.includes('bar_flow')) items.push(MODULE_NAV_ITEMS.serve, MODULE_NAV_ITEMS.bar_flow, MODULE_NAV_ITEMS.closing)
 
   items.push(...CORE_NAV_ITEMS.slice(1)) // Inventory, Finance, Customers, Staff, Settings
   return items

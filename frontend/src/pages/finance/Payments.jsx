@@ -38,7 +38,7 @@ export default function Payments() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section>
           <Heading>Payments to confirm ({waiting.length})</Heading>
-          <List rows={waiting} empty="Nothing to confirm." onOpen={setOpenId} amount={(o) => o.pending} note={isFinance ? 'Check the money arrived, then confirm' : 'Waiting for a manager'} />
+          <List rows={waiting} empty="Nothing to confirm." onOpen={setOpenId} amount={(o) => o.pending} note={isFinance ? 'Check the money arrived, then confirm' : staff.floor?.on ? 'Open to see who confirms it' : 'Waiting for a manager'} />
         </section>
         <section>
           <Heading>Open tickets ({unpaid.length})</Heading>

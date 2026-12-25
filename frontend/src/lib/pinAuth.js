@@ -81,19 +81,18 @@ async function hashPin(pin, staffId) {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-export async function savePinProfile({ staffId, name, businessName, pin, refreshToken }) {
+export async function savePinProfile({ staffId, userId, name, businessName, pin, refreshToken }) {
   const db = await getDb()
   const pinHash = await hashPin(pin, staffId)
-  await db.put(STORE_NAME, { staffId, name, businessName, pinHash, refreshToken, updatedAt: new Date().toISOString() })
+  await db.put(STORE_NAME, { staffId, userId, name, businessName, pinHash, refreshToken, updatedAt: new Date().toISOString() })
 }
 
-export async function updateCachedToken(staffId, refreshToken) {
+// Matched by the login the token belongs to, never by who was last on screen:
+// on a shared tablet those can differ for a moment while people switch.
+export async function updateCachedToken(userId, refreshToken) {
   const db = await getDb()
-  const existing = await db.get(STORE_NAME, staffId)
-  if (existing) {
-    existing.refreshToken = refreshToken
-    existing.updatedAt = new Date().toISOString()
-    await db.put(STORE_NAME, existing)
+  for (const profile of await db.getAll(STORE_NAME)) {
+    if (profile.userId === userId) await db.put(STORE_NAME, { ...profile, refreshToken, updatedAt: new Date().toISOString() })
   }
 }
 

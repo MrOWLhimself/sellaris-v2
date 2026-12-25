@@ -3,12 +3,21 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { naira } from '@/lib/format'
+import { rpc } from '@/lib/api'
+import { Link } from 'react-router-dom'
 import { can } from '@/lib/permissions'
 import { Button } from '@/components/ui/Button'
 import { Input, Label, Select } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 
 const difference = (n) => (Number(n) === 0 ? 'Balanced' : `${naira(Math.abs(n))} ${n < 0 ? 'short' : 'over'}`)
+
+// Cash a waitress still holds is not in this drawer yet.
+function TableCash({ staff, branchId }) {
+  const [out, setOut] = useState(0)
+  useEffect(() => { if (staff.floor?.on) rpc('floor_payments', { p_tenant_id: staff.tenant_id, p_branch_id: branchId }).then((rows) => setOut(rows.filter((p) => p.method === 'cash').reduce((s, p) => s + Number(p.amount), 0))).catch(() => {}) }, [staff, branchId])
+  return out > 0 ? <p className="text-[13px] p-3 mb-3 rounded-[var(--radius)] bg-[var(--warning-bg)]">Waitresses still hold {naira(out)} cash. <Link to="/closing" className="underline">Collect it in Closing</Link> before you count.</p> : null
+}
 
 export default function Shifts() {
   const { staff } = useAuth()
@@ -180,6 +189,7 @@ export default function Shifts() {
 
           {showCloseForm ? (
             <form onSubmit={closeShift} className="pt-3 border-t border-[var(--line)]">
+              <TableCash staff={staff} branchId={activeBranchId} />
               <Label>Actual cash counted</Label>
               <Input type="number" min="0" value={actualCash} onChange={(e) => setActualCash(e.target.value)} className="mb-3" />
               <div className="flex gap-2">

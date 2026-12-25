@@ -3,7 +3,7 @@ import { startSyncEngine } from '@/lib/offlineSync'
 import { pendingCount as getPendingCount, getAllQueuedSales } from '@/lib/offlineQueue'
 
 // tenantId is null for staff who can't sell: they see counts but don't sync.
-export function useOfflineSync(tenantId) {
+export function useOfflineSync(tenantId, staffId) {
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [pending, setPending] = useState(0)
   const [failedCount, setFailedCount] = useState(0)
@@ -21,7 +21,7 @@ export function useOfflineSync(tenantId) {
     window.addEventListener('offline', handleOffline)
 
     refreshCounts()
-    const stopSync = tenantId ? startSyncEngine(tenantId, () => refreshCounts()) : () => {}
+    const stopSync = tenantId ? startSyncEngine(tenantId, () => refreshCounts(), staffId) : () => {}
     const refreshInterval = setInterval(refreshCounts, 5000)
 
     return () => {
@@ -30,7 +30,7 @@ export function useOfflineSync(tenantId) {
       stopSync()
       clearInterval(refreshInterval)
     }
-  }, [refreshCounts, tenantId])
+  }, [refreshCounts, tenantId, staffId])
 
   return { isOnline, pending, failedCount, refreshCounts }
 }

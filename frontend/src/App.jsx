@@ -20,7 +20,16 @@ import Production from '@/pages/inventory/Production'
 import Suppliers from '@/pages/inventory/Suppliers'
 import InventoryHistory from '@/pages/inventory/InventoryHistory'
 import InventoryValuation from '@/pages/inventory/InventoryValuation'
-import BarFlow from '@/pages/BarFlow'
+import Station from '@/pages/floor/Station'
+import ServeLayout, { MyNight, ReadyList, TableList } from '@/pages/floor/Serve'
+import Bill from '@/pages/floor/Bill'
+import OrderPad from '@/pages/floor/OrderPad'
+import Closing from '@/pages/floor/Closing'
+import ServiceSettings from '@/pages/settings/ServiceSettings'
+import { FloorShell } from '@/components/floor/FloorShell'
+import { FloorProvider } from '@/context/FloorContext'
+import { useAuth } from '@/context/AuthContext'
+import { floorHome, isFloorOnly } from '@/lib/floor'
 import FinanceShell from '@/pages/finance/FinanceShell'
 import Payments from '@/pages/finance/Payments'
 import Expenses from '@/pages/finance/Expenses'
@@ -66,6 +75,10 @@ import OnlineOrders from '@/pages/OnlineOrders'
 import OrderStatus, { Paid } from '@/pages/OrderStatus'
 import InsightsShell, { Cash, Overview, SalesForecast, Stock } from '@/pages/Insights'
 
+// Waitresses, barmen and the kitchen get their own simple screens; everyone else gets the full app.
+function Shell() { const { staff } = useAuth(); return <FloorProvider>{isFloorOnly(staff) ? <FloorShell /> : <AppShell />}</FloorProvider> }
+function Home() { const { staff } = useAuth(); return isFloorOnly(staff) ? <Navigate to={floorHome(staff)} replace /> : <Dashboard /> }
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -84,11 +97,11 @@ export default function App() {
           <Route
             element={
               <ProtectedRoute>
-                <AppShell />
+                <Shell />
               </ProtectedRoute>
             }
           >
-            <Route path="/" element={<Dashboard />} />
+            <Route path="/" element={<Home />} />
             <Route path="/my-work" element={<MyWork />} />
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/online-orders" element={<RequirePermission any={['sales']}><OnlineOrders /></RequirePermission>} />
@@ -112,7 +125,16 @@ export default function App() {
               <Route path="history" element={<InventoryHistory />} />
               <Route path="valuation" element={<InventoryValuation />} />
             </Route>
-            <Route path="/bar-flow" element={<RequirePermission any={['sales']}><BarFlow /></RequirePermission>} />
+            <Route path="/bar-flow" element={<RequirePermission any={['sales', 'bar', 'kitchen']}><Station /></RequirePermission>} />
+            <Route path="/serve" element={<RequirePermission any={['serve']}><ServeLayout /></RequirePermission>}>
+              <Route index element={<TableList />} />
+              <Route path="ready" element={<ReadyList />} />
+              <Route path="night" element={<MyNight />} />
+              <Route path="bill/:id" element={<Bill />} />
+              <Route path="add/:id" element={<OrderPad />} />
+              <Route path="new/:label" element={<OrderPad />} />
+            </Route>
+            <Route path="/closing" element={<RequirePermission any={['sales', 'finance']}><Closing /></RequirePermission>} />
             <Route path="/finance" element={<RequirePermission any={['finance', 'sales']}><FinanceShell /></RequirePermission>}>
               <Route index element={<Payments />} />
               <Route path="reports" element={<RequirePermission any={['finance']}><Reports /></RequirePermission>}>
@@ -157,6 +179,7 @@ export default function App() {
               <Route path="alerts" element={<Alerts />} />
               <Route path="online" element={<OnlineSettings />} />
               <Route path="tables" element={<Tables />} />
+              <Route path="service" element={<ServiceSettings />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase'
 import { getSalesDueForSync, removeSale, markSaleFailed } from '@/lib/offlineQueue'
 import { logAudit } from '@/lib/audit'
 import { isNetworkError } from '@/lib/errors'
+import { deviceKey } from '@/lib/floor'
 
 // Attempts to replay every pending sale against the real database via
 // the SAME atomic RPC the online POS flow uses — order + all line
@@ -15,22 +16,22 @@ import { isNetworkError } from '@/lib/errors'
 let running = null
 
 // One run at a time, so the timer and a manual retry can't overlap.
-export function syncPendingSales(tenantId) {
-  if (!running) running = runSync(tenantId).finally(() => { running = null })
+export function syncPendingSales(tenantId, staffId) {
+  if (!running) running = runSync(tenantId, staffId).finally(() => { running = null })
   return running
 }
 
-async function runSync(tenantId) {
+async function runSync(tenantId, staffId) {
   if (!navigator.onLine || !tenantId) return { synced: 0, failed: 0 }
 
-  const due = await getSalesDueForSync(tenantId)
+  const due = await getSalesDueForSync(tenantId, staffId)
   let synced = 0
   let failed = 0
 
   for (const sale of due) {
     try {
       if (sale.payload) {
-        const { error } = await supabase.rpc('till_sale', { p_tenant_id: sale.tenantId, p_branch_id: sale.branchId, p_sale: sale.payload, p_key: sale.idempotencyKey })
+        const { error } = await supabase.rpc(sale.rpc || 'till_sale', { p_tenant_id: sale.tenantId, p_branch_id: sale.branchId, p_sale: sale.payload, p_key: sale.idempotencyKey, ...(sale.rpc ? { p_device: deviceKey() } : {}) })
         if (error) throw error
         await removeSale(sale.localId)
         synced++
@@ -101,9 +102,9 @@ async function runSync(tenantId) {
 // Call once on app start, then keep retrying: on every 'online' event,
 // and on a slow background interval in case the browser's online
 // event doesn't fire reliably (happens on some mobile networks).
-export function startSyncEngine(tenantId, onSyncComplete) {
+export function startSyncEngine(tenantId, onSyncComplete, staffId) {
   const run = async () => {
-    const result = await syncPendingSales(tenantId)
+    const result = await syncPendingSales(tenantId, staffId)
     if (result.synced > 0 || result.failed > 0) onSyncComplete?.(result)
   }
 

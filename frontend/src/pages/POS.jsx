@@ -14,6 +14,7 @@ import { get, getAll, getSettings, rpc } from '@/lib/api'
 import { can } from '@/lib/permissions'
 import { naira } from '@/lib/format'
 import { readWeightBarcode, saleTotals } from '@/lib/money'
+import { buildMenu } from '@/lib/menu'
 import { queueSale, getAllQueuedSales, retrySale, removeSale } from '@/lib/offlineQueue'
 import { syncPendingSales } from '@/lib/offlineSync'
 import { isNetworkError } from '@/lib/errors'
@@ -54,17 +55,6 @@ async function loadTill(tenantId, branchId) {
     stock: Object.fromEntries(stock.map((r) => [r.item_id, Number(r.stock)])),
     groups: groups.map((g) => ({ ...g, options: [...g.modifier_options].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)) })),
   }
-}
-
-// Items as the till shows them: sizes and colours sit inside their parent.
-function buildMenu(till) {
-  const groupsOf = (id) => till.links.filter((l) => l.item_id === id).map((l) => till.groups.find((g) => g.id === l.group_id)).filter(Boolean)
-  const children = new Map()
-  for (const i of till.items) if (i.parent_item_id) children.set(i.parent_item_id, [...(children.get(i.parent_item_id) || []), i])
-  return till.items.filter((i) => !i.parent_item_id).map((i) => {
-    const kids = children.get(i.id) || []
-    return { ...i, price: Number(i.price), hasVariants: kids.length > 0, groups: groupsOf(i.id), variants: kids.filter((k) => k.is_active).map((k) => ({ ...k, price: Number(k.price) })) }
-  }).filter((i) => (i.hasVariants ? i.variants.length > 0 : i.is_active))
 }
 
 export default function POS() {
@@ -290,7 +280,7 @@ export default function POS() {
   async function retry(localId) {
     setRetrying(localId)
     await retrySale(localId)
-    await syncPendingSales(staff.tenant_id)
+    await syncPendingSales(staff.tenant_id, staff.id)
     await refreshQueue()
     setRetrying(null)
   }
