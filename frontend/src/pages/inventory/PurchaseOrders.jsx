@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Label, Select, Input } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG')}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
 export default function PurchaseOrders() {
   const { staff } = useAuth()
@@ -122,7 +122,7 @@ export default function PurchaseOrders() {
     loadAll()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
@@ -149,7 +149,7 @@ export default function PurchaseOrders() {
           {lines.map((line, i) => (
             <div key={i} className="flex gap-2 mb-2">
               <Select value={line.itemId} onChange={(e) => updateLine(i, 'itemId', e.target.value)} className="flex-1">
-                <option value="">Select item\u2026</option>
+                <option value="">Select item…</option>
                 {items.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
               </Select>
               <Input type="number" min="0" placeholder="Qty" value={line.qty} onChange={(e) => updateLine(i, 'qty', e.target.value)} className="w-20" />
@@ -160,7 +160,7 @@ export default function PurchaseOrders() {
           <Button type="button" variant="ghost" size="sm" onClick={addLine} className="mb-4">+ Add item</Button>
 
           <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Sending\u2026' : 'Send purchase order'}
+            {saving ? 'Sending…' : 'Send purchase order'}
           </Button>
         </form>
       )}
@@ -181,7 +181,7 @@ export default function PurchaseOrders() {
                   </div>
                 </div>
                 <div className="text-[12px] text-[var(--ink-text-muted)] mb-2">
-                  {po.purchase_order_items.map((li) => `${li.items?.name} \u00d7${li.qty_ordered}`).join(', ')}
+                  {po.purchase_order_items.map((li) => `${li.items?.name} ×${li.qty_ordered}`).join(', ')}
                 </div>
                 {po.status !== 'received' && (
                   <Button
@@ -190,7 +190,7 @@ export default function PurchaseOrders() {
                     disabled={receivingId === po.id}
                     onClick={() => receivePO(po)}
                   >
-                    {receivingId === po.id ? 'Receiving\u2026' : 'Mark received \u2192 warehouse'}
+                    {receivingId === po.id ? 'Receiving…' : 'Mark received → warehouse'}
                   </Button>
                 )}
               </div>

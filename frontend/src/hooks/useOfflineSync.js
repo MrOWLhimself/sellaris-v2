@@ -2,7 +2,8 @@ import { useEffect, useState, useCallback } from 'react'
 import { startSyncEngine } from '@/lib/offlineSync'
 import { pendingCount as getPendingCount, getAllQueuedSales } from '@/lib/offlineQueue'
 
-export function useOfflineSync() {
+// tenantId is null for staff who can't sell: they see counts but don't sync.
+export function useOfflineSync(tenantId) {
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [pending, setPending] = useState(0)
   const [failedCount, setFailedCount] = useState(0)
@@ -20,7 +21,7 @@ export function useOfflineSync() {
     window.addEventListener('offline', handleOffline)
 
     refreshCounts()
-    const stopSync = startSyncEngine(() => refreshCounts())
+    const stopSync = tenantId ? startSyncEngine(tenantId, () => refreshCounts()) : () => {}
     const refreshInterval = setInterval(refreshCounts, 5000)
 
     return () => {
@@ -29,7 +30,7 @@ export function useOfflineSync() {
       stopSync()
       clearInterval(refreshInterval)
     }
-  }, [refreshCounts])
+  }, [refreshCounts, tenantId])
 
   return { isOnline, pending, failedCount, refreshCounts }
 }

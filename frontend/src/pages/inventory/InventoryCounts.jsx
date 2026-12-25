@@ -90,7 +90,7 @@ export default function InventoryCounts() {
     loadAll()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   // Actively counting view
   if (openCount) {
@@ -99,7 +99,7 @@ export default function InventoryCounts() {
         <button onClick={() => setOpenCount(null)} className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] mb-4">
           &larr; Back to counts
         </button>
-        <h2 className="font-[var(--font-display)] text-[16px] font-medium mb-1">{openCount.branches?.name} \u2014 {openCount.type} count</h2>
+        <h2 className="font-[var(--font-display)] text-[16px] font-medium mb-1">{openCount.branches?.name} — {openCount.type} count</h2>
         <p className="text-[13px] text-[var(--ink-text-muted)] mb-4">Enter what you physically counted for each item.</p>
 
         {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
@@ -190,7 +190,7 @@ export default function InventoryCounts() {
           )}
 
           <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Creating\u2026' : 'Start count'}
+            {saving ? 'Creating…' : 'Start count'}
           </Button>
         </form>
       )}
@@ -202,7 +202,7 @@ export default function InventoryCounts() {
           counts.map((c, i) => (
             <div key={c.id} className={`flex justify-between items-center p-4 ${i !== counts.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
               <div>
-                <div className="text-[13px] font-medium">{c.branches?.name} \u2014 {c.type} count</div>
+                <div className="text-[13px] font-medium">{c.branches?.name} — {c.type} count</div>
                 <div className="text-[12px] text-[var(--ink-text-muted)]">{c.inventory_count_items.length} items</div>
               </div>
               <div className="flex items-center gap-2">

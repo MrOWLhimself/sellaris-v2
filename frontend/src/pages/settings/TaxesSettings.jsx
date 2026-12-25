@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { saveTenantSettings } from '@/lib/tenant'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Input, Label } from '@/components/ui/Input'
@@ -9,6 +10,7 @@ export default function TaxesSettings() {
   const [vatPct, setVatPct] = useState('7.5')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
@@ -18,12 +20,13 @@ export default function TaxesSettings() {
 
   async function save() {
     setSaving(true)
-    await supabase.from('tenants').update({ vat_rate: (Number(vatPct) || 0) / 100 }).eq('id', staff.tenant_id)
+    const problem = await saveTenantSettings(staff.tenant_id, { vat_rate: (Number(vatPct) || 0) / 100 })
     setSaving(false)
-    setSaved(true)
+    setError(problem)
+    setSaved(!problem)
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div className="max-w-[420px] bg-[var(--surface-2)] rounded-[var(--radius)] p-5">
@@ -41,8 +44,9 @@ export default function TaxesSettings() {
         Applied automatically at the till and used across all Finance reports and settlement math.
         Standard Nigerian VAT is 7.5%.
       </p>
+      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
       <Button variant="primary" onClick={save} disabled={saving}>
-        {saving ? 'Saving\u2026' : saved ? 'Saved' : 'Save'}
+        {saving ? 'Saving…' : saved ? 'Saved' : 'Save'}
       </Button>
     </div>
   )

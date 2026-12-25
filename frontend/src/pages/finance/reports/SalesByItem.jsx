@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { DateRangePicker, daysAgo } from '@/components/ui/DateRangePicker'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG')}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
 export default function SalesByItem() {
   const { staff } = useAuth()
@@ -17,7 +17,7 @@ export default function SalesByItem() {
     async function load() {
       setLoading(true)
       const { data } = await supabase
-        .from('order_items')
+        .from('order_items_costed')
         .select('qty, unit_price, unit_cost, items(name), orders!inner(tenant_id, status, closed_at)')
         .eq('orders.tenant_id', staff.tenant_id)
         .eq('orders.status', 'settled')
@@ -44,7 +44,7 @@ export default function SalesByItem() {
     return () => { cancelled = true }
   }, [staff.tenant_id, from, to])
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>

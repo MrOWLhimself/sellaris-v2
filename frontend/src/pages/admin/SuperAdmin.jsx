@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { Logo } from '@/components/ui/Logo'
 import { MetricCard } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { useAuth } from '@/context/AuthContext'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`
 
 export default function SuperAdmin() {
   const { signOut } = useAuth()
@@ -31,14 +32,14 @@ export default function SuperAdmin() {
     load()
   }, [])
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</div>
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-[13px] text-[var(--ink-text-muted)]">Loading…</div>
 
   return (
     <div className="min-h-screen p-6 md:p-10">
       <div className="max-w-[1100px] mx-auto">
         <div className="flex justify-between items-center mb-8">
-          <div className="font-[var(--font-display)] text-[20px] font-semibold">
-            Sell<span className="text-[var(--violet-bright)]">aris</span>
+          <div className="flex items-center">
+            <Logo className="h-7" />
             <span className="text-[13px] font-normal text-[var(--ink-text-muted)] ml-2">Super Admin</span>
           </div>
           <button onClick={signOut} className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]">

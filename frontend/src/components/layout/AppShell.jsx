@@ -3,21 +3,23 @@ import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { useOfflineSync } from '@/hooks/useOfflineSync'
 import { Badge } from '@/components/ui/Badge'
-import { getNavItemsForModules } from '@/lib/modules'
+import { can } from '@/lib/permissions'
+import { Logo } from '@/components/ui/Logo'
+import { getNavItems } from '@/lib/modules'
 
 export function AppShell() {
   const { staff, signOut } = useAuth()
-  const { isOnline, pending, failedCount } = useOfflineSync()
+  const { isOnline, pending, failedCount } = useOfflineSync(can(staff, 'sales') ? staff.tenant_id : null)
   const { activeBranchId, setActiveBranchId, availableBranches, canSwitch } = useBranch()
-  const navItems = getNavItemsForModules(staff?.enabledModules)
+  const navItems = getNavItems(staff)
 
   return (
-    <div className="min-h-screen flex">
-      <aside className="sidebar-dark w-[220px] shrink-0 bg-[#0F0D1A] p-4 border-r border-[var(--line)] flex flex-col">
-        <div className="font-[var(--font-display)] text-[20px] font-semibold px-2 mb-4 flex items-center justify-between">
-          <span>Sell<span className="text-[var(--violet-bright)]">aris</span></span>
+    <div className="min-h-screen flex flex-col md:flex-row">
+      <aside className="sidebar-dark w-full md:w-[220px] shrink-0 p-3 md:p-4 md:border-r border-[var(--line)] flex flex-col">
+        <div className="font-[var(--font-display)] text-[20px] font-semibold px-2 mb-3 md:mb-4 flex items-center justify-between">
+          <Logo white className="h-8" />
           <span
-            className={`w-2 h-2 rounded-full ${isOnline ? 'bg-[var(--success)]' : 'bg-[var(--danger)]'}`}
+            className={`w-2 h-2 rounded-full ${isOnline ? 'bg-[#6EE7A0]' : 'bg-[#FFB4B8]'}`}
             title={isOnline ? 'Online' : 'Offline'}
           />
         </div>
@@ -38,16 +40,16 @@ export function AppShell() {
             </select>
           </div>
         )}
-        <nav className="flex flex-col gap-0.5 flex-1">
+        <nav className="flex md:flex-col gap-0.5 flex-1 overflow-x-auto">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `px-3 py-2.5 rounded-[var(--radius-sm)] text-[13.5px] flex items-center gap-2.5 transition-colors ${
+                `shrink-0 whitespace-nowrap px-3 py-2.5 rounded-[var(--radius-sm)] text-[13.5px] flex items-center gap-2.5 transition-colors ${
                   isActive
-                    ? 'bg-[var(--violet-dim-dark)]/30 text-[var(--ink-text)] font-medium border-l-2 border-[var(--violet-bright)] -ml-px pl-[10px]'
+                    ? 'bg-white/15 text-[var(--ink-text)] font-medium'
                     : 'text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] hover:bg-[var(--surface-2)]'
                 }`
               }
@@ -66,14 +68,14 @@ export function AppShell() {
           ))}
         </nav>
         {staff && (
-          <div className="pt-3 border-t border-[var(--line)]">
-            <div className="px-2 mb-2">
+          <div className="mt-2 md:mt-0 pt-2 md:pt-3 border-t border-[var(--line)] flex md:block items-center justify-between">
+            <div className="px-2 md:mb-2">
               <div className="text-[13px] font-medium truncate">{staff.name}</div>
-              <div className="text-[11px] text-[var(--ink-text-muted)] capitalize">{staff.role}</div>
+              <div className="text-[11px] text-[var(--ink-text-muted)] capitalize">{staff.roleName || staff.role}</div>
             </div>
             <button
               onClick={signOut}
-              className="w-full text-left px-2 py-1.5 rounded-[var(--radius-sm)] text-[12.5px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] hover:bg-[var(--surface-2)]"
+              className="md:w-full text-left px-2 py-1.5 rounded-[var(--radius-sm)] text-[12.5px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] hover:bg-[var(--surface-2)]"
             >
               Sign out
             </button>
@@ -84,22 +86,22 @@ export function AppShell() {
       <div className="flex-1 flex flex-col min-w-0">
         {!isOnline && (
           <div className="bg-[var(--warning-bg)] text-[var(--warning)] text-[13px] px-6 py-2.5 flex items-center justify-between">
-            <span>You're offline \u2014 sales at the till will save locally and sync automatically once you're back online.</span>
+            <span>You're offline — sales at the till will save locally and sync automatically once you're back online.</span>
             {pending > 0 && <Badge tone="warning">{pending} pending</Badge>}
           </div>
         )}
         {isOnline && pending > 0 && (
           <div className="bg-[var(--info-bg)] text-[var(--info)] text-[13px] px-6 py-2.5">
-            Syncing {pending} offline sale{pending > 1 ? 's' : ''}\u2026
+            Syncing {pending} offline sale{pending > 1 ? 's' : ''}…
           </div>
         )}
         {failedCount > 0 && (
           <div className="bg-[var(--danger-bg)] text-[var(--danger)] text-[13px] px-6 py-2.5">
-            {failedCount} offline sale{failedCount > 1 ? 's' : ''} couldn't sync \u2014 check POS to review.
+            {failedCount} offline sale{failedCount > 1 ? 's' : ''} couldn't sync yet. They'll retry automatically; open POS to see why.
           </div>
         )}
 
-        <main className="flex-1 bg-[var(--surface)] p-7 overflow-auto">
+        <main className="flex-1 bg-[var(--surface)] p-4 md:p-7 overflow-auto">
           <div className="max-w-[1400px]">
             <Outlet />
           </div>

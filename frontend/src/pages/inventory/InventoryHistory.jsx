@@ -45,7 +45,7 @@ export default function InventoryHistory() {
     return () => { cancelled = true }
   }, [staff.tenant_id])
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
   if (error) return <p className="text-[13px] text-[var(--danger)]">{error}</p>
 
   if (rows.length === 0) {

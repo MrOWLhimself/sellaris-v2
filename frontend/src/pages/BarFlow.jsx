@@ -44,7 +44,7 @@ export default function BarFlow() {
     }
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
@@ -78,7 +78,7 @@ export default function BarFlow() {
                   <div key={oi.id} className="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] p-3.5">
                     <div className="flex justify-between items-start mb-1">
                       <span className="text-[13px] font-medium">{oi.items?.name}</span>
-                      <span className="font-[var(--font-mono)] text-[12px] text-[var(--ink-text-muted)]">\u00d7{oi.qty}</span>
+                      <span className="font-[var(--font-mono)] text-[12px] text-[var(--ink-text-muted)]">×{oi.qty}</span>
                     </div>
                     <div className="text-[11px] text-[var(--ink-text-muted)] mb-3">{oi.orders?.table_label}</div>
                     <button

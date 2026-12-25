@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { saveTenantSettings } from '@/lib/tenant'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Label } from '@/components/ui/Input'
@@ -10,6 +11,7 @@ export default function Receipt() {
   const [footer, setFooter] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
@@ -23,12 +25,13 @@ export default function Receipt() {
 
   async function save() {
     setSaving(true)
-    await supabase.from('tenants').update({ receipt_header: header, receipt_footer: footer }).eq('id', staff.tenant_id)
+    const problem = await saveTenantSettings(staff.tenant_id, { receipt_header: header, receipt_footer: footer })
     setSaving(false)
-    setSaved(true)
+    setError(problem)
+    setSaved(!problem)
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div className="max-w-[480px] bg-[var(--surface-2)] rounded-[var(--radius)] p-5">
@@ -56,8 +59,9 @@ export default function Receipt() {
       />
       <p className="text-[11px] text-[var(--ink-text-faint)] text-right mb-5">{footer.length} / 500</p>
 
+      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
       <Button variant="primary" onClick={save} disabled={saving}>
-        {saving ? 'Saving\u2026' : saved ? 'Saved' : 'Save'}
+        {saving ? 'Saving…' : saved ? 'Saved' : 'Save'}
       </Button>
     </div>
   )

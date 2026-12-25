@@ -1,14 +1,16 @@
+import { can, canAny } from '@/lib/permissions'
+
 // The universal core of Sellaris — every tenant, regardless of
 // business type, has these. Not gated behind enabled_modules at all,
 // since they're not optional.
 export const CORE_NAV_ITEMS = [
   { to: '/', label: 'Dashboard', end: true },
-  { to: '/inventory', label: 'Inventory' },
-  { to: '/finance', label: 'Finance' },
-  { to: '/shifts', label: 'Shifts' },
-  { to: '/customers', label: 'Customers' },
-  { to: '/staff', label: 'Staff' },
-  { to: '/settings', label: 'Settings' },
+  { to: '/inventory', label: 'Inventory', needs: ['inventory'] },
+  { to: '/finance', label: 'Finance', needs: ['finance', 'sales'] },
+  { to: '/shifts', label: 'Shifts', needs: ['shifts'] },
+  { to: '/customers', label: 'Customers', needs: ['sales'] },
+  { to: '/staff', label: 'Staff', needs: ['staff'] },
+  { to: '/settings', label: 'Settings', needs: ['settings'] },
 ]
 
 // Optional operational-layer modules — activated per tenant by
@@ -16,13 +18,14 @@ export const CORE_NAV_ITEMS = [
 // "pos" is technically optional too: a pure service/wholesale/B2B
 // business might run entirely on invoices, no till at all.
 export const MODULE_NAV_ITEMS = {
-  pos: { to: '/pos', label: 'POS / Till' },
-  bar_flow: { to: '/bar-flow', label: 'Bar flow' },
+  pos: { to: '/pos', label: 'POS / Till', needs: ['sales'] },
+  bar_flow: { to: '/bar-flow', label: 'Bar flow', needs: ['sales'] },
 }
 
 // Insert POS right after Dashboard, everything else optional after
 // Inventory, matching a natural "sell → stock → operate" reading order.
-export function getNavItemsForModules(enabledModules = []) {
+export function getNavItems(staff) {
+  const enabledModules = staff?.enabledModules || []
   const items = [CORE_NAV_ITEMS[0]] // Dashboard
 
   if (enabledModules.includes('pos')) items.push(MODULE_NAV_ITEMS.pos)
@@ -30,6 +33,9 @@ export function getNavItemsForModules(enabledModules = []) {
 
   items.push(...CORE_NAV_ITEMS.slice(1)) // Inventory, Finance, Customers, Staff, Settings
   return items
+    .filter((item) => !item.needs || canAny(staff, item.needs))
+    // Sales staff only get the Payments page of Finance, so name it that.
+    .map((item) => (item.to === '/finance' && !can(staff, 'finance') ? { ...item, label: 'Payments' } : item))
 }
 
 // Shown at signup — matches the universal-core-plus-operational-layer

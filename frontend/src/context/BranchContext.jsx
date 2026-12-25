@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
+import { can } from '@/lib/permissions'
 
 // A staff member's `branch_id` on the staff table is their DEFAULT/home
 // branch. Back-office roles (owner, administrator, manager) can switch
@@ -12,39 +13,39 @@ const BranchContext = createContext(null)
 
 export function BranchProvider({ children }) {
   const { staff } = useAuth()
+  const staffId = staff?.id
+  const tenantId = staff?.tenant_id
+  const homeBranchId = staff?.branch_id ?? null
+  // Owners can exist without a role row; the owner check covers them.
+  const backOffice = staff?.backOfficeAccess ?? can(staff, 'settings')
   const [activeBranchId, setActiveBranchId] = useState(null)
   const [availableBranches, setAvailableBranches] = useState([])
   const [canSwitch, setCanSwitch] = useState(false)
 
   useEffect(() => {
-    if (!staff) {
+    if (!staffId) {
       setActiveBranchId(null)
       setAvailableBranches([])
+      setCanSwitch(false)
       return
     }
 
-    setActiveBranchId(staff.branch_id)
+    setActiveBranchId(homeBranchId)
 
     async function loadBranches() {
-      const [{ data: branches }, { data: roleRow }] = await Promise.all([
-        supabase
-          .from('branches')
-          .select('id, name, is_warehouse')
-          .eq('tenant_id', staff.tenant_id)
-          .eq('is_warehouse', false)
-          .order('name'),
-        staff.role_id
-          ? supabase.from('roles').select('back_office_access').eq('id', staff.role_id).maybeSingle()
-          : Promise.resolve({ data: null }),
-      ])
+      const { data: branches } = await supabase
+        .from('branches')
+        .select('id, name, is_warehouse')
+        .eq('tenant_id', tenantId)
+        .eq('is_warehouse', false)
+        .order('name')
       setAvailableBranches(branches || [])
-      // Owners bootstrap without a role_id in some legacy paths — treat
-      // missing role data as back-office-capable rather than locking
-      // them out of their own business.
-      setCanSwitch((roleRow?.back_office_access ?? true) && (branches?.length || 0) > 1)
+      setCanSwitch(backOffice && (branches?.length || 0) > 1)
     }
     loadBranches()
-  }, [staff])
+  // Individual fields, not the staff object: it is rebuilt on every token
+  // refresh, which would silently switch the till back to the home branch.
+  }, [staffId, tenantId, homeBranchId, backOffice])
 
   return (
     <BranchContext.Provider value={{ activeBranchId, setActiveBranchId, availableBranches, canSwitch }}>

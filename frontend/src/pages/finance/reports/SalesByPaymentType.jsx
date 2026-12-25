@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { DateRangePicker, daysAgo } from '@/components/ui/DateRangePicker'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG')}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 const METHOD_LABELS = { cash: 'Cash', transfer: 'Transfer', card: 'Card', pos: 'POS' }
 
 export default function SalesByPaymentType() {
@@ -43,7 +43,7 @@ export default function SalesByPaymentType() {
     return () => { cancelled = true }
   }, [staff.tenant_id, from, to])
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   const total = rows.reduce((s, [, v]) => s + v, 0)
 

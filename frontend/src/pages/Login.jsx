@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
+import { Logo } from '@/components/ui/Logo'
 import { Button } from '@/components/ui/Button'
 import { Input, Label } from '@/components/ui/Input'
 import { PinPad } from '@/components/ui/PinPad'
@@ -173,8 +174,11 @@ export default function Login() {
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Toyosola Amuludun" className="mb-4" />
         {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
         <Button variant="primary" size="lg" className="w-full" disabled={busy} onClick={claimOwnership}>
-          {busy ? 'Setting up\u2026' : 'Claim ownership'}
+          {busy ? 'Setting up…' : 'Claim ownership'}
         </Button>
+        <p className="text-[13px] text-[var(--ink-text-muted)] mt-4 text-center">
+          New to Sellaris? <Link to="/signup" className="text-[var(--violet)]">Create your own business</Link>
+        </p>
       </Shell>
     )
   }
@@ -265,7 +269,7 @@ export default function Login() {
         {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
 
         <Button variant="primary" size="lg" className="w-full" disabled={busy} type="submit">
-          {busy ? 'Please wait\u2026' : 'Sign in'}
+          {busy ? 'Please wait…' : 'Sign in'}
         </Button>
       </form>
 
@@ -278,11 +282,9 @@ export default function Login() {
 
 function Shell({ children, wide }) {
   return (
-    <div className="min-h-screen flex items-center justify-center p-6">
-      <div className={`w-full ${wide ? 'max-w-[480px]' : 'max-w-[380px]'} bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius-lg)] p-7`}>
-        <div className="font-[var(--font-display)] text-[20px] font-semibold mb-6">
-          Sell<span className="text-[var(--violet-bright)]">aris</span>
-        </div>
+    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-[var(--violet)]">
+      <Logo white className="h-11 mb-8" />
+      <div className={`w-full ${wide ? 'max-w-[480px]' : 'max-w-[380px]'} bg-[var(--surface)] border border-[var(--line)] rounded-[var(--radius-lg)] p-7`}>
         {children}
       </div>
     </div>

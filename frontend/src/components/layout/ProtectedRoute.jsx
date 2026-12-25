@@ -7,7 +7,7 @@ export function ProtectedRoute({ children }) {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-[13px] text-[var(--ink-text-muted)]">
-        Loading\u2026
+        Loading…
       </div>
     )
   }

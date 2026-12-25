@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { saveTenantSettings } from '@/lib/tenant'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Input, Label } from '@/components/ui/Input'
@@ -19,10 +20,10 @@ function Toggle({ checked, onChange }) {
   return (
     <button
       onClick={onChange}
-      className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${checked ? 'bg-[var(--violet)]' : 'bg-[var(--surface-3)]'}`}
+      className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${checked ? 'bg-[var(--violet)]' : 'bg-[var(--ink-text-faint)]'}`}
     >
       <span
-        className={`absolute top-0.5 w-5 h-5 rounded-full bg-[var(--ink-text)] transition-transform ${checked ? 'translate-x-5' : 'translate-x-0.5'}`}
+        className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5' : 'translate-x-0.5'}`}
       />
     </button>
   )
@@ -34,6 +35,7 @@ export default function Settings() {
   const [telegramChatId, setTelegramChatId] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
@@ -57,15 +59,13 @@ export default function Settings() {
 
   async function save() {
     setSaving(true)
-    const { error } = await supabase
-      .from('tenants')
-      .update({ settings, telegram_chat_id: telegramChatId || null })
-      .eq('id', staff.tenant_id)
+    const problem = await saveTenantSettings(staff.tenant_id, { settings, telegram_chat_id: telegramChatId || null })
     setSaving(false)
-    if (!error) setSaved(true)
+    setError(problem)
+    setSaved(!problem)
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div className="max-w-[560px]">
@@ -93,13 +93,14 @@ export default function Settings() {
           placeholder="e.g. 123456789"
         />
         <p className="text-[12px] text-[var(--ink-text-faint)] mt-2">
-          Telegram notifications need a bot connected first \u2014 ask your Sellaris admin to set
+          Telegram notifications need a bot connected first — ask your Sellaris admin to set
           this up, then paste your chat ID here once you have it.
         </p>
       </div>
 
+      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
       <Button variant="primary" onClick={save} disabled={saving}>
-        {saving ? 'Saving\u2026' : saved ? 'Saved' : 'Save changes'}
+        {saving ? 'Saving…' : saved ? 'Saved' : 'Save changes'}
       </Button>
     </div>
   )

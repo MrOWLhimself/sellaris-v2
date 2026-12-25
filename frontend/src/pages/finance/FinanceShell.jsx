@@ -1,4 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
+import { can } from '@/lib/permissions'
 
 const tabs = [
   { to: '/finance', label: 'Payments', end: true },
@@ -8,10 +10,12 @@ const tabs = [
 ]
 
 export default function FinanceShell() {
+  const { staff } = useAuth()
+  const isFinance = can(staff, 'finance')
   return (
     <div>
-      <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-4">Finance</h1>
-      <div className="flex gap-1 mb-6 border-b border-[var(--line)]">
+      <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-4">{isFinance ? 'Finance' : 'Payments'}</h1>
+      {isFinance && <div className="flex gap-1 mb-6 border-b border-[var(--line)]">
         {tabs.map((tab) => (
           <NavLink
             key={tab.to}
@@ -28,7 +32,7 @@ export default function FinanceShell() {
             {tab.label}
           </NavLink>
         ))}
-      </div>
+      </div>}
       <Outlet />
     </div>
   )

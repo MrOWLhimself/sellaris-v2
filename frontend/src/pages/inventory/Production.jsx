@@ -24,7 +24,7 @@ export default function Production() {
     setLoading(true)
     const [{ data: branchList }, { data: itemList }, { data: runList, error: runErr }] = await Promise.all([
       supabase.from('branches').select('id, name').eq('tenant_id', staff.tenant_id),
-      supabase.from('items').select('id, name, cost').eq('tenant_id', staff.tenant_id).order('name'),
+      supabase.from('items_costed').select('id, name, cost').eq('tenant_id', staff.tenant_id).order('name'),
       supabase
         .from('production_orders')
         .select('id, status, qty_produced, created_at, branches(name), output:items!production_orders_output_item_id_fkey(name), production_ingredients(id, qty_used, items(name))')
@@ -90,13 +90,13 @@ export default function Production() {
     loadAll()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
         <p className="text-[13px] text-[var(--ink-text-muted)]">
-          Turn ingredients into a made item \u2014 the output's cost is calculated automatically from what went into it.
+          Turn ingredients into a made item — the output's cost is calculated automatically from what went into it.
         </p>
         <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
           {showForm ? 'Cancel' : '+ New production run'}
@@ -117,7 +117,7 @@ export default function Production() {
             <div>
               <Label>Output item</Label>
               <Select value={outputItemId} onChange={(e) => setOutputItemId(e.target.value)}>
-                <option value="">Select\u2026</option>
+                <option value="">Select…</option>
                 {items.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
               </Select>
             </div>
@@ -131,7 +131,7 @@ export default function Production() {
           {ingredients.map((line, i) => (
             <div key={i} className="flex gap-2 mb-2">
               <Select value={line.itemId} onChange={(e) => updateIngredient(i, 'itemId', e.target.value)} className="flex-1">
-                <option value="">Select item\u2026</option>
+                <option value="">Select item…</option>
                 {items.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
               </Select>
               <Input type="number" min="0" placeholder="Qty" value={line.qty} onChange={(e) => updateIngredient(i, 'qty', e.target.value)} className="w-24" />
@@ -141,7 +141,7 @@ export default function Production() {
           <Button type="button" variant="ghost" size="sm" onClick={addIngredient} className="mb-4">+ Add ingredient</Button>
 
           <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Producing\u2026' : 'Complete production'}
+            {saving ? 'Producing…' : 'Complete production'}
           </Button>
         </form>
       )}
@@ -153,11 +153,11 @@ export default function Production() {
           runs.map((r, i) => (
             <div key={r.id} className={`p-4 ${i !== runs.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
               <div className="flex justify-between items-center mb-1.5">
-                <span className="text-[13px] font-medium">{r.output?.name} \u00d7{r.qty_produced}</span>
+                <span className="text-[13px] font-medium">{r.output?.name} ×{r.qty_produced}</span>
                 <Badge tone="success">{r.branches?.name}</Badge>
               </div>
               <div className="text-[12px] text-[var(--ink-text-muted)]">
-                From: {r.production_ingredients.map((li) => `${li.items?.name} \u00d7${li.qty_used}`).join(', ')}
+                From: {r.production_ingredients.map((li) => `${li.items?.name} ×${li.qty_used}`).join(', ')}
               </div>
             </div>
           ))

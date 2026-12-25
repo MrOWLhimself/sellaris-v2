@@ -5,6 +5,18 @@ import { logAudit } from '@/lib/audit'
 
 const AuthContext = createContext(null)
 
+// Last known profile on this device, so a dropped connection doesn't throw
+// staff out of the till. Display only: the database still checks every action.
+const PROFILE_KEY = 'sellaris-profile'
+function readCachedProfile(userId) {
+  try {
+    const cached = JSON.parse(localStorage.getItem(PROFILE_KEY))
+    return cached?.userId === userId ? cached.staff : null
+  } catch {
+    return null
+  }
+}
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [staff, setStaff] = useState(null) // { id, tenant_id, branch_id, name, role }
@@ -17,11 +29,18 @@ export function AuthProvider({ children }) {
       staffIdRef.current = null
       return
     }
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('staff')
-      .select('id, tenant_id, branch_id, name, role, tenants(name, enabled_modules), branches(name)')
+      .select('id, tenant_id, branch_id, name, role, role_id, roles(name, permissions, back_office_access), tenants(name, enabled_modules), branches(name)')
       .eq('user_id', userId)
       .maybeSingle()
+
+    if (error) {
+      const cached = readCachedProfile(userId)
+      staffIdRef.current = cached?.id || null
+      setStaff(cached)
+      return
+    }
 
     if (!data) {
       setStaff(null)
@@ -30,12 +49,21 @@ export function AuthProvider({ children }) {
     }
 
     staffIdRef.current = data.id
-    setStaff({
+    const profile = {
       ...data,
+      roleName: data.roles?.name || null,
+      permissions: data.roles?.permissions || {},
+      backOfficeAccess: data.roles?.back_office_access ?? null,
       businessName: data.tenants?.name || null,
       branchName: data.branches?.name || null,
       enabledModules: data.tenants?.enabled_modules || [],
-    })
+    }
+    setStaff(profile)
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({ userId, staff: profile }))
+    } catch {
+      // Storage full or blocked: only the offline fallback is lost.
+    }
   }
 
   useEffect(() => {
@@ -75,6 +103,7 @@ export function AuthProvider({ children }) {
   }
 
   async function signOut() {
+    localStorage.removeItem(PROFILE_KEY)
     await supabase.auth.signOut()
   }
 

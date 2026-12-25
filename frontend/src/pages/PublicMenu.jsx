@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { Logo } from '@/components/ui/Logo'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG')}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
 export default function PublicMenu() {
   const { slug } = useParams()
@@ -47,12 +48,10 @@ export default function PublicMenu() {
     <div className="min-h-screen bg-[var(--ink)] text-[var(--ink-text)] p-6">
       <div className="max-w-[560px] mx-auto pt-8">
         {loading ? (
-          <p className="text-[13px] text-[var(--ink-text-muted)] text-center">Loading menu\u2026</p>
+          <p className="text-[13px] text-[var(--ink-text-muted)] text-center">Loading menu…</p>
         ) : notFound ? (
           <div className="text-center pt-16">
-            <div className="font-[var(--font-display)] text-[20px] font-semibold mb-3">
-              Sell<span className="text-[var(--violet-bright)]">aris</span>
-            </div>
+            <Logo className="h-8 mx-auto mb-4" />
             <p className="text-[13px] text-[var(--ink-text-muted)]">
               No menu found for "{slug}".
             </p>
@@ -76,7 +75,7 @@ export default function PublicMenu() {
                         ) : (
                           <span
                             className="w-10 h-10 rounded-[var(--radius-sm)] shrink-0 flex items-center justify-center text-[13px] font-[var(--font-display)] text-white/90"
-                            style={{ backgroundColor: item.color || '#5B3FA6' }}
+                            style={{ backgroundColor: item.color || '#6A3CB5' }}
                           >
                             {item.name.charAt(0).toUpperCase()}
                           </span>
@@ -92,9 +91,9 @@ export default function PublicMenu() {
               </div>
             ))}
 
-            <p className="text-center text-[11px] text-[var(--ink-text-faint)] mt-10 mb-6">
-              Powered by Sell<span className="text-[var(--violet-bright)]">aris</span>
-            </p>
+            <div className="flex items-center justify-center gap-2 text-[11px] text-[var(--ink-text-muted)] mt-10 mb-6">
+              Powered by <Logo className="h-4" />
+            </div>
           </>
         )}
       </div>

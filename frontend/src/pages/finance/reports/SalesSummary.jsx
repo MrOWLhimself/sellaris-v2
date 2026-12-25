@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { MetricCard } from '@/components/ui/Card'
 import { DateRangePicker, daysAgo } from '@/components/ui/DateRangePicker'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`
 
 export default function SalesSummary() {
   const { staff } = useAuth()
@@ -20,7 +20,7 @@ export default function SalesSummary() {
       setLoading(true)
       const { data: orders, error: err } = await supabase
         .from('orders')
-        .select('id, closed_at, discount_type, discount_value, order_items(qty, unit_price, unit_cost), refunds(amount)')
+        .select('id, closed_at, discount_type, discount_value, order_items:order_items_costed(qty, unit_price, unit_cost), refunds(amount)')
         .eq('tenant_id', staff.tenant_id)
         .eq('status', 'settled')
         .gte('closed_at', `${from}T00:00:00`)
@@ -63,7 +63,7 @@ export default function SalesSummary() {
     return () => { cancelled = true }
   }, [staff.tenant_id, from, to])
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
   if (error) return <p className="text-[13px] text-[var(--danger)]">{error}</p>
 
   const totals = rows.reduce(

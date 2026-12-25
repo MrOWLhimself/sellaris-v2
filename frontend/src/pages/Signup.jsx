@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { Logo } from '@/components/ui/Logo'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Input, Label, Select } from '@/components/ui/Input'
@@ -60,12 +61,9 @@ export default function Signup() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6">
-      <div className="w-full max-w-[420px] bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius-lg)] p-7">
-        <div className="font-[var(--font-display)] text-[20px] font-semibold mb-6">
-          Sell<span className="text-[var(--violet-bright)]">aris</span>
-        </div>
-
+    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-[var(--violet)]">
+      <Logo white className="h-11 mb-8" />
+      <div className="w-full max-w-[420px] bg-[var(--surface)] border border-[var(--line)] rounded-[var(--radius-lg)] p-7">
         {step === 'account' && !session ? (
           <>
             <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1.5">
@@ -82,7 +80,7 @@ export default function Signup() {
               {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
               {info && <p className="text-[13px] text-[var(--success)] mb-4">{info}</p>}
               <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
-                {busy ? 'Creating\u2026' : 'Continue'}
+                {busy ? 'Creating…' : 'Continue'}
               </Button>
             </form>
             <p className="text-[13px] text-[var(--ink-text-muted)] mt-4 text-center">
@@ -108,7 +106,7 @@ export default function Signup() {
               </Select>
               {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
               <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
-                {busy ? 'Setting up\u2026' : 'Create my business'}
+                {busy ? 'Setting up…' : 'Create my business'}
               </Button>
             </form>
           </>

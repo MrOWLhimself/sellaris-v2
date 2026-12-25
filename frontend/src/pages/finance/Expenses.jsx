@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Input, Label, Select } from '@/components/ui/Input'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG')}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
 export default function Expenses() {
   const { staff } = useAuth()
@@ -57,7 +57,7 @@ export default function Expenses() {
     load()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   const total = expenses.reduce((s, e) => s + Number(e.amount), 0)
 
@@ -65,7 +65,7 @@ export default function Expenses() {
     <div>
       <div className="flex justify-between items-center mb-4">
         <p className="text-[13px] text-[var(--ink-text-muted)]">
-          Rent, salaries, utilities \u2014 anything outside cost of goods. Last 50 shown, total {naira(total)}.
+          Rent, salaries, utilities — anything outside cost of goods. Last 50 shown, total {naira(total)}.
         </p>
         <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
           {showForm ? 'Cancel' : '+ Add expense'}
@@ -93,7 +93,7 @@ export default function Expenses() {
           <Label>Description</Label>
           <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" className="mb-4" />
           <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Saving\u2026' : 'Save expense'}
+            {saving ? 'Saving…' : 'Save expense'}
           </Button>
         </form>
       )}
@@ -106,7 +106,7 @@ export default function Expenses() {
             <div key={e.id} className={`flex justify-between items-center p-4 ${i !== expenses.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
               <div>
                 <div className="text-[13px] font-medium">{e.expense_categories?.name || 'Uncategorized'}</div>
-                <div className="text-[12px] text-[var(--ink-text-muted)]">{e.description || '\u2014'} \u00b7 {e.expense_date}</div>
+                <div className="text-[12px] text-[var(--ink-text-muted)]">{e.description || '—'} · {e.expense_date}</div>
               </div>
               <span className="font-[var(--font-mono)] text-[13px] text-[var(--danger)]">{naira(e.amount)}</span>
             </div>

@@ -17,9 +17,9 @@
   --line-strong: rgba(19, 17, 31, 0.14);
 
   /* Brand */
-  --violet: #5B3FA6;
-  --violet-dim-dark: #432E7A;
-  --violet-bright: #6D4BBD;
+  --violet: #6A3CB5;
+  --violet-dim-dark: #4C2A85;
+  --violet-bright: #7C4FCB;
   --gold: #9C7A1F;
   --gold-dim: #7A5C13;
 
@@ -56,14 +56,18 @@ body {
 }
 
 /*
-  The sidebar stays dark intentionally (branded navigation, common
-  pattern — Notion/Linear/Vercel) while the main content area is now
+  The sidebar is solid brand purple with white text (the logo's own
+  colours) while the main content area is now
   light. Rather than special-case every text color inside the sidebar,
   scope a local override of the shared tokens so var(--ink-text) etc.
   resolve correctly for BOTH contexts depending on where they're used.
 */
 .sidebar-dark {
-  --ink-text: #F2F0F5;
-  --ink-text-muted: #8B87A0;
-  --line: rgba(242, 240, 245, 0.08);
+  --ink-text: #FFFFFF;
+  --ink-text-muted: #DDD1F2;
+  --surface-2: #5A31A0;
+  --line: rgba(255, 255, 255, 0.16);
+  --line-strong: rgba(255, 255, 255, 0.28);
+  background: var(--violet);
+  color: var(--ink-text);
 }

@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { MetricCard } from '@/components/ui/Card'
 import { DateRangePicker, daysAgo } from '@/components/ui/DateRangePicker'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`
 
 export default function Taxes() {
   const { staff } = useAuth()
@@ -47,7 +47,7 @@ export default function Taxes() {
     return () => { cancelled = true }
   }, [staff.tenant_id, from, to])
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   const vatCollected = taxableSales * vatRate
 
@@ -60,7 +60,7 @@ export default function Taxes() {
         <MetricCard label="VAT collected" value={naira(vatCollected)} trend="up" accent />
       </div>
       <p className="text-[12px] text-[var(--ink-text-faint)]">
-        This is VAT collected on sales, not a filing \u2014 for the actual FIRS remittance, consult
+        This is VAT collected on sales, not a filing — for the actual FIRS remittance, consult
         your accountant. PAYE and other statutory deductions aren't calculated here.
       </p>
     </div>

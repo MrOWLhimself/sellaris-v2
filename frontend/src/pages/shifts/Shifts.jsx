@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
+import { can } from '@/lib/permissions'
 import { Button } from '@/components/ui/Button'
 import { Input, Label, Select } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG')}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
 export default function Shifts() {
   const { staff } = useAuth()
+  const isFinance = can(staff, 'finance')
   const { activeBranchId } = useBranch()
   const [myOpenShift, setMyOpenShift] = useState(null)
   const [pendingApprovals, setPendingApprovals] = useState([])
@@ -31,10 +33,12 @@ export default function Shifts() {
 
   async function load() {
     setLoading(true)
+    // Approvers see everyone's shifts; other staff see their own.
+    const scope = isFinance ? ['tenant_id', staff.tenant_id] : ['staff_id', staff.id]
     const [{ data: mine }, { data: pending }, { data: recent }] = await Promise.all([
       supabase.from('shifts').select('*, staff(name)').eq('staff_id', staff.id).eq('status', 'open').maybeSingle(),
-      supabase.from('shifts').select('*, staff(name)').eq('tenant_id', staff.tenant_id).eq('status', 'pending_approval').order('closed_at', { ascending: false }),
-      supabase.from('shifts').select('*, staff(name)').eq('tenant_id', staff.tenant_id).eq('status', 'closed').order('closed_at', { ascending: false }).limit(10),
+      supabase.from('shifts').select('*, staff(name)').eq(...scope).eq('status', 'pending_approval').order('closed_at', { ascending: false }),
+      supabase.from('shifts').select('*, staff(name)').eq(...scope).eq('status', 'closed').order('closed_at', { ascending: false }).limit(10),
     ])
     setMyOpenShift(mine || null)
     setPendingApprovals(pending || [])
@@ -47,7 +51,7 @@ export default function Shifts() {
     setLoading(false)
   }
 
-  useEffect(() => { load() }, [staff.id, staff.tenant_id])
+  useEffect(() => { load() }, [staff.id, staff.tenant_id, isFinance])
 
   async function openShift(e) {
     e.preventDefault()
@@ -107,7 +111,7 @@ export default function Shifts() {
     else load()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
@@ -120,7 +124,7 @@ export default function Shifts() {
           <Label>Opening cash</Label>
           <Input type="number" min="0" value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} placeholder="0" className="mb-4" />
           <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Starting\u2026' : 'Start shift'}
+            {saving ? 'Starting…' : 'Start shift'}
           </Button>
         </form>
       ) : (
@@ -142,7 +146,7 @@ export default function Shifts() {
             <div className="mb-4">
               {movements.map((m) => (
                 <div key={m.id} className="flex justify-between text-[12.5px] py-1.5 border-b border-[var(--line)]">
-                  <span className="text-[var(--ink-text-muted)]">{m.movement_type === 'cash_in' ? '+ Cash in' : '\u2212 Cash out'}: {m.reason || 'No reason'}</span>
+                  <span className="text-[var(--ink-text-muted)]">{m.movement_type === 'cash_in' ? '+ Cash in' : '− Cash out'}: {m.reason || 'No reason'}</span>
                   <span className={`font-[var(--font-mono)] ${m.movement_type === 'cash_in' ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
                     {naira(m.amount)}
                   </span>
@@ -162,7 +166,7 @@ export default function Shifts() {
               </div>
               <Input value={movementReason} onChange={(e) => setMovementReason(e.target.value)} placeholder="Reason (optional)" className="mb-2" />
               <div className="flex gap-2">
-                <Button type="submit" variant="secondary" size="sm" disabled={saving}>{saving ? '\u2026' : 'Record'}</Button>
+                <Button type="submit" variant="secondary" size="sm" disabled={saving}>{saving ? '…' : 'Record'}</Button>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setShowMovementForm(false)}>Cancel</Button>
               </div>
             </form>
@@ -177,7 +181,7 @@ export default function Shifts() {
               <Label>Actual cash counted</Label>
               <Input type="number" min="0" value={actualCash} onChange={(e) => setActualCash(e.target.value)} className="mb-3" />
               <div className="flex gap-2">
-                <Button type="submit" variant="primary" disabled={saving}>{saving ? 'Closing\u2026' : 'Close shift'}</Button>
+                <Button type="submit" variant="primary" disabled={saving}>{saving ? 'Closing…' : 'Close shift'}</Button>
                 <Button type="button" variant="ghost" onClick={() => setShowCloseForm(false)}>Cancel</Button>
               </div>
             </form>
@@ -202,9 +206,11 @@ export default function Shifts() {
                   </Badge>
                 </div>
                 <div className="text-[12px] text-[var(--ink-text-muted)] mb-2">
-                  Expected {naira(s.closing_cash_expected)} \u00b7 Counted {naira(s.closing_cash_actual)}
+                  Expected {naira(s.closing_cash_expected)} · Counted {naira(s.closing_cash_actual)}
                 </div>
-                <Button size="sm" variant="primary" onClick={() => approveShift(s.id)}>Approve & close</Button>
+                {isFinance
+                  ? <Button size="sm" variant="primary" onClick={() => approveShift(s.id)}>Approve & close</Button>
+                  : <p className="text-[12px] text-[var(--ink-text-muted)]">Waiting for a manager to approve.</p>}
               </div>
             ))}
           </div>

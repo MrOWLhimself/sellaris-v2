@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { supabase } from '@/lib/supabase'
@@ -7,8 +7,10 @@ import { useBranch } from '@/context/BranchContext'
 import { buildReceiptBytes, printViaBluetooth, printViaSerial } from '@/lib/printer'
 import { queueSale, getAllQueuedSales, retrySale, removeSale } from '@/lib/offlineQueue'
 import { syncPendingSales } from '@/lib/offlineSync'
+import { isNetworkError } from '@/lib/errors'
+import { logAudit } from '@/lib/audit'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG')}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
 const ALL_ORDER_TYPES = [
   { value: 'table', label: 'Table' },
@@ -23,6 +25,16 @@ const ALL_ORDER_TYPES = [
 // not a universal-core assumption.
 const CORE_ORDER_TYPES = ALL_ORDER_TYPES.filter((t) => !['table', 'bar_tab'].includes(t.value))
 
+// Last menu seen on this device, so the till still opens without internet.
+const menuKey = (branchId) => `sellaris-menu-${branchId}`
+function readCachedMenu(branchId) {
+  try {
+    return JSON.parse(localStorage.getItem(menuKey(branchId)))
+  } catch {
+    return null
+  }
+}
+
 export default function POS() {
   const { staff } = useAuth()
   const { activeBranchId } = useBranch()
@@ -30,7 +42,10 @@ export default function POS() {
   const [categories, setCategories] = useState([])
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [loadError, setLoadError] = useState(null) // menu couldn't load: nothing to sell from
+  const [saleError, setSaleError] = useState(null) // this sale was refused: shown beside the order
+  const [reloadKey, setReloadKey] = useState(0)
+  const saleKeyRef = useRef(null)
   const hasTables = staff.enabledModules?.includes('bar_flow')
   const ORDER_TYPES = hasTables ? ALL_ORDER_TYPES : CORE_ORDER_TYPES
   const [tableLabel, setTableLabel] = useState(hasTables ? 'Table 1' : 'Sale')
@@ -54,12 +69,21 @@ export default function POS() {
 
     async function load() {
       setLoading(true)
-      setError(null)
+      setLoadError(null)
 
       if (!activeBranchId) {
-        setError('No branch assigned to your account yet. Ask an owner to assign you to a store.')
+        setLoadError('No branch assigned to your account yet. Ask an owner to assign you to a store.')
         setLoading(false)
         return
+      }
+
+      // Open on the last known menu straight away, then refresh it.
+      const cached = readCachedMenu(activeBranchId)
+      if (cached) {
+        setVatRate(cached.vatRate)
+        setCategories(cached.categories)
+        setItems(cached.items)
+        setLoading(false)
       }
 
       const [{ data: tenant }, { data: cats, error: catErr }, { data: itms, error: itmErr }, { data: stockRows, error: stockErr }] = await Promise.all([
@@ -86,18 +110,26 @@ export default function POS() {
       if (tenant?.vat_rate != null) setVatRate(Number(tenant.vat_rate))
 
       if (catErr || itmErr || stockErr) {
-        setError((catErr || itmErr || stockErr).message)
+        if (!cached) setLoadError((catErr || itmErr || stockErr).message)
       } else {
         const stockByItem = Object.fromEntries((stockRows || []).map((s) => [s.item_id, s.stock]))
         setCategories(cats || [])
-        setItems((itms || []).map((i) => ({ ...i, stock: stockByItem[i.id] ?? 0 })))
+        const menuItems = (itms || []).map((i) => ({ ...i, stock: stockByItem[i.id] ?? 0 }))
+        setItems(menuItems)
+        try {
+          localStorage.setItem(menuKey(activeBranchId), JSON.stringify({
+            vatRate: Number(tenant?.vat_rate ?? 0.075), categories: cats || [], items: menuItems,
+          }))
+        } catch {
+          // Storage full or blocked: only the offline menu is lost.
+        }
       }
       setLoading(false)
     }
 
     load()
     return () => { cancelled = true }
-  }, [staff.tenant_id, activeBranchId])
+  }, [staff.tenant_id, activeBranchId, reloadKey])
 
   async function refreshQueuedSales() {
     const all = await getAllQueuedSales()
@@ -113,13 +145,18 @@ export default function POS() {
   async function handleRetrySale(localId) {
     setRetrying(localId)
     await retrySale(localId)
-    await syncPendingSales()
+    await syncPendingSales(staff.tenant_id)
     await refreshQueuedSales()
     setRetrying(null)
   }
 
-  async function handleDismissSale(localId) {
-    await removeSale(localId)
+  async function handleDismissSale(sale) {
+    if (!window.confirm(`Discard this ${naira(sale.total)} sale? It will never be recorded as a sale.`)) return
+    await removeSale(sale.localId)
+    logAudit('offline_sale_discarded', {
+      total: sale.total, error: sale.errorMessage, soldAt: sale.createdAt,
+      items: sale.cartLines?.map((l) => ({ name: l.name, qty: l.qty })),
+    }, sale.tenantId)
     await refreshQueuedSales()
   }
 
@@ -131,8 +168,20 @@ export default function POS() {
     return items.filter((i) => i.category_id === cat?.id)
   }, [activeCategory, items, categories])
 
+  // Any change to the order makes it a different sale, so it gets a new key.
+  function orderChanged() {
+    saleKeyRef.current = null
+    setSaleError(null)
+  }
+
   function addItem(item) {
-    setSentToBar(false)
+    orderChanged()
+    // The last order is already saved: start a fresh one, don't sell it twice.
+    if (sentToBar) {
+      clearOrder()
+      setCart([{ id: item.id, qty: 1 }])
+      return
+    }
     setCart((prev) => {
       const existing = prev.find((c) => c.id === item.id)
       if (existing) {
@@ -143,13 +192,14 @@ export default function POS() {
   }
 
   function changeQty(id, delta) {
-    setSentToBar(false)
+    if (sentToBar) return
+    orderChanged()
     setCart((prev) =>
       prev.map((c) => (c.id === id ? { ...c, qty: c.qty + delta } : c)).filter((c) => c.qty > 0)
     )
   }
 
-  const cartLines = cart.map((c) => {
+  const cartLines = cart.filter((c) => items.some((m) => m.id === c.id)).map((c) => {
     const item = items.find((m) => m.id === c.id)
     return { ...item, qty: c.qty, lineTotal: item.price * c.qty }
   })
@@ -190,13 +240,14 @@ export default function POS() {
   async function sendToBar() {
     if (cart.length === 0) return
     setSaving(true)
-    setError(null)
+    setSaleError(null)
 
     // Generated once per sale attempt. If this exact sale gets retried
     // (offline sync, or a network hiccup mid-request), the same key is
     // reused — the RPC treats a repeat as "already done" instead of
     // creating a duplicate order.
-    const idempotencyKey = crypto.randomUUID()
+    saleKeyRef.current ??= crypto.randomUUID()
+    const idempotencyKey = saleKeyRef.current
 
     // Offline: skip the network entirely, queue locally. Customer
     // lookup/creation also needs the network, so it's deferred to sync time.
@@ -252,8 +303,7 @@ export default function POS() {
       // surface normally. A network-level failure (fetch couldn't even
       // reach the server) should fall back to the offline queue instead
       // of just failing — the connection may have dropped mid-request.
-      const looksLikeNetworkFailure = e.message?.toLowerCase().includes('fetch') || !navigator.onLine
-      if (looksLikeNetworkFailure) {
+      if (isNetworkError(e)) {
         await queueSale({
           tenantId: staff.tenant_id,
           branchId: activeBranchId,
@@ -270,7 +320,7 @@ export default function POS() {
         setSentToBar(true)
         setOfflineQueued(true)
       } else {
-        setError(e.message)
+        setSaleError(e.message)
         setSaving(false)
       }
     }
@@ -279,6 +329,9 @@ export default function POS() {
   function clearOrder() {
     setCart([])
     setSentToBar(false)
+    setOfflineQueued(false)
+    setPrintError(null)
+    orderChanged()
     setCustomerPhone('')
     setCustomerId(null)
   }
@@ -317,22 +370,23 @@ export default function POS() {
   if (loading) {
     return (
       <div className="h-full min-h-[500px] flex items-center justify-center text-[13px] text-[var(--ink-text-muted)]">
-        Loading menu\u2026
+        Loading menu…
       </div>
     )
   }
 
-  if (error) {
+  if (loadError) {
     return (
       <div className="h-full min-h-[500px] flex flex-col items-center justify-center text-center gap-2">
-        <p className="text-[13px] text-[var(--danger)] max-w-[360px]">{error}</p>
+        <p className="text-[13px] text-[var(--danger)] max-w-[360px]">{loadError}</p>
+        <Button size="sm" onClick={() => setReloadKey((k) => k + 1)}>Try again</Button>
       </div>
     )
   }
 
   return (
-    <div className="grid grid-cols-[1.4fr_1fr] gap-0 -m-7 min-h-[720px]">
-      <div className="p-7 border-r border-[var(--line)]">
+    <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-0 -m-4 md:-m-7 md:min-h-[720px]">
+      <div className="p-4 md:p-7 md:border-r border-[var(--line)]">
         {hasTables ? (
           <input
             value={tableLabel}
@@ -368,7 +422,7 @@ export default function POS() {
               onClick={() => setActiveCategory(cat)}
               className={`px-3.5 py-1.5 rounded-full text-[13px] transition-colors ${
                 activeCategory === cat
-                  ? 'bg-[var(--violet)] text-[var(--ink-text)]'
+                  ? 'bg-[var(--violet)] text-[#F5F3FA]'
                   : 'bg-[var(--surface-2)] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'
               }`}
             >
@@ -380,11 +434,11 @@ export default function POS() {
         {visibleItems.length === 0 ? (
           <p className="text-[13px] text-[var(--ink-text-faint)]">No items in this category yet.</p>
         ) : (
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
             {visibleItems.map((item) => {
               const outOfStock = item.stock <= 0
               const hasImage = item.representation_type === 'image' && item.image_url
-              const swatchColor = item.color || '#5B3FA6'
+              const swatchColor = item.color || '#6A3CB5'
               return (
                 <button
                   key={item.id}
@@ -426,7 +480,7 @@ export default function POS() {
         )}
       </div>
 
-      <div className="p-7 bg-[var(--surface-2)] flex flex-col">
+      <div className="p-4 md:p-7 bg-[var(--surface-2)] flex flex-col">
         <div className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3.5">
           Order
         </div>
@@ -435,7 +489,7 @@ export default function POS() {
           type="tel"
           value={customerPhone}
           onChange={(e) => { setCustomerPhone(e.target.value); setCustomerId(null) }}
-          placeholder="Customer phone (optional \u2014 for loyalty points)"
+          placeholder="Customer phone (optional — for loyalty points)"
           className="h-9 w-full rounded-[var(--radius)] bg-[var(--surface-3)] border border-[var(--line-strong)] px-3 text-[12.5px] text-[var(--ink-text)] placeholder:text-[var(--ink-text-faint)] mb-4 focus:outline-none focus:ring-2 focus:ring-[var(--violet-bright)]"
         />
 
@@ -500,19 +554,26 @@ export default function POS() {
           {sentToBar ? (
             <div className="mt-4">
               <div className={`text-[13px] rounded-[var(--radius)] px-4 py-3 text-center mb-2 ${offlineQueued ? 'bg-[var(--warning-bg)] text-[var(--warning)]' : 'bg-[var(--success-bg)] text-[var(--success)]'}`}>
-                {offlineQueued ? 'Saved offline \u2014 will sync when back online' : 'Sent to bar \u2014 saved to database'}
+                {offlineQueued ? 'Saved offline — will sync when back online' : hasTables ? 'Sent to bar and saved' : 'Sale saved'}
               </div>
               {printError && <p className="text-[12px] text-[var(--danger)] mb-2">{printError}</p>}
               <div className="flex gap-2">
                 <Button variant="secondary" className="flex-1" disabled={printing} onClick={() => handlePrint('bluetooth')}>
-                  {printing === 'bluetooth' ? 'Printing\u2026' : 'Print (Bluetooth)'}
+                  {printing === 'bluetooth' ? 'Printing…' : 'Print (Bluetooth)'}
                 </Button>
                 <Button variant="secondary" className="flex-1" disabled={printing} onClick={() => handlePrint('serial')}>
-                  {printing === 'serial' ? 'Printing\u2026' : 'Print (Cable)'}
+                  {printing === 'serial' ? 'Printing…' : 'Print (Cable)'}
                 </Button>
               </div>
             </div>
           ) : (
+            <>
+            {saleError && (
+              <div role="alert" className="mt-4 flex items-start justify-between gap-3 text-[13px] rounded-[var(--radius)] px-4 py-3 bg-[var(--danger-bg)] text-[var(--danger)]">
+                <span>{saleError}</span>
+                <button onClick={() => setSaleError(null)} aria-label="Dismiss message" className="shrink-0">✕</button>
+              </div>
+            )}
             <Button
               variant="primary"
               size="lg"
@@ -520,13 +581,14 @@ export default function POS() {
               disabled={cart.length === 0 || saving}
               onClick={sendToBar}
             >
-              {saving ? 'Sending\u2026' : 'Send to bar \u2192'}
+              {saving ? 'Sending…' : hasTables ? 'Send to bar →' : 'Complete sale →'}
             </Button>
+            </>
           )}
 
           {cart.length > 0 && (
             <Button variant="ghost" size="sm" className="w-full mt-2" onClick={clearOrder}>
-              Clear order
+              {sentToBar ? 'New order' : 'Clear order'}
             </Button>
           )}
 
@@ -544,14 +606,14 @@ export default function POS() {
                     </Badge>
                   </div>
                   {s.errorMessage && (
-                    <p className="text-[11px] text-[var(--danger)] mb-2">{s.errorMessage}</p>
+                    <p className="text-[11px] text-[var(--danger)] mb-2">{s.errorMessage}{s.status === 'failed' && ' · Retrying automatically.'}</p>
                   )}
                   {s.status === 'failed' && (
                     <div className="flex gap-2">
                       <Button size="sm" variant="secondary" disabled={retrying === s.localId} onClick={() => handleRetrySale(s.localId)}>
-                        {retrying === s.localId ? 'Retrying\u2026' : 'Retry'}
+                        {retrying === s.localId ? 'Retrying…' : 'Retry'}
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => handleDismissSale(s.localId)}>Discard</Button>
+                      <Button size="sm" variant="ghost" onClick={() => handleDismissSale(s)}>Discard</Button>
                     </div>
                   )}
                 </div>

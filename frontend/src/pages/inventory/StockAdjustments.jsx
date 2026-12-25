@@ -94,13 +94,13 @@ export default function StockAdjustments() {
     loadAll()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
         <p className="text-[13px] text-[var(--ink-text-muted)]">
-          Correct stock for damage, loss, theft, or manual counts \u2014 outside the normal purchase/transfer flow.
+          Correct stock for damage, loss, theft, or manual counts — outside the normal purchase/transfer flow.
         </p>
         <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
           {showForm ? 'Cancel' : '+ New adjustment'}
@@ -133,7 +133,7 @@ export default function StockAdjustments() {
           {lines.map((line, i) => (
             <div key={i} className="flex gap-2 mb-2">
               <Select value={line.itemId} onChange={(e) => updateLine(i, 'itemId', e.target.value)} className="flex-1">
-                <option value="">Select item\u2026</option>
+                <option value="">Select item…</option>
                 {items.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
               </Select>
               <Input type="number" min="0" placeholder="Qty" value={line.qty} onChange={(e) => updateLine(i, 'qty', e.target.value)} className="w-24" />
@@ -143,7 +143,7 @@ export default function StockAdjustments() {
           <Button type="button" variant="ghost" size="sm" onClick={addLine} className="mb-4">+ Add item</Button>
 
           <Button type="submit" variant={isPositiveReason ? 'primary' : 'danger'} disabled={saving} className="w-full">
-            {saving ? 'Applying\u2026' : isPositiveReason ? 'Add stock' : 'Remove stock'}
+            {saving ? 'Applying…' : isPositiveReason ? 'Add stock' : 'Remove stock'}
           </Button>
         </form>
       )}

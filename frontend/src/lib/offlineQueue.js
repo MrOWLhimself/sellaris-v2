@@ -31,6 +31,8 @@ export async function queueSale(sale) {
     localId,
     status: 'pending', // pending | failed
     errorMessage: null,
+    attempts: 0,
+    nextAttemptAt: 0,
     createdAt: new Date().toISOString(),
     ...sale,
   }
@@ -41,6 +43,18 @@ export async function queueSale(sale) {
 export async function getPendingSales() {
   const db = await getDb()
   return db.getAllFromIndex(STORE_NAME, 'status', 'pending')
+}
+
+// Failed sales wait longer after each attempt, up to 30 minutes.
+const RETRY_MINUTES = [1, 2, 5, 15, 30]
+
+// Everything ready to send now: pending sales, plus failed ones whose wait is over.
+export async function getSalesDueForSync(tenantId) {
+  const now = Date.now()
+  return (await getAllQueuedSales())
+    .filter((s) => s.tenantId === tenantId)
+    .filter((s) => s.status === 'pending' || (s.nextAttemptAt || 0) <= now)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }
 
 export async function getAllQueuedSales() {
@@ -59,6 +73,9 @@ export async function markSaleFailed(localId, errorMessage) {
   if (record) {
     record.status = 'failed'
     record.errorMessage = errorMessage
+    record.attempts = (record.attempts || 0) + 1
+    const wait = RETRY_MINUTES[Math.min(record.attempts, RETRY_MINUTES.length) - 1]
+    record.nextAttemptAt = Date.now() + wait * 60000
     await db.put(STORE_NAME, record)
   }
 }

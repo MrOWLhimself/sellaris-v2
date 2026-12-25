@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase'
 
 // Matches Loyverse's 8-swatch "Representation on POS" pattern, tuned
 // to our brand palette instead of theirs.
-export const SWATCHES = ['#5B3FA6', '#C0392B', '#D35400', '#B8860B', '#2E8B57', '#1F6F8B', '#3F63A8', '#8E44AD']
+export const SWATCHES = ['#6A3CB5', '#C0392B', '#D35400', '#B8860B', '#2E8B57', '#1F6F8B', '#3F63A8', '#8E44AD']
 
 export function ItemRepresentationPicker({ type, color, imageUrl, onChange }) {
   const [uploading, setUploading] = useState(false)
@@ -75,7 +75,7 @@ export function ItemRepresentationPicker({ type, color, imageUrl, onChange }) {
             <div className="flex items-center gap-3">
               <img src={imageUrl} alt="" className="w-16 h-16 rounded-[var(--radius)] object-cover border border-[var(--line)]" />
               <button type="button" onClick={() => fileRef.current?.click()} className="text-[12.5px] text-[var(--violet)] hover:underline">
-                {uploading ? 'Uploading\u2026' : 'Change image'}
+                {uploading ? 'Uploading…' : 'Change image'}
               </button>
             </div>
           ) : (
@@ -85,7 +85,7 @@ export function ItemRepresentationPicker({ type, color, imageUrl, onChange }) {
               disabled={uploading}
               className="w-16 h-16 rounded-[var(--radius)] border-2 border-dashed border-[var(--line-strong)] flex items-center justify-center text-[11px] text-[var(--ink-text-faint)] hover:border-[var(--violet)]"
             >
-              {uploading ? '\u2026' : 'Upload'}
+              {uploading ? '…' : 'Upload'}
             </button>
           )}
         </div>

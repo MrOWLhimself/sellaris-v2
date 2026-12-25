@@ -40,7 +40,7 @@ export default function Customers() {
     load()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
@@ -48,7 +48,7 @@ export default function Customers() {
         <div>
           <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1">Customers</h1>
           <p className="text-[13px] text-[var(--ink-text-muted)]">
-            Loyalty points earn automatically \u2014 1 point per \u20a6100 spent, once an order settles.
+            Loyalty points earn automatically — 1 point per ₦100 spent, once an order settles.
           </p>
         </div>
         <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
@@ -65,7 +65,7 @@ export default function Customers() {
             </div>
             <div>
               <Label>Phone</Label>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="080\u2026" />
+              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="080…" />
             </div>
             <div>
               <Label>Email</Label>
@@ -73,7 +73,7 @@ export default function Customers() {
             </div>
           </div>
           <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Saving\u2026' : 'Save customer'}
+            {saving ? 'Saving…' : 'Save customer'}
           </Button>
         </form>
       )}
@@ -86,7 +86,7 @@ export default function Customers() {
             <div key={c.id} className={`flex justify-between items-center p-4 ${i !== customers.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
               <div>
                 <div className="text-[13px] font-medium">{c.name}</div>
-                <div className="text-[12px] text-[var(--ink-text-muted)]">{c.phone || c.email || '\u2014'}</div>
+                <div className="text-[12px] text-[var(--ink-text-muted)]">{c.phone || c.email || '—'}</div>
               </div>
               <Badge tone={c.loyalty_points > 0 ? 'success' : 'neutral'}>
                 {c.loyalty_points} pts

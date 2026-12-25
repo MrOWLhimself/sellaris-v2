@@ -60,13 +60,13 @@ export default function Employees() {
     load()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
         <p className="text-[13px] text-[var(--ink-text-muted)]">
-          Invite by email \u2014 they'll be added automatically once they sign up with that address.
+          Invite by email — they'll be added automatically once they sign up with that address.
         </p>
         <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
           {showForm ? 'Cancel' : '+ Invite employee'}
@@ -96,7 +96,7 @@ export default function Employees() {
             </div>
           </div>
           <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Sending\u2026' : 'Send invite'}
+            {saving ? 'Sending…' : 'Send invite'}
           </Button>
         </form>
       )}

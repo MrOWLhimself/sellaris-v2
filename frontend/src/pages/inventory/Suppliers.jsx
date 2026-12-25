@@ -46,7 +46,7 @@ export default function Suppliers() {
     load()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
@@ -70,7 +70,7 @@ export default function Suppliers() {
             </div>
             <div>
               <Label>Phone</Label>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="080\u2026" />
+              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="080…" />
             </div>
             <div>
               <Label>Email</Label>
@@ -82,7 +82,7 @@ export default function Suppliers() {
             </div>
           </div>
           <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Saving\u2026' : 'Save supplier'}
+            {saving ? 'Saving…' : 'Save supplier'}
           </Button>
         </form>
       )}
@@ -95,7 +95,7 @@ export default function Suppliers() {
             <div key={s.id} className={`flex justify-between p-4 text-[13px] ${i !== suppliers.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
               <span className="font-medium">{s.name}</span>
               <span className="text-[var(--ink-text-muted)] font-[var(--font-mono)]">
-                {s.contact_phone || s.contact_email || '\u2014'}
+                {s.contact_phone || s.contact_email || '—'}
               </span>
             </div>
           ))

@@ -50,7 +50,7 @@ export default function Stores() {
     load()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
@@ -91,13 +91,13 @@ export default function Stores() {
           </div>
 
           <Label>Phone</Label>
-          <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="080\u2026" className="mb-4" />
+          <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="080…" className="mb-4" />
 
           <Label>Description</Label>
           <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" className="mb-4" />
 
           <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Saving\u2026' : 'Save store'}
+            {saving ? 'Saving…' : 'Save store'}
           </Button>
         </form>
       )}
@@ -108,7 +108,7 @@ export default function Stores() {
             <div>
               <div className="text-[13px] font-medium">{s.name} {s.is_warehouse && <span className="text-[11px] text-[var(--ink-text-muted)]">(warehouse)</span>}</div>
               <div className="text-[12px] text-[var(--ink-text-muted)]">
-                {[s.address, s.city, s.state].filter(Boolean).join(', ') || '\u2014'}
+                {[s.address, s.city, s.state].filter(Boolean).join(', ') || '—'}
               </div>
             </div>
             <span className="text-[12px] text-[var(--ink-text-muted)] font-[var(--font-mono)]">{s.phone || ''}</span>

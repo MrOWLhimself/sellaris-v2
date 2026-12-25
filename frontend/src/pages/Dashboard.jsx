@@ -5,10 +5,11 @@ import { MetricCard } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { RunningTotalStrip } from '@/components/ui/RunningTotalStrip'
 import { Table, TableHead, TableRow } from '@/components/ui/Table'
+import { can, canAny } from '@/lib/permissions'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG')}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
 const orderColumns = [
   { key: 'item', label: 'Item', width: '2fr' },
@@ -28,6 +29,7 @@ const orderColumns = [
 
 export default function Dashboard() {
   const { staff } = useAuth()
+  const isFinance = can(staff, 'finance')
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [todaysTill, setTodaysTill] = useState(0)
@@ -43,10 +45,10 @@ export default function Dashboard() {
       const todayStart = new Date()
       todayStart.setHours(0, 0, 0, 0)
 
-      const [{ data: todaysItems }, { data: openOrders }, { data: lowStock }, { data: recent }] = await Promise.all([
+      const [{ data: todaysItems }, { count: openCount }, { data: lowStock }, { data: recent }] = await Promise.all([
         supabase
-          .from('order_items')
-          .select('qty, unit_price, unit_cost, orders!inner(tenant_id)')
+          .from(isFinance ? 'order_items_costed' : 'order_items')
+          .select(`qty, unit_price, ${isFinance ? 'unit_cost, ' : ''}orders!inner(tenant_id)`)
           .eq('orders.tenant_id', staff.tenant_id)
           .gte('created_at', todayStart.toISOString()),
         supabase
@@ -69,7 +71,7 @@ export default function Dashboard() {
       const profit = (todaysItems || []).reduce((s, r) => s + r.qty * (r.unit_price - (r.unit_cost || 0)), 0)
       setTodaysTill(till)
       setGrossProfitToday(profit)
-      setOpenTabs(openOrders?.length ?? 0)
+      setOpenTabs(openCount ?? 0)
       setLowStockCount((lowStock || []).length)
 
       const flattened = (recent || []).flatMap((o) =>
@@ -85,7 +87,7 @@ export default function Dashboard() {
     }
     load()
     return () => { cancelled = true }
-  }, [staff.tenant_id])
+  }, [staff.tenant_id, isFinance])
 
   return (
     <>
@@ -96,22 +98,24 @@ export default function Dashboard() {
           </h1>
           <p className="text-[13px] text-[var(--ink-text-muted)] mt-1">
             {staff?.businessName || 'Your business'}
-            {staff?.branchName ? ` \u2014 ${staff.branchName}` : ''}
+            {staff?.branchName ? ` — ${staff.branchName}` : ''}
           </p>
         </div>
-        <Button variant="primary" onClick={() => navigate('/pos')}>New sale</Button>
+        {can(staff, 'sales') && staff.enabledModules?.includes('pos') && (
+          <Button variant="primary" onClick={() => navigate('/pos')}>New sale</Button>
+        )}
       </div>
 
       {loading ? (
-        <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+        <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
       ) : (
         <>
           <div className="mb-6">
             <RunningTotalStrip label="Today's till" value={naira(todaysTill)} />
           </div>
 
-          <div className="grid grid-cols-3 gap-3.5 mb-7">
-            <MetricCard label="Gross profit today" value={naira(grossProfitToday)} trend={grossProfitToday >= 0 ? 'up' : 'down'} accent />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-7">
+            {isFinance && <MetricCard label="Gross profit today" value={naira(grossProfitToday)} trend={grossProfitToday >= 0 ? 'up' : 'down'} accent />}
             <MetricCard label="Open bar tabs" value={openTabs} accent />
             <MetricCard label="Low stock alerts" value={lowStockCount} accent />
           </div>
@@ -121,7 +125,7 @@ export default function Dashboard() {
           </div>
           {recentOrders.length === 0 ? (
             <div className="bg-[var(--surface-2)] rounded-[var(--radius)] p-8 text-center">
-              <p className="text-[13px] text-[var(--ink-text-faint)]">No orders yet \u2014 make your first sale on POS.</p>
+              <p className="text-[13px] text-[var(--ink-text-faint)]">No orders yet — make your first sale on POS.</p>
             </div>
           ) : (
             <Table>
@@ -133,8 +137,8 @@ export default function Dashboard() {
           )}
 
           <div className="flex gap-2 mt-6">
-            <Button variant="secondary" onClick={() => navigate('/finance/reports')}>View reports</Button>
-            <Button variant="ghost" onClick={() => navigate('/finance')}>View all orders</Button>
+            {isFinance && <Button variant="secondary" onClick={() => navigate('/finance/reports')}>View reports</Button>}
+            {canAny(staff, ['finance', 'sales']) && <Button variant="ghost" onClick={() => navigate('/finance')}>View all orders</Button>}
           </div>
         </>
       )}

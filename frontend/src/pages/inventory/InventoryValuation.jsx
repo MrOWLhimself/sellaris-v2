@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { MetricCard } from '@/components/ui/Card'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`
 
 export default function InventoryValuation() {
   const { staff } = useAuth()
@@ -16,7 +16,7 @@ export default function InventoryValuation() {
     async function load() {
       setLoading(true)
       const [{ data: items, error: itmErr }, { data: stock, error: stErr }] = await Promise.all([
-        supabase.from('items').select('id, name, price, cost').eq('tenant_id', staff.tenant_id),
+        supabase.from('items_costed').select('id, name, price, cost').eq('tenant_id', staff.tenant_id),
         supabase.from('item_stock').select('item_id, stock').eq('tenant_id', staff.tenant_id),
       ])
 
@@ -53,7 +53,7 @@ export default function InventoryValuation() {
     return () => { cancelled = true }
   }, [staff.tenant_id])
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
   if (error) return <p className="text-[13px] text-[var(--danger)]">{error}</p>
 
   const totals = rows.reduce(

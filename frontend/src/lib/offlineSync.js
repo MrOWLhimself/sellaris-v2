@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase'
-import { getPendingSales, removeSale, markSaleFailed } from '@/lib/offlineQueue'
+import { getSalesDueForSync, removeSale, markSaleFailed } from '@/lib/offlineQueue'
 import { logAudit } from '@/lib/audit'
+import { isNetworkError } from '@/lib/errors'
 
 // Attempts to replay every pending sale against the real database via
 // the SAME atomic RPC the online POS flow uses — order + all line
@@ -8,30 +9,37 @@ import { logAudit } from '@/lib/audit'
 // a sale that partially synced before a connection drop can be safely
 // retried without ever creating a duplicate order.
 //
-// A sale can legitimately fail to sync — e.g. stock ran out from
-// OTHER sales at this branch while this device was offline. That's
-// not a bug to hide: it's marked 'failed' with the real error and
-// left visible for staff to resolve (adjust the order, or accept the
-// loss), rather than silently dropped or blindly retried forever.
-export async function syncPendingSales() {
-  if (!navigator.onLine) return { synced: 0, failed: 0 }
+// A lost connection leaves the sale pending. Any other refusal (e.g. stock
+// ran out while this device was offline) marks it 'failed' with the real
+// reason, keeps it visible, and tries again later on a growing delay.
+let running = null
 
-  const pending = await getPendingSales()
+// One run at a time, so the timer and a manual retry can't overlap.
+export function syncPendingSales(tenantId) {
+  if (!running) running = runSync(tenantId).finally(() => { running = null })
+  return running
+}
+
+async function runSync(tenantId) {
+  if (!navigator.onLine || !tenantId) return { synced: 0, failed: 0 }
+
+  const due = await getSalesDueForSync(tenantId)
   let synced = 0
   let failed = 0
 
-  for (const sale of pending) {
+  for (const sale of due) {
     try {
       let customerId = sale.customerId || null
 
       // Customer lookup couldn't happen while offline — do it now.
       if (!customerId && sale.customerPhone) {
-        const { data: existing } = await supabase
+        const { data: existing, error: lookupErr } = await supabase
           .from('customers')
           .select('id')
           .eq('tenant_id', sale.tenantId)
           .eq('phone', sale.customerPhone)
           .maybeSingle()
+        if (lookupErr) throw lookupErr
 
         if (existing) {
           customerId = existing.id
@@ -60,16 +68,20 @@ export async function syncPendingSales() {
       await removeSale(sale.localId)
       synced++
     } catch (e) {
+      if (isNetworkError(e)) break // still offline: leave the rest for the next run
       await markSaleFailed(sale.localId, e.message || 'Sync failed')
       // Logged centrally too — a local device's IndexedDB is invisible
       // to an owner checking on things remotely. This is what makes a
       // sync failure a MONITORABLE event instead of something only
       // visible if someone happens to be standing at that exact till.
-      logAudit('offline_sale_sync_failed', {
-        error: e.message,
-        total: sale.total,
-        itemCount: sale.cartLines?.length,
-      }, sale.tenantId)
+      // First failure only, so automatic retries don't flood the log.
+      if (!sale.attempts) {
+        logAudit('offline_sale_sync_failed', {
+          error: e.message,
+          total: sale.total,
+          itemCount: sale.cartLines?.length,
+        }, sale.tenantId)
+      }
       failed++
     }
   }
@@ -80,9 +92,9 @@ export async function syncPendingSales() {
 // Call once on app start, then keep retrying: on every 'online' event,
 // and on a slow background interval in case the browser's online
 // event doesn't fire reliably (happens on some mobile networks).
-export function startSyncEngine(onSyncComplete) {
+export function startSyncEngine(tenantId, onSyncComplete) {
   const run = async () => {
-    const result = await syncPendingSales()
+    const result = await syncPendingSales(tenantId)
     if (result.synced > 0 || result.failed > 0) onSyncComplete?.(result)
   }
 

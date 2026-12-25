@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
+import { can } from '@/lib/permissions'
 import { Button } from '@/components/ui/Button'
 import { Select, Input, Label } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG')}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
 export default function Payments() {
   const { staff } = useAuth()
+  const isFinance = can(staff, 'finance')
   const [vatRate, setVatRate] = useState(0.075)
   const [openOrders, setOpenOrders] = useState([])
   const [pendingPayments, setPendingPayments] = useState([])
@@ -83,6 +85,7 @@ export default function Payments() {
       return
     }
     setSaving(true)
+    setError(null)
     const { error } = await supabase.from('payments').insert({
       order_id: orderId,
       amount: Number(amount),
@@ -120,6 +123,7 @@ export default function Payments() {
       return
     }
     setSaving(true)
+    setError(null)
     const { error } = await supabase.from('refunds').insert({
       tenant_id: staff.tenant_id,
       order_id: orderId,
@@ -135,13 +139,13 @@ export default function Payments() {
     loadAll()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
       {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
 
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
           <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3">
             Open tickets ({openOrders.length})
@@ -172,7 +176,7 @@ export default function Payments() {
                         </Select>
                       </div>
                       <Button size="sm" variant="primary" disabled={saving} onClick={() => submitPayment(o.id)}>
-                        {saving ? '\u2026' : 'Record'}
+                        {saving ? '…' : 'Record'}
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => setRecordingFor(null)}>Cancel</Button>
                     </div>
@@ -199,17 +203,18 @@ export default function Payments() {
                 <div key={p.id} className={`flex justify-between items-center p-4 ${i !== pendingPayments.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
                   <div>
                     <div className="text-[13px] font-medium">{p.orders?.table_label}</div>
-                    <div className="text-[12px] text-[var(--ink-text-muted)] capitalize">{p.method} \u2014 {naira(p.amount)}</div>
+                    <div className="text-[12px] text-[var(--ink-text-muted)] capitalize">{p.method} — {naira(p.amount)}</div>
                   </div>
-                  <div className="flex gap-2">
+                  {!isFinance ? <Badge tone="warning">Waiting for manager</Badge> : <div className="flex gap-2">
                     <Button size="sm" variant="primary" onClick={() => confirmPayment(p.id)}>Confirm</Button>
                     <Button size="sm" variant="danger" onClick={() => rejectPayment(p.id)}>Reject</Button>
-                  </div>
+                  </div>}
                 </div>
               ))
             )}
           </div>
 
+          {isFinance && <>
           <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3">Staff debt</h2>
           <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
             {staffDebt.length === 0 ? (
@@ -229,11 +234,13 @@ export default function Payments() {
               ))
             )}
           </div>
+          </>}
         </div>
       </div>
 
+      {isFinance && <>
       <h2 className="text-[12px] uppercase tracking-wide text-[var(--ink-text-muted)] mb-3 mt-6">
-        Recently settled \u2014 issue a refund
+        Recently settled — issue a refund
       </h2>
       <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
         {settledOrders.length === 0 ? (
@@ -256,7 +263,7 @@ export default function Payments() {
                     <Input value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="Optional" />
                   </div>
                   <Button size="sm" variant="danger" disabled={saving} onClick={() => submitRefund(o.id)}>
-                    {saving ? '\u2026' : 'Issue refund'}
+                    {saving ? '…' : 'Issue refund'}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => setRefundingFor(null)}>Cancel</Button>
                 </div>
@@ -269,6 +276,7 @@ export default function Payments() {
           ))
         )}
       </div>
+      </>}
     </div>
   )
 }

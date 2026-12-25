@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { saveTenantSettings } from '@/lib/tenant'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -10,6 +11,7 @@ export default function PaymentTypes() {
   const [newType, setNewType] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     supabase.from('tenants').select('payment_types').eq('id', staff.tenant_id).maybeSingle()
@@ -18,9 +20,10 @@ export default function PaymentTypes() {
 
   async function save(updated) {
     setSaving(true)
-    await supabase.from('tenants').update({ payment_types: updated }).eq('id', staff.tenant_id)
-    setTypes(updated)
+    const problem = await saveTenantSettings(staff.tenant_id, { payment_types: updated })
     setSaving(false)
+    setError(problem)
+    if (!problem) setTypes(updated)
   }
 
   function addType(e) {
@@ -35,7 +38,7 @@ export default function PaymentTypes() {
     save(types.filter((x) => x !== t))
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div className="max-w-[480px]">
@@ -43,6 +46,7 @@ export default function PaymentTypes() {
         <Input value={newType} onChange={(e) => setNewType(e.target.value)} placeholder="e.g. bank transfer" className="flex-1" />
         <Button type="submit" variant="primary" disabled={saving}>+ Add payment type</Button>
       </form>
+      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
       <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
         {types.length === 0 ? (
           <p className="text-[13px] text-[var(--ink-text-faint)] p-5">No payment types configured.</p>

@@ -8,9 +8,9 @@ function Toggle({ checked, onChange }) {
   return (
     <button
       onClick={onChange}
-      className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${checked ? 'bg-[var(--violet)]' : 'bg-[var(--surface-3)]'}`}
+      className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${checked ? 'bg-[var(--violet)]' : 'bg-[var(--ink-text-faint)]'}`}
     >
-      <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-[var(--ink-text)] transition-transform ${checked ? 'translate-x-5' : 'translate-x-0.5'}`} />
+      <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5' : 'translate-x-0.5'}`} />
     </button>
   )
 }
@@ -22,6 +22,7 @@ export default function AccessRights() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
 
   const [name, setName] = useState('')
   const [posAccess, setPosAccess] = useState(true)
@@ -48,19 +49,27 @@ export default function AccessRights() {
     e.preventDefault()
     if (!name.trim()) return
     setSaving(true)
-    await supabase.from('roles').insert({
+    // Same grants as the built-in Cashier and Manager roles.
+    const { error } = await supabase.from('roles').insert({
       tenant_id: staff.tenant_id,
       name,
       pos_access: posAccess,
       back_office_access: backOfficeAccess,
+      permissions: {
+        pos: posAccess, sales: posAccess, shifts: posAccess,
+        inventory: backOfficeAccess, finance: backOfficeAccess,
+        staff: false, settings: false,
+      },
     })
     setSaving(false)
+    if (error) { setError(error.message); return }
+    setError(null)
     setName(''); setPosAccess(true); setBackOfficeAccess(false)
     setShowForm(false)
     load()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
@@ -85,13 +94,14 @@ export default function AccessRights() {
           <div className="flex items-center justify-between p-3.5 bg-[var(--surface-3)] rounded-[var(--radius)] mb-4">
             <div>
               <div className="text-[13.5px] font-medium">Back office</div>
-              <div className="text-[12px] text-[var(--ink-text-muted)]">Can log into Inventory, Finance, Reports, Settings.</div>
+              <div className="text-[12px] text-[var(--ink-text-muted)]">Can use Inventory, Finance and Reports, confirm payments and approve shifts.</div>
             </div>
             <Toggle checked={backOfficeAccess} onChange={() => setBackOfficeAccess((v) => !v)} />
           </div>
 
+          {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
           <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Saving\u2026' : 'Save role'}
+            {saving ? 'Saving…' : 'Save role'}
           </Button>
         </form>
       )}

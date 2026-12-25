@@ -19,7 +19,7 @@ export function exportItemsCsv(rows, branches) {
     const stockByBranch = Object.fromEntries((r.stockByBranch || []).map((sb) => [sb.branchId, sb.stock]))
     return [
       r.name,
-      r.categoryName === '\u2014' ? '' : r.categoryName,
+      r.categoryName === '—' ? '' : r.categoryName,
       r.description || '',
       r.sku || '',
       r.barcode || '',

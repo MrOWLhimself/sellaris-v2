@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { MetricCard } from '@/components/ui/Card'
 import { DateRangePicker, daysAgo } from '@/components/ui/DateRangePicker'
 
-const naira = (n) => `\u20a6${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`
+const naira = (n) => `₦${Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`
 
 export default function ProfitAndLoss() {
   const { staff } = useAuth()
@@ -24,7 +24,7 @@ export default function ProfitAndLoss() {
       const [{ data: orderItems, error: oiErr }, { data: refunds, error: refErr }, { data: expenses, error: expErr }] =
         await Promise.all([
           supabase
-            .from('order_items')
+            .from('order_items_costed')
             .select('qty, unit_price, unit_cost, created_at, orders!inner(tenant_id, status)')
             .eq('orders.tenant_id', staff.tenant_id)
             .eq('orders.status', 'settled')
@@ -71,7 +71,7 @@ export default function ProfitAndLoss() {
     return () => { cancelled = true }
   }, [staff.tenant_id, from, to])
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
   if (error) return <p className="text-[13px] text-[var(--danger)]">{error}</p>
 
   const totalExpenses = expensesByCategory.reduce((s, [, amt]) => s + amt, 0)
@@ -108,7 +108,7 @@ export default function ProfitAndLoss() {
 
       <p className="text-[12px] text-[var(--ink-text-faint)] mt-4">
         Revenue counts only settled orders in this period. PAYE and other statutory deductions
-        aren't calculated here yet \u2014 this is a business P&L, not a tax filing.
+        aren't calculated here yet — this is a business P&L, not a tax filing.
       </p>
     </div>
   )
@@ -120,7 +120,7 @@ function Row({ label, value, indent, bold, divider, large }) {
     <div className={`flex justify-between items-center py-2 ${divider ? 'border-t border-[var(--line)] mt-2 pt-3' : ''} ${indent ? 'pl-4' : ''}`}>
       <span className={`text-[13px] ${bold ? 'font-medium text-[var(--ink-text)]' : 'text-[var(--ink-text-muted)]'}`}>{label}</span>
       <span className={`font-[var(--font-mono)] ${large ? 'text-[18px]' : 'text-[13px]'} ${bold ? 'font-medium' : ''} ${isNegative ? 'text-[var(--danger)]' : 'text-[var(--ink-text)]'}`}>
-        {isNegative ? '-' : ''}\u20a6{Math.abs(value).toLocaleString('en-NG', { maximumFractionDigits: 0 })}
+        {isNegative ? '-' : ''}₦{Math.abs(value).toLocaleString('en-NG', { maximumFractionDigits: 0 })}
       </span>
     </div>
   )

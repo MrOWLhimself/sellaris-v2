@@ -108,7 +108,7 @@ export default function TransferOrders() {
     loadAll()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</p>
+  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
@@ -148,7 +148,7 @@ export default function TransferOrders() {
           {lines.map((line, i) => (
             <div key={i} className="flex gap-2 mb-2">
               <Select value={line.itemId} onChange={(e) => updateLine(i, 'itemId', e.target.value)} className="flex-1">
-                <option value="">Select item\u2026</option>
+                <option value="">Select item…</option>
                 {items.map((it) => (
                   <option key={it.id} value={it.id}>{it.name}</option>
                 ))}
@@ -171,7 +171,7 @@ export default function TransferOrders() {
           </Button>
 
           <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Transferring\u2026' : 'Complete transfer'}
+            {saving ? 'Transferring…' : 'Complete transfer'}
           </Button>
         </form>
       )}
@@ -189,7 +189,7 @@ export default function TransferOrders() {
                 <Badge tone={t.status === 'completed' ? 'success' : 'warning'}>{t.status}</Badge>
               </div>
               <div className="text-[12px] text-[var(--ink-text-muted)]">
-                {t.transfer_order_items.map((li) => `${li.items?.name} \u00d7${li.qty}`).join(', ')}
+                {t.transfer_order_items.map((li) => `${li.items?.name} ×${li.qty}`).join(', ')}
               </div>
             </div>
           ))

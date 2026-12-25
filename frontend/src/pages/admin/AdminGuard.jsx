@@ -13,7 +13,7 @@ export function AdminGuard({ children }) {
   }, [session])
 
   if (authLoading || (session && isAdmin === null)) {
-    return <div className="min-h-screen flex items-center justify-center text-[13px] text-[var(--ink-text-muted)]">Loading\u2026</div>
+    return <div className="min-h-screen flex items-center justify-center text-[13px] text-[var(--ink-text-muted)]">Loading…</div>
   }
 
   if (!session) return <Navigate to="/login" replace />
