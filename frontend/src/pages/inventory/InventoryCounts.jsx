@@ -100,7 +100,7 @@ export default function InventoryCounts() {
         <button onClick={() => setOpenCount(null)} className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] mb-4">
           &larr; Back to counts
         </button>
-        <h2 className="font-[var(--font-display)] text-[16px] font-medium mb-1">{openCount.branches?.name} — {openCount.type} count</h2>
+        <h2 className="font-display text-[16px] font-medium mb-1">{openCount.branches?.name} — {openCount.type} count</h2>
         <p className="text-[13px] text-[var(--ink-text-muted)] mb-4">Enter what you physically counted for each item.</p>
 
         {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
@@ -114,7 +114,7 @@ export default function InventoryCounts() {
           {openCount.inventory_count_items.map((ci, i) => (
             <div key={ci.id} className={`grid grid-cols-[2fr_1fr_1fr] px-4.5 py-2.5 text-[13px] items-center ${i !== openCount.inventory_count_items.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
               <span>{ci.items?.name}</span>
-              <span className="text-right font-[var(--font-mono)] text-[var(--ink-text-muted)]">{ci.expected_stock}</span>
+              <span className="text-right tabular-nums text-[var(--ink-text-muted)]">{ci.expected_stock}</span>
               <Input
                 type="number"
                 min="0"

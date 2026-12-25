@@ -37,7 +37,7 @@ export function PinPad({ length = 4, onComplete, error, busy }) {
             type="button"
             onClick={() => press(String(n))}
             disabled={busy}
-            className="w-16 h-16 rounded-full bg-[var(--surface-3)] text-[18px] font-medium hover:bg-[var(--surface-2)] active:scale-95 transition-all"
+            className="w-16 h-16 rounded-full bg-[var(--surface-3)] font-display text-[22px] font-medium hover:bg-[var(--surface-2)] active:scale-95 transition-all"
           >
             {n}
           </button>
@@ -47,7 +47,7 @@ export function PinPad({ length = 4, onComplete, error, busy }) {
           type="button"
           onClick={() => press('0')}
           disabled={busy}
-          className="w-16 h-16 rounded-full bg-[var(--surface-3)] text-[18px] font-medium hover:bg-[var(--surface-2)] active:scale-95 transition-all"
+          className="w-16 h-16 rounded-full bg-[var(--surface-3)] font-display text-[22px] font-medium hover:bg-[var(--surface-2)] active:scale-95 transition-all"
         >
           0
         </button>

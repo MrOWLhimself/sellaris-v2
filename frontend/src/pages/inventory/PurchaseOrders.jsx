@@ -69,7 +69,7 @@ export default function PurchaseOrders() {
                 <div className="flex justify-between items-center mb-1.5">
                   <span className="text-[13px] font-medium">{po.suppliers?.name || 'No supplier'}</span>
                   <div className="flex items-center gap-2">
-                    <span className="font-[var(--font-mono)] text-[13px] text-[var(--gold)]">{naira(total)}</span>
+                    <span className="tabular-nums text-[13px] text-[var(--gold)]">{naira(total)}</span>
                     <Badge tone={po.status === 'received' ? 'success' : 'warning'}>{po.status}</Badge>
                   </div>
                 </div>

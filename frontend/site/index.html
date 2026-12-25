@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sellaris: till, stock and finance for African businesses</title>
-    <meta name="description" content="Sell, track stock, manage staff and see your profit in one app. The till keeps selling when the network drops." />
-    <meta name="theme-color" content="#6A3CB5" />
+    <meta name="description" content="Sellaris follows every sale, every bottle and every naira, from the first order to the last count. Till, stock, staff and money in one app." />
+    <meta name="theme-color" content="#1B0D35" />
     <link rel="canonical" href="https://sellarisapp.com/" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -20,27 +20,34 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
 
-    <div class="hero">
-      <header class="bar wrap">
-        <img src="../src/assets/logo-white.png" alt="Sellaris" width="673" height="160" />
-        <nav aria-label="Main">
-          <a class="login" href="https://v.sellarisapp.com/#/login">Log in</a>
-          <a class="btn btn-light" href="https://v.sellarisapp.com/#/signup">Start free trial</a>
-        </nav>
-      </header>
+    <header class="nav">
+      <a class="logo" href="#main"><img src="../src/assets/logo-white.png" alt="Sellaris" width="673" height="160" /></a>
+      <nav aria-label="Main">
+        <a href="#night">Your day</a>
+        <a href="#screens">Screens</a>
+        <a href="#team">Your team</a>
+        <a href="#questions">Questions</a>
+      </nav>
+      <div class="enter">
+        <a class="login" href="https://v.sellarisapp.com/#/login">Log in</a>
+        <a class="btn btn-light" href="https://v.sellarisapp.com/#/signup">Start free trial</a>
+      </div>
+    </header>
 
+    <div class="hero">
       <main id="main" class="wrap opening">
         <div class="pitch">
-          <h1>Every sale, every bottle, every naira accounted for.</h1>
-          <p>Sellaris is one app for your till, stock, staff and money. It keeps selling when the network drops, and it shows you exactly where cash goes missing.</p>
-          <a class="btn btn-light btn-big" href="https://v.sellarisapp.com/#/signup">Start free trial</a>
+          <h1>You didn’t work this hard to guess where the money went.</h1>
+          <p>Sellaris follows every sale, every bottle and every naira, from the first order to the last count. So you can close, go home, and sleep.</p>
+          <div class="act">
+            <a class="btn btn-light btn-big" href="https://v.sellarisapp.com/#/signup">Start free trial</a>
+            <a class="btn btn-line btn-big" href="#screens">See the screens</a>
+          </div>
         </div>
 
         <section class="till" aria-label="Try the till">
-          <div class="menu">
-            <p class="hint">Try it. Tap something to sell it.</p>
-            <div class="tiles" id="tiles"></div>
-          </div>
+          <p class="hint">Go on, make a sale. See how it feels when nothing goes missing.</p>
+          <div class="tiles" id="tiles"></div>
           <div class="slot">
             <div class="receipt" id="receipt">
               <p class="shop">Your business</p>
@@ -60,65 +67,80 @@
       </main>
     </div>
 
-    <section class="wrap night">
-      <h2>One long day at the till</h2>
+    <section class="wrap night" id="night">
+      <h2>From the first float to the last count, somebody is finally watching with you.</h2>
       <ol>
-        <li>
-          <h3><time>10:00</time> Open the shift</h3>
-          <p>Your cashier counts the float and types it in. From here, Sellaris knows how much cash should be in the drawer.</p>
-        </li>
-        <li>
-          <h3><time>14:00</time> The delivery arrives</h3>
-          <p>Receive the purchase order and stock goes up. The cost of each item updates from what you really paid, so your profit is never a guess.</p>
-        </li>
-        <li class="drop">
-          <h3><time>21:30</time> The network goes</h3>
-          <p>Keep selling. Sales are saved on the till and sent when you're back online, once each.</p>
-        </li>
-        <li>
-          <h3><time>01:00</time> Count and close</h3>
-          <p>The cashier enters the cash in the drawer. Sellaris compares it with what should be there, and a manager has to approve before the shift closes.</p>
-        </li>
+        <li class="t1"><time>10:00</time><h3>You open</h3><p>Your cashier counts the float and types it in. From here, Sellaris knows how much cash should be in the drawer.</p></li>
+        <li class="t2"><time>14:00</time><h3>The delivery arrives</h3><p>Receive it and stock goes up. Each item’s cost follows what you really paid, so your profit is never a guess.</p></li>
+        <li class="t3"><time>21:30</time><h3>The network goes</h3><p>The till keeps selling. Sales are saved on the device and sent when you’re back online, once each.</p></li>
+        <li class="t4"><time>01:00</time><h3>You close</h3><p>The cash in the drawer is checked against what should be there. If it’s short, a manager has to approve before the shift closes.</p></li>
       </ol>
     </section>
 
-    <section class="roles">
+    <section class="screens" id="screens">
       <div class="wrap">
-        <div class="intro">
-          <h2>Trust your staff. Check the money anyway.</h2>
-          <p>Everyone signs in as themselves and sees only what their job needs. Add your own roles too.</p>
+        <div class="intro"><h2>One busy night. Everyone knows what to do next.</h2><p>Each person signs in and gets their own screen. These are real ones, filled with an example night.</p></div>
+        <div class="tabs" role="tablist" aria-label="Screens" id="tabs">
+          <button role="tab" id="tab-waitress" aria-controls="panel" aria-selected="true">Waitress</button>
+          <button role="tab" id="tab-kitchen" aria-controls="panel" aria-selected="false" tabindex="-1">Bar and kitchen</button>
+          <button role="tab" id="tab-closing" aria-controls="panel" aria-selected="false" tabindex="-1">Cashier</button>
+          <button role="tab" id="tab-owner" aria-controls="panel" aria-selected="false" tabindex="-1">Owner</button>
         </div>
-        <table>
-          <thead>
-            <tr><th scope="col">Who can</th><th scope="col">Cashier</th><th scope="col">Manager</th><th scope="col">Owner</th></tr>
-          </thead>
-          <tbody id="roles"></tbody>
-        </table>
+        <div class="stage" role="tabpanel" id="panel" aria-labelledby="tab-waitress">
+          <div class="say"><h3 id="say-title"></h3><p id="say-text"></p></div>
+          <div class="shot" id="shot"><img id="shot-img" alt="" /></div>
+        </div>
       </div>
     </section>
 
-    <section class="wrap switch">
-      <div>
-        <h2>Already on Loyverse?</h2>
-        <p>Export your items from Loyverse and import the file into Sellaris. Names, categories, prices, SKUs and barcodes come across. Then count your stock once and start selling.</p>
+    <section class="wrap roles" id="team">
+      <div class="intro">
+        <h2>Trust your staff. Check the money anyway.</h2>
+        <p>Good people deserve clear records. Everyone signs in as themselves and sees only what their job needs. Add your own roles too.</p>
       </div>
-      <div>
-        <h2>Not a bar? That's fine.</h2>
-        <p>Pick your business type when you sign up. Shops, restaurants, hotels, salons, pharmacies, fashion stores and wholesalers get the same till, stock and finance tools, and you won't see tables or bar orders unless you need them.</p>
+      <table>
+        <thead>
+          <tr><th scope="col">Who can</th><th scope="col">Cashier</th><th scope="col">Manager</th><th scope="col">Owner</th></tr>
+        </thead>
+        <tbody id="roles"></tbody>
+      </table>
+    </section>
+
+    <section class="wrap also">
+      <h2>And the work nobody claps for</h2>
+      <div class="bento">
+        <article class="a"><h3>Stock that tells the truth</h3><p>Count, receive, transfer and adjust. Recipes take the right ingredients off the shelf each time a dish is sold, and you hear about it before you run out.</p></article>
+        <article class="b"><h3>Money, properly kept</h3><p>Expenses, supplier bills, who owes you and what you really made. Your accountant can open the same books.</p></article>
+        <article class="c"><h3>Payday without the paper</h3><p>Hours, leave, loans and payslips.</p></article>
+        <article class="d"><h3>A menu they can order from</h3><p>Share one link. Customers order from their phone.</p></article>
+        <article class="e"><h3>Not a lounge? That’s fine.</h3><p>Shops, restaurants, hotels, salons, pharmacies, fashion stores and wholesalers. You only see the tools you need.</p></article>
+      </div>
+    </section>
+
+    <section class="ask" id="questions">
+      <div class="wrap">
+        <h2>Before you trust us with your business</h2>
+        <div class="faq">
+          <details open><summary>What happens when the network or light goes?</summary><p>The till keeps selling on the device it’s open on, and sends each sale once when the internet returns. Orders going from a waitress to the bar or kitchen need the internet, so keep a backup connection for table service.</p></details>
+          <details><summary>Does Sellaris hold my money?</summary><p>No. Customers pay you the way they do now: cash, your own POS machine, or transfer to your own bank account. Sellaris records it, and someone you trust confirms it arrived.</p></details>
+          <details><summary>Do I need to buy new machines?</summary><p>No. It opens in the browser on a phone, tablet or computer, and you can add it to the home screen like an app. Staff can use their own phone or share a tablet with a PIN each.</p></details>
+          <details><summary>I already use Loyverse. Do I start again?</summary><p>No. Export your items from Loyverse and import the file. Names, categories, prices, SKUs and barcodes come across. Then count your stock once and start selling.</p></details>
+          <details><summary>Can my staff see my profit?</summary><p>Only if you allow it. Cashiers and waitresses don’t see costs, expenses or profit unless you change their role.</p></details>
+        </div>
       </div>
     </section>
 
     <section class="last">
       <div class="wrap">
-        <h2>Set up your business today.</h2>
+        <h2>Tonight, close with the answer in your hand.</h2>
+        <p>Signing up is two short steps.</p>
         <a class="btn btn-light btn-big" href="https://v.sellarisapp.com/#/signup">Start free trial</a>
       </div>
+      <footer class="wrap">
+        <img src="../src/assets/logo-white.png" alt="Sellaris" width="673" height="160" />
+        <nav aria-label="Footer"><a href="#night">Your day</a><a href="#screens">Screens</a><a href="#team">Your team</a><a href="#questions">Questions</a><a href="https://v.sellarisapp.com/#/login">Log in to your business</a></nav>
+      </footer>
     </section>
-
-    <footer class="wrap">
-      <img src="../src/assets/logo-purple.png" alt="Sellaris" width="673" height="160" />
-      <a href="https://v.sellarisapp.com/#/login">Log in to your business</a>
-    </footer>
 
     <script type="module" src="./landing.js"></script>
   </body>

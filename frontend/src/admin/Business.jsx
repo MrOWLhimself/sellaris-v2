@@ -28,7 +28,7 @@ export default function Business() {
     <>
       <Link to="/businesses" className="text-[13px] text-[var(--violet)]">Back to businesses</Link>
       <div className="flex flex-wrap items-center gap-3 mt-3 mb-4">
-        <h1 className="font-[var(--font-display)] text-[22px] font-medium">{b.name}</h1><StateBadge state={b.state} />
+        <h1 className="font-display text-[28px] leading-tight font-semibold">{b.name}</h1><StateBadge state={b.state} />
         <div className="flex flex-wrap gap-2 md:ml-auto">
           <Button onClick={() => setOpen('access')}>Change access</Button><Button onClick={() => setOpen('payment')}>Record a payment</Button>
           {b.paused_at ? <Button variant="primary" disabled={busy} onClick={reopen}>Reopen business</Button> : <Button variant="danger" onClick={() => setOpen('pause')}>Pause business</Button>}

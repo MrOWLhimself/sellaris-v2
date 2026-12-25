@@ -34,7 +34,7 @@ export default function ServeLayout() {
         <Unsent />
         <Outlet context={home} />
       </div>
-      <nav className="no-print sticky bottom-0 z-10 bg-[var(--surface)] border-t border-[var(--line-strong)] flex">
+      <nav className={`no-print sticky ${wide ? 'bottom-16 md:bottom-0' : 'bottom-0'} z-10 bg-[var(--surface)] border-t border-[var(--line-strong)] flex`}>
         <NavLink to="/serve" end className={tab}><LayoutGrid size={20} />Tables</NavLink>
         <NavLink to="/serve/ready" className={tab}><span className="relative"><BellRing size={20} />{ready > 0 && <span className="absolute -top-2 left-3 min-w-5 h-5 px-1 rounded-full bg-[#1E6B41] text-white text-[12px] font-semibold leading-5 text-center">{ready}</span>}</span>Ready</NavLink>
         <NavLink to="/serve/night" className={tab}><Moon size={20} />My sales</NavLink>

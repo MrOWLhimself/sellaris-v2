@@ -1,3 +1,5 @@
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/bricolage-grotesque";
 @import "./styles/tokens.css";
 
 /* Printing: only the sheet marked for print comes out, never the app around it. */

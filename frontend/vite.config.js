@@ -20,15 +20,15 @@ export default defineConfig({
       // served stale; the app shell loading offline is what lets the
       // POS offline-sale queue (hand-built separately) actually run.
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: 'index.html',
         runtimeCaching: [], // deliberately empty — no caching of API calls
       },
       manifest: {
         name: 'Sellaris',
         short_name: 'Sellaris',
-        description: 'Business OS for African SMEs — POS, inventory, and more.',
-        theme_color: '#6A3CB5',
+        description: 'Your till, stock, staff and money in one place.',
+        theme_color: '#1B0D35',
         background_color: '#6A3CB5',
         display: 'standalone',
         start_url: './',

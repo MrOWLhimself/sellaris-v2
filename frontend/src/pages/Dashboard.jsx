@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/Button'
 import { MetricCard } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Lines } from '@/pages/Insights'
-import { RunningTotalStrip } from '@/components/ui/RunningTotalStrip'
 import { STATUS } from '@/components/ReceiptSheet'
 import { DataTable, ErrorText, Heading, Loading, Muted, useLoad } from '@/components/ui/Kit'
 
@@ -30,10 +29,10 @@ export default function Dashboard() {
   const hour = Number(new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Lagos' }))
   return (
     <>
-      <div className="flex flex-wrap gap-3 items-start justify-between pb-5 mb-6 border-b border-[var(--line)]">
+      <div className="flex flex-wrap gap-4 items-end justify-between mb-6">
         <div>
-          <h1 className="font-[var(--font-display)] text-[22px] font-medium">Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, {staff.name}</h1>
-          <p className="text-[13px] text-[var(--ink-text-muted)] mt-1">{staff.businessName}{staff.branchName ? `, ${staff.branchName}` : ''}</p>
+          <h1 className="font-display text-[28px] md:text-[34px] leading-tight font-semibold">Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, {staff.name}</h1>
+          <p className="text-[14px] text-[var(--ink-text-muted)] mt-1">{staff.businessName}{staff.branchName ? `, ${staff.branchName}` : ''}</p>
         </div>
         <div className="flex gap-2">
           <Button onClick={() => navigate('/my-work')}>Clock in or out</Button>
@@ -44,13 +43,18 @@ export default function Dashboard() {
       {loading ? <Loading /> : data && (
         <>
           {sells && <>
-            <div className="mb-6"><RunningTotalStrip label="Sold today" value={naira(data.total)} /></div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-7">
-              <MetricCard label="Sales today" value={data.count} accent />
-              {isFinance && <MetricCard label="Gross profit today" value={naira(data.profit)} accent />}
-              <MetricCard label="Open tickets" value={data.open} accent />
-              <MetricCard label="Items running low" value={data.low.length} accent />
-            </div>
+            <section className="grid lg:grid-cols-[1.35fr_1fr] gap-4 mb-8">
+              <div className="relative overflow-hidden rounded-[var(--radius-lg)] bg-[var(--plum)] text-white p-6 md:p-8 flex flex-col justify-between min-h-[190px] bg-[radial-gradient(120%_140%_at_100%_0%,#7C4FCB_0%,#4A2590_38%,transparent_72%)]">
+                <p className="text-[15px] text-[#DDD1F2]">Sold today</p>
+                <div><p className="font-display text-[44px] md:text-[60px] leading-none font-semibold tabular-nums">{naira(data.total)}</p><p className="text-[14px] text-[#DDD1F2] mt-3">{data.count === 0 ? 'Your first sale of the day will show here.' : `From ${data.count} sale${data.count === 1 ? '' : 's'}${isFinance ? `, ${naira(data.profit)} gross profit` : ''}`}</p></div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <MetricCard label="Sales today" value={data.count} />
+                <MetricCard label="Open tickets" value={data.open} />
+                {isFinance && <MetricCard label="Gross profit today" value={naira(data.profit)} />}
+                <MetricCard label="Items running low" value={data.low.length} />
+              </div>
+            </section>
             {isFinance && <Briefing tenantId={staff.tenant_id} />}
             <Heading>Latest sales</Heading>
             <DataTable rows={data.recent} onRow={() => navigate('/receipts')} empty="No sales yet. Make your first one at the till." columns={[

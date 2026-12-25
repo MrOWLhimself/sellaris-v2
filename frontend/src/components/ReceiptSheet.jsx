@@ -115,7 +115,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
               {l.note && <Muted className="block">“{l.note}”</Muted>}
               {l.returned > 0 && <Muted className="block">{Number(l.returned)} returned</Muted>}
             </span>
-            <span className="font-[var(--font-mono)]">{naira(l.qty * l.unit_price)}</span>
+            <span className="tabular-nums">{naira(l.qty * l.unit_price)}</span>
           </li>
         ))}
       </ul>
@@ -168,7 +168,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
 
 const Sum = ({ label, value, strong }) => (
   <div className={`flex justify-between text-[13px] py-0.5 ${strong ? 'font-medium text-[16px] pt-2' : 'text-[var(--ink-text-muted)]'}`}>
-    <span>{label}</span><span className="font-[var(--font-mono)]">{value < 0 ? '-' : ''}{naira(Math.abs(value))}</span>
+    <span>{label}</span><span className="tabular-nums">{value < 0 ? '-' : ''}{naira(Math.abs(value))}</span>
   </div>
 )
 // What the cashier needs for each way of paying: the bank account, the terminal's reference, the wallet balance.

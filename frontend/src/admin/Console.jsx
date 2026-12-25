@@ -33,8 +33,8 @@ export default function Console() {
 function Shell() {
   const { session, signOut } = useAuth()
   return (
-    <div className="min-h-screen md:flex bg-[var(--surface)]">
-      <aside className="bg-[var(--violet)] text-white md:w-[230px] md:shrink-0 md:h-screen md:sticky md:top-0 md:flex md:flex-col p-4 md:p-5">
+    <div className="min-h-screen md:flex bg-[var(--ink)]">
+      <aside className="bg-[var(--night)] text-white md:w-[230px] md:shrink-0 md:h-screen md:sticky md:top-0 md:flex md:flex-col p-4 md:p-5">
         <div className="flex items-center justify-between md:block md:mb-8">
           <div><Logo white className="h-7" /><p className="text-[13px] mt-1.5">Platform admin</p></div>
           <button onClick={signOut} className="md:hidden text-[13px] underline">Sign out</button>

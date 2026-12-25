@@ -22,7 +22,7 @@ export default function StaffShell() {
   if (here && !mine.includes(here)) return <Navigate to={can(staff, 'payroll') ? '/staff/records' : mine[0]?.to || '/'} replace />
   return (
     <div>
-      <h1 className="no-print font-[var(--font-display)] text-[20px] font-medium mb-4">Staff</h1>
+      <h1 className="no-print font-display text-[28px] leading-tight font-semibold mb-4">Staff</h1>
       <Tabs tabs={mine} />
       <Outlet />
     </div>

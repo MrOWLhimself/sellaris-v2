@@ -16,7 +16,7 @@ const tabs = [
 export default function InventoryShell() {
   return (
     <div>
-      <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-4">Inventory</h1>
+      <h1 className="font-display text-[28px] font-semibold mb-4">Inventory</h1>
       <div className="flex gap-1 mb-6 border-b border-[var(--line)] overflow-x-auto">
         {tabs.map((tab) => (
           <NavLink
@@ -24,9 +24,9 @@ export default function InventoryShell() {
             to={tab.to}
             end={tab.end}
             className={({ isActive }) =>
-              `px-3.5 py-2.5 text-[13px] border-b-2 -mb-px transition-colors whitespace-nowrap ${
+              `px-3.5 py-2.5 text-[13.5px] border-b-2 -mb-px transition-colors whitespace-nowrap ${
                 isActive
-                  ? 'border-[var(--violet-bright)] text-[var(--ink-text)] font-medium'
+                  ? 'border-[var(--violet)] text-[var(--violet)] font-semibold'
                   : 'border-transparent text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'
               }`
             }

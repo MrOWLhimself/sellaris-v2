@@ -34,7 +34,7 @@ export function AlertStack({ floating }) {
   const settle = (a, ok) => act(a, () => rpc('floor_confirm', { p_ids: a.ids, p_ok: ok, p_note: null }))
   const button = 'h-12 px-4 rounded-[var(--radius)] text-[15px] font-medium'
   return (
-    <section aria-label="Needs an answer" className={floating ? 'no-print fixed z-30 bottom-3 inset-x-3 md:left-auto md:right-5 md:bottom-5 md:w-[400px] grid gap-2' : 'no-print grid gap-2 p-3 pb-0 max-w-[720px] w-full mx-auto'}>
+    <section aria-label="Needs an answer" className={floating ? 'no-print fixed z-30 bottom-20 inset-x-3 md:left-auto md:right-5 md:bottom-5 md:w-[400px] grid gap-2' : 'no-print grid gap-2 p-3 pb-0 max-w-[720px] w-full mx-auto'}>
       {error && <p role="alert" className="bg-[var(--surface)] border border-[var(--danger)] text-[var(--danger)] text-[14px] rounded-[var(--radius)] p-3">{error}</p>}
       {shown.length > 0 && sound.on && !sound.ready && <p className="bg-[var(--surface)] border border-[var(--line-strong)] text-[14px] rounded-[var(--radius)] p-3">Tap anywhere to hear alerts.</p>}
       {shown.slice(0, 3).map((a) => (

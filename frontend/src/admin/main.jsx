@@ -1,6 +1,5 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/lexend'
 import './admin.css'
 import { AuthProvider } from '@/context/AuthContext'
 import { ErrorBoundary } from '@/components/ErrorBoundary'

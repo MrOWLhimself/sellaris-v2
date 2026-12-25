@@ -5,7 +5,8 @@ import { get, rpc, updateRow } from '@/lib/api'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
 import { ErrorText, Field, Heading, Modal, Muted, SaveBar, ToggleRow, useSave } from '@/components/ui/Kit'
-import { ItemRepresentationPicker } from '@/components/ui/ItemRepresentationPicker'
+import { ItemPicture } from '@/components/ItemPicture'
+import { uploadItemPicture } from '@/lib/image'
 import { Scanner, canScan } from '@/components/Scanner'
 
 const blank = { label: '', price: '', sku: '', barcode: '' }
@@ -17,7 +18,7 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
   const [id, setId] = useState(item.id) // set as soon as the item exists, so a retry can't add it twice
   const [f, setF] = useState({
     name: item.name || '', description: item.description || '', category_id: item.category_id || '', price: item.price ?? '', sku: item.sku || '', barcode: item.barcode || '',
-    low_stock_threshold: item.low_stock_threshold ?? 10, track_stock: item.track_stock ?? true, representation_type: item.representation_type || 'color', color: item.color || '#6A3CB5', image_url: item.image_url || null,
+    low_stock_threshold: item.low_stock_threshold ?? 10, track_stock: item.track_stock ?? true, representation_type: item.representation_type || 'color', color: item.color || '#6A3CB5', image_url: item.image_url || null, file: null,
   })
   const [active, setActive] = useState(item.id ? (children.length ? children.some((c) => c.is_active) : item.is_active) : true)
   const [variants, setVariants] = useState(children.map((c) => ({ id: c.id, label: c.variant_label, price: c.price, sku: c.sku || '', barcode: c.barcode || '' })))
@@ -62,7 +63,9 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
         const c = await get(supabase.from('categories').insert({ tenant_id: staff.tenant_id, name: newCategory.trim() }).select('id, name').single())
         category_id = c.id; setF((x) => ({ ...x, category_id })); onCategory(c)
       }
-      const shared = { category_id, track_stock: f.track_stock, low_stock_threshold: Number(f.low_stock_threshold) || 0, representation_type: f.representation_type, color: f.color, image_url: f.image_url, description: text(f.description) }
+      let image_url = f.image_url
+      if (f.file) { image_url = await uploadItemPicture(staff.tenant_id, f.file); setF((x) => ({ ...x, image_url, file: null })) }
+      const shared = { category_id, track_stock: f.track_stock, low_stock_threshold: Number(f.low_stock_threshold) || 0, representation_type: f.representation_type, color: f.color, image_url, description: text(f.description) }
       const row = { ...shared, name: f.name.trim(), price: Number(f.price) || 0, sku: variants.length ? null : text(f.sku), barcode: variants.length ? null : text(f.barcode), is_active: variants.length ? false : active }
       let itemId = id
       if (itemId) await updateRow('items', itemId, row)
@@ -94,15 +97,17 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
 
   return (
     <Modal title={item.id ? 'Edit item' : 'Add item'} onClose={onClose} wide>
-      <form onSubmit={submit} className="grid gap-4" onKeyDown={(e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault() }}>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="Name"><Input value={f.name} onChange={on('name')} required /></Field>
-          <Field label="Category"><Select value={f.category_id} onChange={on('category_id')}><option value="">No category</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="new">+ New category</option></Select></Field>
-          {f.category_id === 'new' && <Field label="New category" className="sm:col-start-2"><Input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} required /></Field>}
-          <Field label={variants.length ? 'Usual price' : 'Selling price'}><Input type="number" min="0" step="0.01" value={f.price} onChange={on('price')} required /></Field>
-          <Field label="Warn me when stock falls to"><Input type="number" min="0" value={f.low_stock_threshold} onChange={on('low_stock_threshold')} /></Field>
-          {!variants.length && <><Field label="SKU"><Input value={f.sku} onChange={on('sku')} placeholder="Optional" /></Field><Field label="Barcode">{code(f.barcode, (v) => setF((x) => ({ ...x, barcode: v })))}</Field></>}
-          <Field label="Description" className="sm:col-span-2"><Input value={f.description} onChange={on('description')} placeholder="Shown on your public menu. Optional" /></Field>
+      <form onSubmit={submit} className="grid gap-6" onKeyDown={(e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault() }}>
+        <div className="grid sm:grid-cols-[210px_1fr] gap-6 items-start">
+          <ItemPicture name={f.name} value={f} onChange={(patch) => setF((x) => ({ ...x, ...patch }))} />
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field label="Name" className="sm:col-span-2"><Input value={f.name} onChange={on('name')} required placeholder="What your staff and customers call it" /></Field>
+            <Field label={variants.length ? 'Usual price' : 'Selling price'}><Input type="number" min="0" step="0.01" value={f.price} onChange={on('price')} required placeholder="₦" /></Field>
+            <Field label="Category"><Select value={f.category_id} onChange={on('category_id')}><option value="">No category</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="new">+ New category</option></Select></Field>
+            {f.category_id === 'new' && <Field label="New category" className="sm:col-span-2"><Input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} required /></Field>}
+            {!variants.length && <><Field label="SKU"><Input value={f.sku} onChange={on('sku')} placeholder="Optional" /></Field><Field label="Barcode">{code(f.barcode, (v) => setF((x) => ({ ...x, barcode: v })))}</Field></>}
+            <Field label="Description" className="sm:col-span-2"><Input value={f.description} onChange={on('description')} placeholder="Shown on your public menu. Optional" /></Field>
+          </div>
         </div>
 
         <div>
@@ -134,12 +139,12 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
         <div>
           <ToggleRow title="Available for sale" desc="Shows on the till and your public menu." checked={active} onChange={setActive} />
           <ToggleRow title="Track stock" desc="Turn off for things made to order." checked={f.track_stock} onChange={(v) => setF({ ...f, track_stock: v })} />
+          {f.track_stock && <Field label="Warn me when stock falls to" className="max-w-[220px] mt-3"><Input type="number" min="0" value={f.low_stock_threshold} onChange={on('low_stock_threshold')} /></Field>}
         </div>
-        <ItemRepresentationPicker type={f.representation_type} color={f.color} imageUrl={f.image_url} onChange={({ representation_type, color, image_url }) => setF((x) => ({ ...x, representation_type, color, image_url }))} />
-        <div>
+        {item.id && <button type="button" onClick={archive} disabled={busy} className="justify-self-start text-[13px] font-medium text-[var(--danger)]">Remove item</button>}
+        <div className="sticky bottom-0 -mx-5 -mb-5 md:-mx-6 md:-mb-6 px-5 md:px-6 py-4 bg-[var(--surface)] border-t border-[var(--line)] [&>div]:mt-0">
           <ErrorText>{error}</ErrorText>
           <SaveBar busy={busy} label="Save item" onCancel={onClose} />
-          {item.id && <button type="button" onClick={archive} disabled={busy} className="text-[13px] text-[var(--danger)]">Remove item</button>}
         </div>
       </form>
       {scanFor && <Scanner title="Scan the barcode" onClose={() => setScanFor(null)} onCode={(c) => { scanFor(c); setScanFor(null) }} />}

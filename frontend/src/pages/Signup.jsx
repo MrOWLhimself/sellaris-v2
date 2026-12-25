@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
-import { AuthShell } from '@/components/layout/AuthShell'
-import { Logo } from '@/components/ui/Logo'
+import { AuthShell, PasswordInput } from '@/components/layout/AuthShell'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
-import { Input, Label, Select } from '@/components/ui/Input'
+import { Input, Select } from '@/components/ui/Input'
+import { Field } from '@/components/ui/Kit'
 import { BUSINESS_TYPES } from '@/lib/modules'
 
 export default function Signup() {
@@ -92,61 +92,32 @@ export default function Signup() {
     )
   }
 
+  const account = step === 'account' && !session
+  const alert = error && <p role="alert" className="text-[14px] text-[var(--danger)] bg-[var(--danger-bg)] rounded-[var(--radius-sm)] px-3.5 py-3">{error}</p>
+  if (account) return (
+    <AuthShell title={invited ? 'Join your team' : 'Start your free trial'}
+      intro={invited ? 'Choose a password to create your Sellaris login. Keep the email your manager invited.' : 'First your login, then your business. Two short steps.'}
+      story={invited ? ['Your work counts here. So does your name on it.', 'Every order you take and every payment you collect is recorded under your name.'] : ['Tonight could be the last night you wonder where the money went.', 'Sellaris counts with you, from the first sale to the last naira in the drawer.']}>
+      <form onSubmit={handleCreateAccount} className="grid gap-5">
+        <Field label="Email"><Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@yourbusiness.com" required className="h-12" /></Field>
+        <Field label="Password" hint="At least 8 characters"><PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" /></Field>
+        {alert}{info && <p role="status" className="text-[14px] text-[var(--success)] bg-[var(--success-bg)] rounded-[var(--radius-sm)] px-3.5 py-3">{info}</p>}
+        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>{busy ? 'Creating…' : 'Continue'}</Button>
+      </form>
+      <p className="text-[14px] text-[var(--ink-text-muted)] mt-7 pt-6 border-t border-[var(--line)]">Already have a login? <Link to="/login" className="font-semibold text-[var(--violet)]">Sign in</Link></p>
+    </AuthShell>
+  )
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-[var(--violet)]">
-      <Logo white className="h-11 mb-8" />
-      <div className="w-full max-w-[420px] bg-[var(--surface)] border border-[var(--line)] rounded-[var(--radius-lg)] p-7">
-        {step === 'account' && !session ? (
-          <>
-            <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1.5">
-              {invited ? 'Join your team' : 'Start your free trial'}
-            </h1>
-            <p className="text-[13px] text-[var(--ink-text-muted)] mb-6">
-              {invited ? 'Choose a password to create your Sellaris login. Keep the email your manager invited.' : 'Create your login first, then set up your business.'}
-            </p>
-            <form onSubmit={handleCreateAccount}>
-              <Label>Email</Label>
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="mb-4" />
-              <Label>Password</Label>
-              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" className="mb-4" />
-              {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
-              {info && <p className="text-[13px] text-[var(--success)] mb-4">{info}</p>}
-              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
-                {busy ? 'Creating…' : 'Continue'}
-              </Button>
-            </form>
-            <p className="text-[13px] text-[var(--ink-text-muted)] mt-4 text-center">
-              Already have an account? <Link to="/login" className="text-[var(--violet-bright)]">Sign in</Link>
-            </p>
-          </>
-        ) : (
-          <>
-            <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1.5">
-              Tell us about your business
-            </h1>
-            <p className="text-[13px] text-[var(--ink-text-muted)] mb-6">
-              We'll set up your warehouse and main store automatically.
-            </p>
-            <form onSubmit={handleCreateBusiness}>
-              <Label>Your name</Label>
-              <Input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} required className="mb-4" />
-              <Label>Business name</Label>
-              <Input value={businessName} onChange={(e) => setBusinessName(e.target.value)} required className="mb-4" />
-              <Label>Business type</Label>
-              <Select value={businessType} onChange={(e) => setBusinessType(e.target.value)} className="mb-4">
-                {BUSINESS_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </Select>
-              {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
-              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
-                {busy ? 'Setting up…' : 'Create my business'}
-              </Button>
-            </form>
-            <p className="text-[13px] text-[var(--ink-text-muted)] mt-4 text-center">
-              Signed in as {session?.user.email}. Joining an existing business? Ask the owner to invite this email. <button onClick={signOut} className="text-[var(--violet)]">Sign out</button>
-            </p>
-          </>
-        )}
-      </div>
-    </div>
+    <AuthShell title="Tell us about your business" intro="We set up your main store and store room for you. You can change everything later."
+      story={['You built this. Let’s look after it properly.', 'Next you add what you sell, invite your staff, and make your first sale.']}>
+      <form onSubmit={handleCreateBusiness} className="grid gap-5">
+        <Field label="Your name"><Input autoComplete="name" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} required className="h-12" /></Field>
+        <Field label="Business name"><Input autoComplete="organization" value={businessName} onChange={(e) => setBusinessName(e.target.value)} required className="h-12" /></Field>
+        <Field label="Business type" hint="So you only see the tools you need"><Select value={businessType} onChange={(e) => setBusinessType(e.target.value)} className="h-12">{BUSINESS_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</Select></Field>
+        {alert}
+        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>{busy ? 'Setting up…' : 'Create my business'}</Button>
+      </form>
+      <p className="text-[14px] text-[var(--ink-text-muted)] mt-7 pt-6 border-t border-[var(--line)]">Signed in as {session?.user.email}. Joining an existing business? Ask the owner to invite this email. <button onClick={signOut} className="font-semibold text-[var(--violet)]">Sign out</button></p>
+    </AuthShell>
   )
 }

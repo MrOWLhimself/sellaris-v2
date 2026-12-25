@@ -74,7 +74,7 @@ function List({ rows, empty, onOpen, amount, note, tag }) {
       {rows.map((o) => (
         <button key={o.id} onClick={() => onOpen(o.id)} className="w-full flex justify-between items-center gap-3 p-4 text-left hover:bg-[var(--surface-3)]">
           <span><span className="block text-[13.5px] font-medium">{o.customer || o.table_label || `Receipt ${o.receipt_no}`}</span><Muted>{note || `Receipt ${o.receipt_no}, ${o.staff || 'staff'}`}</Muted></span>
-          <span className="flex items-center gap-2">{tag?.(o)}<span className="font-[var(--font-mono)] text-[13px]">{naira(amount(o))}</span></span>
+          <span className="flex items-center gap-2">{tag?.(o)}<span className="tabular-nums text-[13px]">{naira(amount(o))}</span></span>
         </button>
       ))}
     </Panel>

@@ -5,9 +5,10 @@ import { useAuth } from '@/context/AuthContext'
 import { can } from '@/lib/permissions'
 import { isNetworkError } from '@/lib/errors'
 import { approveTablet, deviceMode, isFloorOnly, setDeviceMode } from '@/lib/floor'
-import { AuthShell } from '@/components/layout/AuthShell'
+import { AuthShell, PasswordInput } from '@/components/layout/AuthShell'
 import { Button } from '@/components/ui/Button'
-import { Input, Label } from '@/components/ui/Input'
+import { Input } from '@/components/ui/Input'
+import { Field } from '@/components/ui/Kit'
 import { PinPad } from '@/components/ui/PinPad'
 import { listPinProfiles, verifyPin, savePinProfile, hasPinProfile, removePinProfile, checkLockout, recordFailedAttempt, clearAttempts } from '@/lib/pinAuth'
 
@@ -115,8 +116,8 @@ export default function Login() {
         {setupError && <p role="alert" className="text-[13px] text-[var(--danger)] mb-4">{setupError}</p>}
         <div className="grid gap-3">
           {[['own', 'Only me', 'You stay signed in.'], ['shared', 'We share it', 'Each person taps their name and enters a PIN.']].map(([mode, title, text]) => (
-            <button key={mode} type="button" onClick={() => chooseDevice(mode)} className="text-left p-4 rounded-[var(--radius)] border border-[var(--line-strong)] hover:border-[var(--violet)]">
-              <span className="block text-[15px] font-medium">{title}</span><span className="block text-[13px] text-[var(--ink-text-muted)]">{text}</span>
+            <button key={mode} type="button" onClick={() => chooseDevice(mode)} className="text-left p-5 rounded-[var(--radius)] border border-[var(--line-strong)] hover:border-[var(--violet)] hover:bg-[var(--surface-2)]">
+              <span className="block text-[16px] font-semibold">{title}</span><span className="block text-[13px] text-[var(--ink-text-muted)]">{text}</span>
             </button>
           ))}
         </div>
@@ -157,9 +158,9 @@ export default function Login() {
           onClick={() => { setActiveProfile(null); setPinError(null) }}
           className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] mb-5"
         >
-          &larr; Back
+          Back
         </button>
-        <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1.5 text-center">
+        <h1 className="font-display text-[28px] font-semibold mb-1.5 text-center">
           {activeProfile.name}
         </h1>
         <p className="text-[13px] text-[var(--ink-text-muted)] mb-6 text-center">Enter your PIN</p>
@@ -172,7 +173,7 @@ export default function Login() {
   if (pinProfiles && pinProfiles.length > 0 && !showEmailForm) {
     return (
       <AuthShell wide>
-        <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1.5">Who is using this device?</h1>
+        <h1 className="font-display text-[28px] font-semibold mb-1.5">Who is using this device?</h1>
         <p className="text-[13px] text-[var(--ink-text-muted)] mb-6">{pinProfiles[0]?.businessName}</p>
         <div className="flex flex-wrap gap-3 mb-6">
           {pinProfiles.map((p) => (
@@ -181,10 +182,10 @@ export default function Login() {
               onClick={() => setActiveProfile(p)}
               className="flex flex-col items-center gap-2 p-3 rounded-[var(--radius)] hover:bg-[var(--surface-2)] transition-colors w-24"
             >
-              <span className="w-14 h-14 rounded-full bg-[var(--violet)] text-[#F5F3FA] flex items-center justify-center text-[18px] font-[var(--font-display)]">
+              <span className="w-16 h-16 rounded-full bg-[var(--violet)] text-white flex items-center justify-center text-[24px] font-semibold font-display">
                 {p.name.charAt(0).toUpperCase()}
               </span>
-              <span className="text-[12.5px] text-center truncate w-full">{p.name}</span>
+              <span className="text-[14px] font-medium text-center truncate w-full">{p.name}</span>
             </button>
           ))}
         </div>
@@ -197,52 +198,19 @@ export default function Login() {
 
   // --- Full email/password sign-in ---
   return (
-    <AuthShell>
-      {pinProfiles && pinProfiles.length > 0 && (
-        <button
-          onClick={() => setShowEmailForm(false)}
-          className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] mb-5"
-        >
-          &larr; Back to names
-        </button>
-      )}
-      <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1.5">
-        Sign in to Sellaris
-      </h1>
-      <p className="text-[13px] text-[var(--ink-text-muted)] mb-6">Staff login</p>
-
-      <form onSubmit={handleSubmit}>
-        <Label>Email</Label>
-        <Input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@yourbusiness.com"
-          required
-          className="mb-4"
-        />
-        <Label>Password</Label>
-        <Input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••"
-          required
-          minLength={6}
-          className="mb-4"
-        />
-
-        {(error || params.get('problem')) && <p role="alert" className="text-[13px] text-[var(--danger)] mb-4">{error || `${params.get('problem')}. Ask for a new link.`}</p>}
-
-        <Button variant="primary" size="lg" className="w-full" disabled={busy} type="submit">
-          {busy ? 'Please wait…' : 'Sign in'}
-        </Button>
+    <AuthShell title="Welcome back" intro="Sign in to see how your business is doing right now."
+      story={['You did the work today. Now see what it earned you.', 'Every sale, every transfer and every naira in the drawer, counted and waiting for you.']}>
+      <form onSubmit={handleSubmit} className="grid gap-5">
+        <Field label="Email"><Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@yourbusiness.com" required className="h-12" /></Field>
+        <div>
+          <Field label="Password"><PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /></Field>
+          <Link to="/forgot-password" className="inline-block text-[13.5px] font-medium text-[var(--violet)] mt-2.5">Forgot your password?</Link>
+        </div>
+        {(error || params.get('problem')) && <p role="alert" className="text-[14px] text-[var(--danger)] bg-[var(--danger-bg)] rounded-[var(--radius-sm)] px-3.5 py-3">{error || `${params.get('problem')}. Ask for a new link.`}</p>}
+        <Button variant="primary" size="lg" className="w-full" disabled={busy} type="submit">{busy ? 'Signing in…' : 'Sign in'}</Button>
       </form>
-
-      <p className="text-[13px] mt-4 text-center"><Link to="/forgot-password" className="text-[var(--violet)]">Forgot your password?</Link></p>
-      <p className="text-[13px] text-[var(--ink-text-muted)] mt-2 text-center">
-        New business? <Link to="/signup" className="text-[var(--violet-bright)]">Start your free trial</Link>
-      </p>
+      {pinProfiles?.length > 0 && <Button size="lg" className="w-full mt-3" onClick={() => setShowEmailForm(false)}>Use a name and PIN</Button>}
+      <p className="text-[14px] text-[var(--ink-text-muted)] mt-7 pt-6 border-t border-[var(--line)]">New to Sellaris? <Link to="/signup" className="font-semibold text-[var(--violet)]">Start your free trial</Link></p>
     </AuthShell>
   )
 }

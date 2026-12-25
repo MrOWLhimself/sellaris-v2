@@ -1,3 +1,4 @@
+import { BadgeCheck, Calculator, ChefHat, Clock, ConciergeBell, IdCard, Landmark, LayoutDashboard, MoonStar, Package, ReceiptText, Settings, ShoppingBag, TrendingUp, UserRound, Users } from 'lucide-react'
 import { can, canAny } from '@/lib/permissions'
 import { servesTables } from '@/lib/floor'
 
@@ -5,18 +6,18 @@ import { servesTables } from '@/lib/floor'
 // business type, has these. Not gated behind enabled_modules at all,
 // since they're not optional.
 export const CORE_NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', end: true },
-  { to: '/receipts', label: 'Receipts', needs: ['sales', 'finance'] },
-  { to: '/online-orders', label: 'Online orders', needs: ['sales'], when: (s) => s.onlineOrders },
-  { to: '/approvals', label: 'Approvals' },
-  { to: '/inventory', label: 'Inventory', needs: ['inventory'] },
-  { to: '/insights', label: 'Insights', needs: ['finance', 'inventory'] },
-  { to: '/finance', label: 'Finance', needs: ['finance', 'sales'] },
-  { to: '/shifts', label: 'Shifts', needs: ['shifts'] },
-  { to: '/my-work', label: 'My work' },
-  { to: '/customers', label: 'Customers', needs: ['sales'] },
-  { to: '/staff', label: 'Staff', needs: ['staff', 'payroll'] },
-  { to: '/settings', label: 'Settings', needs: ['settings'] },
+  { to: '/', icon: LayoutDashboard, label: 'Dashboard', end: true },
+  { to: '/receipts', icon: ReceiptText, label: 'Receipts', needs: ['sales', 'finance'] },
+  { to: '/online-orders', icon: ShoppingBag, label: 'Online orders', needs: ['sales'], when: (s) => s.onlineOrders },
+  { to: '/approvals', icon: BadgeCheck, label: 'Approvals' },
+  { to: '/inventory', icon: Package, label: 'Inventory', needs: ['inventory'] },
+  { to: '/insights', icon: TrendingUp, label: 'Insights', needs: ['finance', 'inventory'] },
+  { to: '/finance', icon: Landmark, label: 'Finance', needs: ['finance', 'sales'] },
+  { to: '/shifts', icon: Clock, label: 'Shifts', needs: ['shifts'] },
+  { to: '/my-work', icon: UserRound, label: 'My work' },
+  { to: '/customers', icon: Users, label: 'Customers', needs: ['sales'] },
+  { to: '/staff', icon: IdCard, label: 'Staff', needs: ['staff', 'payroll'] },
+  { to: '/settings', icon: Settings, label: 'Settings', needs: ['settings'] },
 ]
 
 // Optional operational-layer modules — activated per tenant by
@@ -24,10 +25,10 @@ export const CORE_NAV_ITEMS = [
 // "pos" is technically optional too: a pure service/wholesale/B2B
 // business might run entirely on invoices, no till at all.
 export const MODULE_NAV_ITEMS = {
-  pos: { to: '/pos', label: 'Till', needs: ['sales'] },
-  bar_flow: { to: '/bar-flow', label: 'Orders to make', needs: ['sales', 'bar', 'kitchen'] },
-  serve: { to: '/serve', label: 'Serve tables', when: servesTables },
-  closing: { to: '/closing', label: 'Closing', needs: ['sales', 'finance'], when: (s) => s.floor?.on },
+  pos: { to: '/pos', icon: Calculator, label: 'Till', needs: ['sales'] },
+  bar_flow: { to: '/bar-flow', icon: ChefHat, label: 'Orders to make', short: 'Orders', needs: ['sales', 'bar', 'kitchen'] },
+  serve: { to: '/serve', icon: ConciergeBell, label: 'Serve tables', short: 'Tables', when: servesTables },
+  closing: { to: '/closing', icon: MoonStar, label: 'Closing', needs: ['sales', 'finance'], when: (s) => s.floor?.on },
 }
 
 // Insert POS right after Dashboard, everything else optional after

@@ -84,7 +84,7 @@ function SignIn() {
 
 function Panel({ children }) {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-[var(--violet)]">
+    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-[var(--night)]">
       <Logo white className="h-11 mb-8" />
       <div className="w-full max-w-[400px] bg-[var(--surface)] rounded-[var(--radius-lg)] p-7">{children}</div>
     </div>

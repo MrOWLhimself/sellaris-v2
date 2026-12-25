@@ -32,7 +32,7 @@ export default function OrderStatus() {
   return (
     <PublicFrame>
       <Muted>{o.business}, order {o.code}{o.table_label ? `, ${o.table_label}` : ''}</Muted>
-      <h1 className="font-[var(--font-display)] text-[28px] font-medium mt-1">{title}</h1>
+      <h1 className="font-display text-[28px] font-medium mt-1">{title}</h1>
       <p className="text-[14px] mt-1 mb-6" aria-live="polite">{o.status === 'declined' ? o.reason : typeof text === 'string' ? text : text[o.kind]}</p>
       {params.get('paid') && <GoodText>Your payment was received.</GoodText>}
       <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)] text-[14px] mb-4">{o.lines.map((l, i) => <li key={i} className="py-2.5 flex justify-between gap-3"><span>{l.qty} × {l.name}{l.modifiers?.length > 0 && <Muted className="block">{l.modifiers.map((m) => m.name).join(', ')}</Muted>}</span>{naira(l.qty * l.price)}</li>)}</ul>
@@ -69,7 +69,7 @@ export function Paid() {
     return () => { live = false; clearTimeout(t) }
   }, [reference, navigate])
   return (
-    <PublicFrame><div className="text-center pt-16"><h1 className="font-[var(--font-display)] text-[26px] font-medium mb-2">{state === 'paid' ? 'Payment received' : state === 'checking' ? 'Checking your payment…' : 'We have not seen the payment yet'}</h1>
+    <PublicFrame><div className="text-center pt-16"><h1 className="font-display text-[26px] font-medium mb-2">{state === 'paid' ? 'Payment received' : state === 'checking' ? 'Checking your payment…' : 'We have not seen the payment yet'}</h1>
       <p className="text-[14px]">{state === 'paid' ? 'Thank you. The business has been told.' : state === 'unknown' ? 'If money left your account, show the business your bank alert. It can take a few minutes to arrive.' : 'This takes a few seconds.'}</p></div></PublicFrame>
   )
 }

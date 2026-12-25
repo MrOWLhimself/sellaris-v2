@@ -4,7 +4,7 @@ export function Card({ className, children, ...props }) {
   return (
     <div
       className={cn(
-        'bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius-lg)] p-5',
+        'panel p-5',
         className
       )}
       {...props}
@@ -19,7 +19,7 @@ export function Card({ className, children, ...props }) {
   (today's till, gross profit, open tabs, low stock count).
   `trend` is optional: 'up' | 'down' | undefined.
 */
-export function MetricCard({ label, value, trend, accent = false, className }) {
+export function MetricCard({ label, value, trend, className }) {
   const trendColor =
     trend === 'up'
       ? 'text-[var(--success)]'
@@ -30,13 +30,12 @@ export function MetricCard({ label, value, trend, accent = false, className }) {
   return (
     <div
       className={cn(
-        'bg-[var(--surface-2)] rounded-[var(--radius)] p-4',
-        accent && 'border-l-2 border-[var(--violet-dim)]',
+        'panel p-4 md:p-5',
         className
       )}
     >
-      <div className="text-[12px] text-[var(--ink-text-muted)] mb-1.5">{label}</div>
-      <div className={cn('font-[var(--font-display)] text-[22px] font-medium', trendColor)}>
+      <div className="text-[13px] text-[var(--ink-text-muted)] mb-1.5">{label}</div>
+      <div className={cn('font-display text-[26px] font-semibold leading-tight tabular-nums', trendColor)}>
         {trend === 'up' && <span className="text-[13px] mr-0.5">↑</span>}
         {trend === 'down' && <span className="text-[13px] mr-0.5">↓</span>}
         {value}

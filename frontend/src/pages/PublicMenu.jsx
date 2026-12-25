@@ -39,7 +39,7 @@ export default function PublicMenu() {
   return (
     <PublicFrame>
       <header className="mb-8">
-        <h1 className="font-[var(--font-display)] text-[28px] font-medium">{shop.name}</h1>
+        <h1 className="font-display text-[28px] font-medium">{shop.name}</h1>
         {shop.store?.address && <Muted className="block">{shop.store.address}</Muted>}
         {table && <p className="text-[14px] mt-2">You are ordering for <span className="font-medium">{table}</span>.</p>}
         {shop.message && <p className="text-[13.5px] mt-3 p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">{shop.message}</p>}
@@ -51,7 +51,7 @@ export default function PublicMenu() {
             const out = i.variants.length ? i.variants.every((v) => v.out) : i.out
             return (
               <li key={i.id} className="flex items-center gap-3 py-3">
-                {i.look === 'image' && i.image_url ? <img src={i.image_url} alt="" loading="lazy" className="w-14 h-14 rounded-[var(--radius)] object-cover shrink-0" /> : <span aria-hidden="true" className="w-14 h-14 rounded-[var(--radius)] shrink-0 flex items-center justify-center text-[18px] text-white" style={{ backgroundColor: i.color || 'var(--violet)' }}>{i.name[0]?.toUpperCase()}</span>}
+                {i.look === 'image' && i.image_url ? <img src={i.image_url} alt="" loading="lazy" className="w-20 h-20 rounded-[var(--radius)] object-cover shrink-0" /> : <span aria-hidden="true" className="w-14 h-14 rounded-[var(--radius)] shrink-0 flex items-center justify-center text-[18px] text-white" style={{ backgroundColor: i.color || 'var(--violet)' }}>{i.name[0]?.toUpperCase()}</span>}
                 <div className="flex-1 min-w-0"><div className="text-[14.5px] font-medium">{i.name}</div>{i.description && <Muted className="block">{i.description}</Muted>}<div className="text-[13.5px] mt-0.5">{i.variants.length ? `From ${naira(Math.min(...i.variants.map((v) => v.price)))}` : naira(i.price)}</div></div>
                 {out ? <Muted>Sold out</Muted> : shop.ordering && <Button size="sm" aria-label={`Add ${i.name}`} onClick={() => choose(i)}>Add</Button>}
               </li>)

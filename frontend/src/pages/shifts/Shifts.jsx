@@ -126,7 +126,7 @@ export default function Shifts() {
 
   return (
     <div>
-      <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-6">Shifts</h1>
+      <h1 className="font-display text-[28px] leading-tight font-semibold mb-6">Shifts</h1>
       {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
 
       {!myOpenShift ? (
@@ -150,7 +150,7 @@ export default function Shifts() {
             <Badge tone="success">Open</Badge>
           </div>
           <p className="text-[13px] text-[var(--ink-text-muted)] mb-4">
-            Opening cash: <span className="font-[var(--font-mono)] text-[var(--ink-text)]">{naira(myOpenShift.opening_cash)}</span>
+            Opening cash: <span className="tabular-nums text-[var(--ink-text)]">{naira(myOpenShift.opening_cash)}</span>
           </p>
 
           {movements.length > 0 && (
@@ -158,7 +158,7 @@ export default function Shifts() {
               {movements.map((m) => (
                 <div key={m.id} className="flex justify-between text-[12.5px] py-1.5 border-b border-[var(--line)]">
                   <span className="text-[var(--ink-text-muted)]">{m.movement_type === 'cash_in' ? '+ Cash in' : '− Cash out'}: {m.reason || 'No reason'}</span>
-                  <span className={`font-[var(--font-mono)] ${m.movement_type === 'cash_in' ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
+                  <span className={`tabular-nums ${m.movement_type === 'cash_in' ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
                     {naira(m.amount)}
                   </span>
                 </div>

@@ -73,16 +73,16 @@ export default function InventoryHistory() {
             i !== rows.length - 1 ? 'border-b border-[var(--line)]' : ''
           }`}
         >
-          <span className="text-[12px] text-[var(--ink-text-muted)] font-[var(--font-mono)]">
+          <span className="text-[12px] text-[var(--ink-text-muted)] tabular-nums">
             {new Date(r.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}{' '}
             {new Date(r.created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
           </span>
           <span className="font-medium">{r.items?.name}</span>
           <span className="text-[var(--ink-text-muted)]">{r.branches?.name}</span>
-          <span className={`text-right font-[var(--font-mono)] ${r.qty_change > 0 ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
+          <span className={`text-right tabular-nums ${r.qty_change > 0 ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
             {r.qty_change > 0 ? '+' : ''}{r.qty_change}
           </span>
-          <span className="text-right font-[var(--font-mono)]">{r.stock_after}</span>
+          <span className="text-right tabular-nums">{r.stock_after}</span>
           <Badge tone={TYPE_TONE[r.movement_type] || 'neutral'}>{TYPE_LABELS[r.movement_type] || r.movement_type}</Badge>
         </div>
       ))}

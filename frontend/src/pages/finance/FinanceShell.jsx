@@ -20,7 +20,7 @@ export default function FinanceShell() {
   const isFinance = can(staff, 'finance')
   return (
     <div>
-      <h1 className="no-print font-[var(--font-display)] text-[20px] font-medium mb-4">{isFinance ? 'Finance' : 'Payments'}</h1>
+      <h1 className="no-print font-display text-[28px] leading-tight font-semibold mb-4">{isFinance ? 'Finance' : 'Payments'}</h1>
       {isFinance && <Tabs tabs={tabs} />}
       <Outlet />
     </div>

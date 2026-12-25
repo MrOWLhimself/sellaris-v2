@@ -15,8 +15,8 @@ export function Tabs({ tabs }) {
     <div ref={bar} className="no-print relative flex gap-1 mb-6 border-b border-[var(--line)] overflow-x-auto">
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end={tab.end}
-          className={({ isActive }) => `px-3.5 py-2.5 text-[13px] border-b-2 -mb-px transition-colors whitespace-nowrap ${isActive
-            ? 'border-[var(--violet-bright)] text-[var(--ink-text)] font-medium'
+          className={({ isActive }) => `px-3.5 py-3 text-[13.5px] border-b-2 -mb-px transition-colors whitespace-nowrap ${isActive
+            ? 'border-[var(--violet)] text-[var(--violet)] font-semibold'
             : 'border-transparent text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'}`}>
           {tab.label}
         </NavLink>
@@ -36,7 +36,7 @@ export function Toggle({ checked, onChange, label, disabled }) {
 
 export function ToggleRow({ title, desc, ...toggle }) {
   return (
-    <div className="flex items-center justify-between gap-4 p-3.5 bg-[var(--surface-3)] rounded-[var(--radius)] mb-2">
+    <div className="flex items-center justify-between gap-4 p-4 panel mb-2">
       <div>
         <div className="text-[13.5px] font-medium">{title}</div>
         {desc && <div className="text-[12px] text-[var(--ink-text-muted)]">{desc}</div>}
@@ -50,7 +50,7 @@ export function ToggleRow({ title, desc, ...toggle }) {
 export function Field({ label, hint, className = '', children }) {
   return (
     <label className={`block ${className}`}>
-      <span className="block text-[13px] text-[var(--ink-text-muted)] mb-1.5">{label}</span>
+      <span className="block text-[13px] font-medium mb-1.5">{label}</span>
       {children}
       {hint && <span className="block text-[12px] text-[var(--ink-text-muted)] mt-1">{hint}</span>}
     </label>
@@ -69,10 +69,10 @@ export function Modal({ title, onClose, children, wide }) {
   return (
     <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose() }}
       onMouseDown={(e) => { if (e.target === ref.current) onClose() }}
-      className={`m-auto w-[calc(100%-24px)] ${wide ? 'max-w-[760px]' : 'max-w-[480px]'} max-h-[92dvh] overflow-auto rounded-[var(--radius-lg)] bg-[var(--surface)] text-[var(--ink-text)] p-0 backdrop:bg-black/45`}>
+      className={`m-auto w-[calc(100%-24px)] ${wide ? 'max-w-[760px]' : 'max-w-[480px]'} max-h-[92dvh] overflow-auto rounded-[var(--radius-lg)] bg-[var(--surface)] text-[var(--ink-text)] p-0 shadow-[var(--shadow-lift)] backdrop:bg-[#1B0D35]/55`}>
       <div className="p-5 md:p-6">
         <div className="no-print flex items-start justify-between gap-4 mb-4">
-          <h2 id={id} className="font-[var(--font-display)] text-[18px] font-medium">{title}</h2>
+          <h2 id={id} className="font-display text-[22px] font-semibold leading-tight">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 -mr-1 rounded-full hover:bg-[var(--surface-2)] text-[var(--ink-text-muted)]">✕</button>
         </div>
         {children}
@@ -84,15 +84,15 @@ export function Modal({ title, onClose, children, wide }) {
 export const ErrorText = ({ children }) => (children ? <p role="alert" className="text-[13px] text-[var(--danger)] mb-4">{children}</p> : null)
 export const GoodText = ({ children }) => (children ? <p role="status" className="text-[13px] text-[var(--success)] mb-4">{children}</p> : null)
 export const Loading = () => <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
-export const Panel = ({ className = '', ...p }) => <div className={`bg-[var(--surface-2)] rounded-[var(--radius)] ${className}`} {...p} />
-export const Heading = ({ children, className = '' }) => <h2 className={`text-[14px] font-medium mb-3 ${className}`}>{children}</h2>
+export const Panel = ({ className = '', ...p }) => <div className={`panel ${className}`} {...p} />
+export const Heading = ({ children, className = '' }) => <h2 className={`text-[15px] font-semibold mb-3 ${className}`}>{children}</h2>
 export const Muted = ({ children, className = '' }) => <span className={`text-[12px] text-[var(--ink-text-muted)] ${className}`}>{children}</span>
 
 export function PageIntro({ title, children, action }) {
   return (
     <div className="no-print flex flex-wrap justify-between items-start gap-3 mb-4">
       <div className="max-w-[640px]">
-        {title && <h1 className="font-[var(--font-display)] text-[20px] font-medium mb-1">{title}</h1>}
+        {title && <h1 className="font-display text-[26px] font-semibold leading-tight mb-1.5">{title}</h1>}
         <p className="text-[13px] text-[var(--ink-text-muted)]">{children}</p>
       </div>
       {action}
@@ -108,21 +108,21 @@ export function DataTable({ columns, rows, empty, onRow, foot }) {
       <table className="w-full text-[13px]">
         <thead>
           <tr className="border-b border-[var(--line-strong)]">
-            {columns.map((c, i) => <th key={i} scope="col" className={`px-4 py-2.5 text-[12px] font-medium text-[var(--ink-text-muted)] whitespace-nowrap ${c.right ? 'text-right' : 'text-left'}`}>{c.label}</th>)}
+            {columns.map((c, i) => <th key={i} scope="col" className={`px-4 py-2.5 text-[12.5px] font-medium text-[var(--ink-text-muted)] whitespace-nowrap ${c.right ? 'text-right' : 'text-left'}`}>{c.label}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.id || i} className={`border-b border-[var(--line)] last:border-0 ${onRow ? 'cursor-pointer hover:bg-[var(--surface-3)]' : ''}`} onClick={onRow ? () => onRow(r) : undefined}>
+            <tr key={r.id || i} className={`border-b border-[var(--line)] last:border-0 ${onRow ? 'cursor-pointer hover:bg-[var(--surface-2)]' : ''}`} onClick={onRow ? () => onRow(r) : undefined}>
               {columns.map((c, j) => (
-                <td key={j} className={`px-4 py-3 ${c.right ? 'text-right font-[var(--font-mono)] whitespace-nowrap' : ''}`}>
+                <td key={j} className={`px-4 py-3 ${c.right ? 'text-right tabular-nums whitespace-nowrap' : ''}`}>
                   {onRow && j === 0 ? <button type="button" className="text-left font-medium" onClick={(e) => { e.stopPropagation(); onRow(r) }}>{c.get(r)}</button> : c.get(r)}
                 </td>
               ))}
             </tr>
           ))}
         </tbody>
-        {foot && <tfoot><tr className="border-t border-[var(--line-strong)] font-medium">{foot.map((f, i) => <td key={i} className={`px-4 py-3 ${columns[i]?.right ? 'text-right font-[var(--font-mono)] whitespace-nowrap' : ''}`}>{f}</td>)}</tr></tfoot>}
+        {foot && <tfoot><tr className="border-t border-[var(--line-strong)] font-medium">{foot.map((f, i) => <td key={i} className={`px-4 py-3 ${columns[i]?.right ? 'text-right tabular-nums whitespace-nowrap' : ''}`}>{f}</td>)}</tr></tfoot>}
       </table>
     </Panel>
   )

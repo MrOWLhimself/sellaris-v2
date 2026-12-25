@@ -1,3 +1,8 @@
+import waitress from './img/waitress.webp'
+import kitchen from './img/kitchen.webp'
+import closing from './img/closing.webp'
+import owner from './img/owner.webp'
+
 const naira = (n) => `₦${Math.round(n).toLocaleString('en-NG')}`
 const $ = (id) => document.getElementById(id)
 
@@ -59,7 +64,7 @@ $('sell').onclick = () => {
     order.clear()
     draw()
     $('receipt').classList.remove('tear')
-    $('done').textContent = `${total} sold. In your shop, stock just went down by ${count}.`
+    $('done').textContent = `${total} in. Not a naira missing. Your stock just went down by ${count}, all by itself.`
   }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish()
   $('sell').disabled = true
@@ -70,7 +75,9 @@ $('sell').onclick = () => {
 const ROLES = [
   ['Take sales and record payments', 1, 1, 1],
   ['Open and close their own shift', 1, 1, 1],
-  ['Confirm payments and approve shortages', 0, 1, 1],
+  ['Confirm money collected at the tables', 1, 1, 1],
+  ['Confirm a payment they took themselves', 0, 1, 1],
+  ['Approve a shortage', 0, 1, 1],
   ['Give refunds', 0, 1, 1],
   ['Change prices and stock', 0, 1, 1],
   ['See costs, expenses and profit', 0, 1, 1],
@@ -91,3 +98,31 @@ $('roles').append(...ROLES.map(([label, ...who]) => {
 }))
 
 draw()
+
+const SCREENS = {
+  waitress: { src: waitress, phone: true, alt: 'A phone showing tables as coloured tiles, with an alert that Table 7 is ready', title: 'She never has to walk back to ask.', text: 'She takes the order at the table and it reaches the bar in a moment. When it’s ready her phone calls her, again and again until she answers. Then she takes payment right there.' },
+  kitchen: { src: kitchen, alt: 'Kitchen display with five orders, each showing the table, the waitress and how long it has waited', title: 'No shouting. No lost paper.', text: 'Every order shows the table, who took it and how long it has waited. The colour changes when somebody has been hungry too long.' },
+  closing: { src: closing, alt: 'Closing page listing table payments to confirm and each person’s sales', title: 'Every person’s money, settled by name.', text: 'Cash and transfers collected at the table wait here until the cashier confirms them. What hasn’t been handed in is on the screen before anyone goes home.' },
+  owner: { src: owner, alt: 'Owner dashboard with today’s sales, gross profit and open tickets', title: 'You can be at home and still be there.', text: 'Today’s sales and profit, what is running low, and which orders nobody has picked up. Live, on whatever phone is in your hand.' },
+}
+const tabs = [...$('tabs').children]
+function show(tab) {
+  const s = SCREENS[tab.id.slice(4)]
+  tabs.forEach((t) => { t.setAttribute('aria-selected', t === tab); t.tabIndex = t === tab ? 0 : -1 })
+  $('panel').setAttribute('aria-labelledby', tab.id)
+  $('say-title').textContent = s.title
+  $('say-text').textContent = s.text
+  $('shot').className = s.phone ? 'shot phone' : 'shot'
+  $('shot-img').src = s.src
+  $('shot-img').alt = s.alt
+}
+tabs.forEach((t, i) => {
+  t.onclick = () => show(t)
+  t.onkeydown = (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+    if (!step) return
+    const next = tabs[(i + step + tabs.length) % tabs.length]
+    next.focus(); show(next)
+  }
+})
+show(tabs[0])

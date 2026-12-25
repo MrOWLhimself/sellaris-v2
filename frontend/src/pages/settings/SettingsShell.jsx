@@ -6,5 +6,5 @@ const tabs = [
   { to: '/settings/receipt', label: 'Receipt' }, { to: '/settings/stores', label: 'Stores' }, { to: '/settings/tables', label: 'Tables' }, { to: '/settings/service', label: 'Table service' }, { to: '/settings/online', label: 'Online orders' }, { to: '/settings/approvals', label: 'Approvals' }, { to: '/settings/alerts', label: 'Alerts' }, { to: '/settings/billing', label: 'Billing' },
 ]
 export default function SettingsShell() {
-  return <div><h1 className="font-[var(--font-display)] text-[20px] font-medium mb-4">Settings</h1><Tabs tabs={tabs} /><Outlet /></div>
+  return <div><h1 className="font-display text-[28px] leading-tight font-semibold mb-4">Settings</h1><Tabs tabs={tabs} /><Outlet /></div>
 }

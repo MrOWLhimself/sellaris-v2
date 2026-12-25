@@ -297,7 +297,7 @@ export default function POS() {
   const loaded = !!till
   useEffect(() => {
     if (!loaded || !showCart.current) return
-    const watch = new IntersectionObserver(([e]) => setCartInView(e.isIntersecting), { rootMargin: '0px 0px -140px 0px' })
+    const watch = new IntersectionObserver(([e]) => setCartInView(e.isIntersecting), { rootMargin: '0px 0px -360px 0px' })
     watch.observe(showCart.current)
     return () => watch.disconnect()
   }, [loaded])
@@ -314,15 +314,15 @@ export default function POS() {
 
   const limit = Number(settings.till_discount_limit || 0)
   const types = ORDER_TYPES.filter((t) => hasTables || !t.tables)
-  const chip = (on) => `shrink-0 px-3.5 h-9 rounded-full text-[13px] transition-colors ${on ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface-2)] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'}`
+  const chip = (on) => `shrink-0 px-3.5 h-9 rounded-full text-[13px] transition-colors ${on ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--line-strong)] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'}`
   const count = cart.reduce((s, l) => s + (Number.isInteger(l.qty) ? l.qty : 1), 0)
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] -m-4 md:-m-7 md:min-h-[calc(100dvh)]">
-      <div className="p-4 md:p-7 md:border-r border-[var(--line)] pb-24 md:pb-7">
+    <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] -mx-4 -mt-4 md:-m-8 md:min-h-dvh">
+      <div className="p-4 md:p-7 md:border-r border-[var(--line)] md:pb-7">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h1 className="font-[var(--font-display)] text-[20px] font-medium">{ticket ? `Adding to ${ticket.label}` : 'New sale'}</h1>
+            <h1 className="font-display text-[28px] leading-tight font-semibold">{ticket ? `Adding to ${ticket.label}` : 'New sale'}</h1>
             <Muted>{branchName}</Muted>
           </div>
           <div className="flex gap-2">
@@ -354,14 +354,14 @@ export default function POS() {
               const prices = item.variants.map((v) => v.price)
               return (
                 <button key={item.id} onClick={() => tapItem(item)} disabled={out}
-                  className={`flex flex-col items-stretch justify-start text-left bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] overflow-hidden transition-colors ${out ? 'opacity-40 cursor-not-allowed' : 'hover:border-[var(--violet-bright)]'}`}>
+                  className={`flex flex-col items-stretch justify-start text-left bg-[var(--surface)] border border-[var(--line)] shadow-[var(--shadow-card)] rounded-[var(--radius)] overflow-hidden transition-colors ${out ? 'opacity-40 cursor-not-allowed' : 'hover:border-[var(--violet-bright)]'}`}>
                   {item.representation_type === 'image' && item.image_url
-                    ? <img src={item.image_url} alt="" loading="lazy" className="w-full h-16 object-cover" />
-                    : <div className="w-full h-16 flex items-center justify-center text-[20px] font-medium text-white" style={{ backgroundColor: item.color || '#6A3CB5' }}>{item.name.charAt(0).toUpperCase()}</div>}
+                    ? <img src={item.image_url} alt="" loading="lazy" className="w-full h-28 object-cover" />
+                    : <div className="w-full h-28 flex items-center justify-center font-display text-[34px] font-semibold text-white" style={{ backgroundColor: item.color || '#6A3CB5' }}>{item.name.charAt(0).toUpperCase()}</div>}
                   <div className="p-3">
-                    <div className="text-[13px] font-medium mb-1.5">{item.name}</div>
+                    <div className="text-[14px] font-semibold mb-1 leading-snug">{item.name}</div>
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="font-[var(--font-mono)] text-[13px]">{prices.length ? `${Math.min(...prices) !== Math.max(...prices) ? 'from ' : ''}${naira(Math.min(...prices))}` : naira(item.price)}</span>
+                      <span className="tabular-nums text-[13px]">{prices.length ? `${Math.min(...prices) !== Math.max(...prices) ? 'from ' : ''}${naira(Math.min(...prices))}` : naira(item.price)}</span>
                       {out ? <Badge tone="danger">Out of stock</Badge> : !done && inCart(item.id) > 0 ? <Badge tone="info">{inCart(item.id)} added</Badge> : low ? <Badge tone="warning">{stockOf(item)} left</Badge> : null}
                     </div>
                   </div>
@@ -372,13 +372,13 @@ export default function POS() {
         )}
       </div>
 
-      <div ref={showCart} className="p-4 md:p-7 bg-[var(--surface-2)] flex flex-col scroll-mt-2 md:sticky md:top-0 md:max-h-[100dvh] md:overflow-auto">
+      <div ref={showCart} className="p-4 md:p-7 bg-[var(--surface)] flex flex-col scroll-mt-14 md:sticky md:top-0 md:max-h-[100dvh] md:overflow-auto">
         {done ? (
           <DonePanel {...{ done, hasTables, openDrawer: done.receipt.payments?.some((p) => p.method === 'cash') }} onNew={resetOrder} onOpen={() => setOpenReceipt(done.receipt.id)} />
         ) : (
           <>
             <div className="flex justify-between items-center mb-3">
-              <h2 className="text-[15px] font-medium">Order</h2>
+              <h2 className="font-display text-[20px] font-semibold">Order</h2>
               {(cart.length > 0 || ticket) && <button onClick={() => { if (!cart.length || window.confirm('Clear this order?')) resetOrder() }} className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--danger)]">Clear</button>}
             </div>
             {!ticket && (
@@ -405,9 +405,9 @@ export default function POS() {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button onClick={() => setQty(l.key, l.qty - 1)} aria-label={`Remove one ${l.name}`} className="w-9 h-9 rounded-full bg-[var(--surface-3)] text-[16px]">−</button>
-                      <input type="number" step="0.01" min="0" aria-label={`Quantity of ${l.name}`} value={l.qty} onFocus={(e) => e.target.select()} onChange={(e) => e.target.value !== '' && Number(e.target.value) > 0 && setQty(l.key, Number(e.target.value))} className="w-11 h-9 text-center bg-transparent font-[var(--font-mono)] text-[13px] rounded-[var(--radius-sm)] focus:outline-2 focus:outline-[var(--violet-bright)] [appearance:textfield]" />
+                      <input type="number" step="0.01" min="0" aria-label={`Quantity of ${l.name}`} value={l.qty} onFocus={(e) => e.target.select()} onChange={(e) => e.target.value !== '' && Number(e.target.value) > 0 && setQty(l.key, Number(e.target.value))} className="w-11 h-9 text-center bg-transparent tabular-nums text-[13px] rounded-[var(--radius-sm)] focus:outline-2 focus:outline-[var(--violet-bright)] [appearance:textfield]" />
                       <button onClick={() => setQty(l.key, l.qty + 1)} aria-label={`Add one ${l.name}`} className="w-9 h-9 rounded-full bg-[var(--surface-3)] text-[16px]">+</button>
-                      <span className="font-[var(--font-mono)] text-[13px] w-[72px] text-right">{naira(l.price * l.qty)}</span>
+                      <span className="tabular-nums text-[13px] w-[72px] text-right">{naira(l.price * l.qty)}</span>
                     </div>
                   </li>
                 ))}
@@ -420,7 +420,7 @@ export default function POS() {
                 <Row label={<button onClick={() => setDialog('discount')} className="text-[var(--violet)]">{discount ? `Discount${discount.type === 'percent' ? ` ${discount.value}%` : ''}, change` : '+ Add discount'}</button>} value={discount ? `-${naira(totals.discount)}` : ''} />
               )}
               <Row label={`VAT (${(till.vatRate * 100).toFixed(1)}%)`} value={naira(totals.vat)} />
-              <div className="flex justify-between text-[24px] font-medium mt-2 pt-2.5 border-t border-[var(--line)]"><span>{ticket ? 'To add' : 'Total'}</span><span>{naira(totals.total)}</span></div>
+              <div className="flex justify-between font-display text-[28px] font-semibold mt-2 pt-2.5 border-t border-[var(--line)]"><span>{ticket ? 'To add' : 'Total'}</span><span>{naira(totals.total)}</span></div>
               <div className="mt-4">
                 {dialog !== 'pay' && <ErrorText>{saleError}</ErrorText>}
                 {ticket ? (
@@ -441,7 +441,7 @@ export default function POS() {
             <h2 className="text-[13px] font-medium mb-2">Waiting to send ({queuedSales.length})</h2>
             {queuedSales.map((s) => (
               <div key={s.localId} className="bg-[var(--surface-3)] rounded-[var(--radius-sm)] p-3 mb-2">
-                <div className="flex justify-between items-center"><span className="text-[13px] font-[var(--font-mono)]">{naira(s.total)}</span><Badge tone={s.status === 'failed' ? 'danger' : 'warning'}>{s.status === 'failed' ? 'Refused' : 'Waiting'}</Badge></div>
+                <div className="flex justify-between items-center"><span className="text-[13px] tabular-nums">{naira(s.total)}</span><Badge tone={s.status === 'failed' ? 'danger' : 'warning'}>{s.status === 'failed' ? 'Refused' : 'Waiting'}</Badge></div>
                 {s.errorMessage && <p className="text-[12px] text-[var(--danger)] mt-1">{s.errorMessage} It will be tried again automatically.</p>}
                 {s.status === 'failed' && (
                   <div className="flex gap-2 mt-2">
@@ -456,7 +456,7 @@ export default function POS() {
       </div>
 
       {!done && !cartInView && cart.length > 0 && (
-        <button onClick={() => showCart.current?.scrollIntoView({ behavior: 'smooth' })} className="md:hidden fixed bottom-4 inset-x-4 h-13 rounded-[var(--radius)] bg-[var(--violet)] text-white px-5 flex items-center justify-between text-[15px] font-medium shadow-lg z-10">
+        <button onClick={() => showCart.current?.scrollIntoView({ behavior: 'smooth' })} className="md:hidden fixed bottom-20 inset-x-4 h-13 rounded-[var(--radius)] bg-[var(--violet)] text-white px-5 flex items-center justify-between text-[15px] font-medium shadow-lg z-10">
           <span>View order, {count} item{count === 1 ? '' : 's'}</span><span>{naira(totals.total)}</span>
         </button>
       )}
@@ -475,7 +475,7 @@ export default function POS() {
   )
 }
 
-const Row = ({ label, value }) => <div className="flex justify-between text-[13px] text-[var(--ink-text-muted)] mb-2"><span>{label}</span><span className="font-[var(--font-mono)]">{value}</span></div>
+const Row = ({ label, value }) => <div className="flex justify-between text-[13px] text-[var(--ink-text-muted)] mb-2"><span>{label}</span><span className="tabular-nums">{value}</span></div>
 
 function DonePanel({ done, hasTables, onNew, onOpen, openDrawer }) {
   const r = done.receipt
