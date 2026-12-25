@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/Input'
 import { DataTable, ErrorText, Field, GoodText, Heading, Loading, Muted, Panel, useLoad, useSave } from '@/components/ui/Kit'
 
 const SAY = {
+  paused: (s) => `Sellaris has paused this business, so the till cannot make new sales. Reason: ${s.paused_reason} Everything you have recorded is safe. Contact Sellaris to reopen it.`,
   open: () => 'You have free access to Sellaris. There is nothing to pay.', trial: (s) => `Your free trial runs until ${fmtDate(s.ends_at)}.`, paid: (s) => `You are paid up until ${fmtDate(s.ends_at)}.`,
   grace: (s) => `Your access ended on ${fmtDate(s.ends_at)}. Renew now so the till does not stop.`, ended: () => 'Your access has ended, so the till cannot make new sales. Everything you have recorded is safe and you can still see it.',
 }

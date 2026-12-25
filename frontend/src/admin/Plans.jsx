@@ -2,28 +2,19 @@ import { useState } from 'react'
 import { rpc } from '@/lib/api'
 import { fmtDate, naira } from '@/lib/format'
 import { Input } from '@/components/ui/Input'
-import { Badge } from '@/components/ui/Badge'
-import { DataTable, ErrorText, Field, GoodText, Heading, Loading, Modal, Panel, SaveBar, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
+import { DataTable, ErrorText, Field, GoodText, Heading, Loading, PageIntro, Panel, SaveBar, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
 
-const STATES = { open: ['Free access', 'neutral'], trial: ['Trial', 'info'], paid: ['Paid', 'success'], grace: ['Payment due', 'warning'], ended: ['Ended', 'danger'] }
-
-export default function AdminBilling() {
+export default function Plans() {
   const { data, error, loading, reload } = useLoad(() => rpc('admin_billing'), [])
-  const [editing, setEditing] = useState(null)
   if (loading) return <Loading />
   if (!data) return <ErrorText>{error}</ErrorText>
   return (
-    <div className="grid gap-8">
+    <>
+      <PageIntro title="Plans and payments">What each plan costs, whether businesses are charged, and what they have paid you.</PageIntro>
       <Prices data={data} onDone={reload} />
-      <section><Heading>Subscriptions</Heading>
-        <DataTable rows={data.subscriptions.map((s) => ({ ...s, id: s.tenant_id }))} onRow={setEditing} empty="No businesses yet." columns={[
-          { label: 'Business', get: (s) => s.name }, { label: 'Status', get: (s) => <Badge tone={STATES[s.state][1]}>{STATES[s.state][0]}</Badge> }, { label: 'Plan', get: (s) => data.plans.find((p) => p.code === s.plan)?.name || '—' },
-          { label: 'Trial ends', get: (s) => (s.trial_ends_at ? fmtDate(s.trial_ends_at) : '—') }, { label: 'Paid until', get: (s) => (s.paid_until ? fmtDate(s.paid_until) : '—') }, { label: 'Free for good', get: (s) => (s.complimentary ? 'Yes' : 'No') },
-        ]} /></section>
-      <section><Heading>Payments received</Heading>
-        <DataTable rows={data.payments.map((p) => ({ ...p, id: p.reference }))} empty="No payments yet." columns={[{ label: 'Date', get: (p) => fmtDate(p.paid_at) }, { label: 'Business', get: (p) => p.name }, { label: 'For', get: (p) => `${p.plan_code}, ${p.months} month${p.months > 1 ? 's' : ''}` }, { label: 'Amount', right: true, get: (p) => naira(p.amount) }]} /></section>
-      {editing && <Subscription sub={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload() }} />}
-    </div>
+      <section className="mt-8"><Heading>Payments received</Heading>
+        <DataTable rows={data.payments.map((p) => ({ ...p, id: p.reference }))} empty="No payments yet." columns={[{ label: 'Date', get: (p) => fmtDate(p.paid_at) }, { label: 'Business', get: (p) => p.name }, { label: 'Plan', get: (p) => data.plans.find((x) => x.code === p.plan_code)?.name }, { label: 'Months', get: (p) => p.months }, { label: 'How', get: (p) => (p.id.startsWith('man_') ? 'Recorded by admin' : 'Paystack') }, { label: 'Amount', right: true, get: (p) => naira(p.amount) }]} /></section>
+    </>
   )
 }
 
@@ -41,7 +32,7 @@ function Prices({ data, onDone }) {
     setSaved(ok); if (ok) onDone()
   }
   return (
-    <form onSubmit={submit}><Heading>Plans and prices</Heading>
+    <form onSubmit={submit}>
       <Panel className="p-5">
         <ToggleRow title="Charge businesses" desc="Off: everyone uses Sellaris free. Turn on only after the Paystack key is saved in Supabase and you have tested a payment." checked={s.enforce} onChange={(v) => { setS({ ...s, enforce: v }); setSaved(false) }} />
         <div className="grid sm:grid-cols-3 gap-5 my-4">
@@ -58,19 +49,5 @@ function Prices({ data, onDone }) {
         <div className="mt-4"><ErrorText>{error}</ErrorText><GoodText>{saved && 'Saved.'}</GoodText></div><SaveBar busy={busy} label="Save prices" />
       </Panel>
     </form>
-  )
-}
-function Subscription({ sub, onClose, onDone }) {
-  const { busy, error, save } = useSave()
-  const [free, setFree] = useState(sub.complimentary)
-  const [ends, setEnds] = useState(sub.trial_ends_at?.slice(0, 10) || '')
-  return (
-    <Modal title={sub.name} onClose={onClose}>
-      <form className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); if (await save(() => rpc('admin_set_subscription', { p_tenant_id: sub.tenant_id, p_complimentary: free, p_trial_ends: ends || null }))) onDone() }}>
-        <ToggleRow title="Free for good" desc="They never have to pay." checked={free} onChange={setFree} />
-        <Field label="Trial ends"><Input type="date" value={ends} onChange={(e) => setEnds(e.target.value)} /></Field>
-        <ErrorText>{error}</ErrorText><SaveBar busy={busy} onCancel={onClose} />
-      </form>
-    </Modal>
   )
 }

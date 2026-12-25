@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Input, Label } from '@/components/ui/Input'
 import { Logo } from '@/components/ui/Logo'
-import SuperAdmin from '@/pages/admin/SuperAdmin'
+import Console from './Console'
 
 // Deciding what to show only. Every platform function checks the admin
 // list again in the database.
@@ -26,7 +26,7 @@ export default function AdminApp() {
   if (loading) return <Panel><p className="text-[14px]">Loading…</p></Panel>
   if (!session) return <SignIn />
   if (access?.userId !== userId) return <Panel><p className="text-[14px]">Checking your access…</p></Panel>
-  if (access.result === 'yes') return <SuperAdmin />
+  if (access.result === 'yes') return <Console />
 
   return (
     <Panel>
@@ -77,6 +77,7 @@ function SignIn() {
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
+      <p className="text-[13px] mt-4 text-center"><a href="https://v.sellarisapp.com/#/forgot-password" className="text-[var(--violet)]">Forgot your password?</a></p>
     </Panel>
   )
 }

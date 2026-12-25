@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { AuthShell } from '@/components/layout/AuthShell'
 import { Logo } from '@/components/ui/Logo'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
@@ -23,6 +24,17 @@ export default function Signup() {
   const [error, setError] = useState(null)
   const [info, setInfo] = useState(null)
   const [busy, setBusy] = useState(false)
+
+  // Admin logins run the platform and never own a business.
+  const userId = session?.user.id
+  const [isAdmin, setIsAdmin] = useState(null) // null = still checking
+  const [open, setOpen] = useState(true)
+  useEffect(() => {
+    let live = true
+    supabase.rpc('signups_open').then(({ data }) => { if (live) setOpen(data !== false) })
+    if (userId) supabase.rpc('is_platform_admin').then(({ data }) => { if (live) setIsAdmin(!!data) })
+    return () => { live = false }
+  }, [userId])
 
   // If this person was already attached to a business via a staff
   // invitation (the auth.users trigger runs on signup), skip the
@@ -61,6 +73,23 @@ export default function Signup() {
     if (error) { setError(error.message); return }
     await refreshStaff()
     navigate('/')
+  }
+
+  if (session && isAdmin === null) return null
+  if (session && isAdmin) {
+    return (
+      <AuthShell title="This is an admin login" intro={`${session.user.email} runs the Sellaris platform, so it does not have a business of its own. Open admin, or sign out to use a business login.`}>
+        <Button variant="primary" className="w-full mb-2" onClick={() => { window.location.href = 'https://sellarisapp.com/admin/' }}>Open admin</Button>
+        <Button className="w-full" onClick={signOut}>Sign out</Button>
+      </AuthShell>
+    )
+  }
+  if (!open && !invited) {
+    return (
+      <AuthShell title="New sign-ups are closed for now" intro="We are not taking new businesses at the moment. Please check back soon.">
+        {session ? <Button className="w-full" onClick={signOut}>Sign out</Button> : <Link to="/login" className="text-[13px] text-[var(--violet)]">Sign in to an existing business</Link>}
+      </AuthShell>
+    )
   }
 
   return (

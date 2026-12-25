@@ -1,0 +1,55 @@
+import { HashRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
+import { Logo } from '@/components/ui/Logo'
+import Overview from './Overview'
+import Businesses from './Businesses'
+import Business from './Business'
+import People from './People'
+import Plans from './Plans'
+import Activity from './Activity'
+import PlatformSettings from './PlatformSettings'
+
+const PAGES = [['/', 'Overview'], ['/businesses', 'Businesses'], ['/people', 'People'], ['/plans', 'Plans and payments'], ['/activity', 'Activity'], ['/settings', 'Settings']]
+
+export default function Console() {
+  return (
+    <HashRouter>
+      <Routes>
+        <Route element={<Shell />}>
+          <Route index element={<Overview />} />
+          <Route path="businesses" element={<Businesses />} />
+          <Route path="businesses/:id" element={<Business />} />
+          <Route path="people" element={<People />} />
+          <Route path="plans" element={<Plans />} />
+          <Route path="activity" element={<Activity />} />
+          <Route path="settings" element={<PlatformSettings />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </HashRouter>
+  )
+}
+
+function Shell() {
+  const { session, signOut } = useAuth()
+  return (
+    <div className="min-h-screen md:flex bg-[var(--surface)]">
+      <aside className="bg-[var(--violet)] text-white md:w-[230px] md:shrink-0 md:h-screen md:sticky md:top-0 md:flex md:flex-col p-4 md:p-5">
+        <div className="flex items-center justify-between md:block md:mb-8">
+          <div><Logo white className="h-7" /><p className="text-[13px] mt-1.5">Platform admin</p></div>
+          <button onClick={signOut} className="md:hidden text-[13px] underline">Sign out</button>
+        </div>
+        <nav aria-label="Admin" className="flex md:flex-col gap-1 mt-4 md:mt-0 -mx-1 overflow-x-auto">
+          {PAGES.map(([to, label]) => (
+            <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `px-3 py-2 rounded-[var(--radius)] text-[13.5px] whitespace-nowrap ${isActive ? 'bg-white text-[var(--violet)] font-medium' : 'hover:bg-white/15'}`}>{label}</NavLink>
+          ))}
+        </nav>
+        <div className="hidden md:block mt-auto text-[12px]">
+          <p className="break-all mb-1">{session.user.email}</p>
+          <button onClick={signOut} className="text-[13px] underline">Sign out</button>
+        </div>
+      </aside>
+      <main className="flex-1 min-w-0 p-4 md:p-8"><div className="max-w-[1150px]"><Outlet /></div></main>
+    </div>
+  )
+}

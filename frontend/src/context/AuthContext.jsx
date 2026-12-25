@@ -115,8 +115,8 @@ export function AuthProvider({ children }) {
     return { error }
   }
 
-  async function sendPasswordReset(email) {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: siteRoot() })
+  async function sendPasswordReset(email, redirectTo = siteRoot()) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
     return { error }
   }
 

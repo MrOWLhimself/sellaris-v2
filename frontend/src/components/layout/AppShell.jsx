@@ -19,14 +19,16 @@ function PlanNotice({ staff }) {
     supabase.rpc('my_subscription', { p_tenant_id: staff.tenant_id }).then(({ data }) => { if (live) setSub(data) })
     return () => { live = false }
   }, [staff.tenant_id, pathname])
+  const notice = sub?.notice && <div className="no-print text-[13px] px-6 py-2.5 bg-[var(--info-bg)] text-[var(--info)]">{sub.notice}</div>
+  if (sub?.state === 'paused') return <>{notice}<div role="alert" className="no-print text-[13px] px-6 py-2.5 bg-[var(--danger-bg)] text-[var(--danger)]">Sellaris has paused this business, so the till cannot make new sales. Reason: {sub.paused_reason}</div></>
   const soon = sub && ['trial', 'paid'].includes(sub.state) && new Date(sub.ends_at) - Date.now() < 5 * 86400000
-  if (!sub || !(soon || ['grace', 'ended'].includes(sub.state)) || (soon && !can(staff, 'settings'))) return null
+  if (!sub || !(soon || ['grace', 'ended'].includes(sub.state)) || (soon && !can(staff, 'settings'))) return notice || null
   const bad = !soon
   return (
-    <div className={`no-print text-[13px] px-6 py-2.5 ${bad ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--warning-bg)] text-[var(--warning)]'}`}>
+    <>{notice}<div className={`no-print text-[13px] px-6 py-2.5 ${bad ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--warning-bg)] text-[var(--warning)]'}`}>
       {soon ? `Your ${sub.state === 'trial' ? 'free trial' : 'plan'} ends on ${fmtDate(sub.ends_at)}. ` : sub.state === 'grace' ? 'Your Sellaris payment is due. The till will stop soon. ' : 'Your Sellaris plan has ended, so the till cannot make new sales. '}
       {can(staff, 'settings') ? <NavLink to="/settings/billing" className="underline">{sub.state === 'trial' ? 'Choose a plan' : 'Renew now'}</NavLink> : 'Tell the owner.'}
-    </div>
+    </div></>
   )
 }
 
