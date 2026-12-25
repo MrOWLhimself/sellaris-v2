@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sellaris: till, stock and finance for African businesses</title>
+    <meta name="description" content="Sell, track stock, manage staff and see your profit in one app. The till keeps selling when the network drops." />
+    <meta name="theme-color" content="#6A3CB5" />
+    <link rel="canonical" href="https://sellarisapp.com/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sellarisapp.com/" />
+    <meta property="og:title" content="Sellaris: till, stock and finance for African businesses" />
+    <meta property="og:description" content="Sell, track stock, manage staff and see your profit in one app." />
+    <meta property="og:image" content="https://sellarisapp.com/share.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="./landing.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <div class="hero">
+      <header class="bar wrap">
+        <img src="../src/assets/logo-white.png" alt="Sellaris" width="673" height="160" />
+        <nav aria-label="Main">
+          <a class="login" href="https://v.sellarisapp.com/#/login">Log in</a>
+          <a class="btn btn-light" href="https://v.sellarisapp.com/#/signup">Start free trial</a>
+        </nav>
+      </header>
+
+      <main id="main" class="wrap opening">
+        <div class="pitch">
+          <h1>Every sale, every bottle, every naira accounted for.</h1>
+          <p>Sellaris is one app for your till, stock, staff and money. It keeps selling when the network drops, and it shows you exactly where cash goes missing.</p>
+          <a class="btn btn-light btn-big" href="https://v.sellarisapp.com/#/signup">Start free trial</a>
+        </div>
+
+        <section class="till" aria-label="Try the till">
+          <div class="menu">
+            <p class="hint">Try it. Tap something to sell it.</p>
+            <div class="tiles" id="tiles"></div>
+          </div>
+          <div class="slot">
+            <div class="receipt" id="receipt">
+              <p class="shop">Your business</p>
+              <div class="paper">
+                <ul id="lines"></ul>
+                <p id="done" role="status"></p>
+              </div>
+              <dl>
+                <div><dt>Subtotal</dt><dd id="subtotal"></dd></div>
+                <div><dt>VAT 7.5%</dt><dd id="vat"></dd></div>
+                <div class="total"><dt>Total</dt><dd id="total"></dd></div>
+              </dl>
+              <button type="button" class="btn btn-main" id="sell">Complete sale</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <section class="wrap night">
+      <h2>One long day at the till</h2>
+      <ol>
+        <li>
+          <h3><time>10:00</time> Open the shift</h3>
+          <p>Your cashier counts the float and types it in. From here, Sellaris knows how much cash should be in the drawer.</p>
+        </li>
+        <li>
+          <h3><time>14:00</time> The delivery arrives</h3>
+          <p>Receive the purchase order and stock goes up. The cost of each item updates from what you really paid, so your profit is never a guess.</p>
+        </li>
+        <li class="drop">
+          <h3><time>21:30</time> The network goes</h3>
+          <p>Keep selling. Sales are saved on the till and sent when you're back online, once each.</p>
+        </li>
+        <li>
+          <h3><time>01:00</time> Count and close</h3>
+          <p>The cashier enters the cash in the drawer. Sellaris compares it with what should be there, and a manager has to approve before the shift closes.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="roles">
+      <div class="wrap">
+        <div class="intro">
+          <h2>Trust your staff. Check the money anyway.</h2>
+          <p>Everyone signs in as themselves and sees only what their job needs. Add your own roles too.</p>
+        </div>
+        <table>
+          <thead>
+            <tr><th scope="col">Who can</th><th scope="col">Cashier</th><th scope="col">Manager</th><th scope="col">Owner</th></tr>
+          </thead>
+          <tbody id="roles"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="wrap switch">
+      <div>
+        <h2>Already on Loyverse?</h2>
+        <p>Export your items from Loyverse and import the file into Sellaris. Names, categories, prices, SKUs and barcodes come across. Then count your stock once and start selling.</p>
+      </div>
+      <div>
+        <h2>Not a bar? That's fine.</h2>
+        <p>Pick your business type when you sign up. Shops, restaurants, hotels, salons, pharmacies, fashion stores and wholesalers get the same till, stock and finance tools, and you won't see tables or bar orders unless you need them.</p>
+      </div>
+    </section>
+
+    <section class="last">
+      <div class="wrap">
+        <h2>Set up your business today.</h2>
+        <a class="btn btn-light btn-big" href="https://v.sellarisapp.com/#/signup">Start free trial</a>
+      </div>
+    </section>
+
+    <footer class="wrap">
+      <img src="../src/assets/logo-purple.png" alt="Sellaris" width="673" height="160" />
+      <a href="https://v.sellarisapp.com/#/login">Log in to your business</a>
+    </footer>
+
+    <script type="module" src="./landing.js"></script>
+  </body>
+</html>

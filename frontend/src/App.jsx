@@ -1,4 +1,4 @@
-import { HashRouter, Routes, Route } from 'react-router-dom'
+import { HashRouter, Navigate, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from '@/context/AuthContext'
 import { BranchProvider } from '@/context/BranchContext'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
@@ -44,8 +44,6 @@ import Loyalty from '@/pages/settings/Loyalty'
 import TaxesSettings from '@/pages/settings/TaxesSettings'
 import Receipt from '@/pages/settings/Receipt'
 import Stores from '@/pages/settings/Stores'
-import { AdminGuard } from '@/pages/admin/AdminGuard'
-import SuperAdmin from '@/pages/admin/SuperAdmin'
 import StaffShell from '@/pages/staff/StaffShell'
 import Employees from '@/pages/staff/Employees'
 import AccessRights from '@/pages/staff/AccessRights'
@@ -60,7 +58,6 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/menu/:slug" element={<PublicMenu />} />
-          <Route path="/admin" element={<AdminGuard><SuperAdmin /></AdminGuard>} />
           <Route
             element={
               <ProtectedRoute>
@@ -111,6 +108,7 @@ export default function App() {
               <Route path="stores" element={<Stores />} />
             </Route>
           </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </HashRouter>
       </BranchProvider>

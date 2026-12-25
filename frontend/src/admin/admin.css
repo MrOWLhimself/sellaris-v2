@@ -1,0 +1,8 @@
+@import '../index.css';
+/* The site build runs from /site, so point Tailwind back at the app code. */
+@source '../';
+
+:root {
+  --font-display: 'Lexend Variable', sans-serif;
+  --font-body: 'Lexend Variable', sans-serif;
+}
