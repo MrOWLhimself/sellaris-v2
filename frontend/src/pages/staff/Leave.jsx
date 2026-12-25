@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { get, rpc } from '@/lib/api'
 import { can } from '@/lib/permissions'
-import { fmtDate, today } from '@/lib/format'
+import { fmtDate, fmtMonth, today } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
@@ -34,13 +34,35 @@ export default function Leave() {
       <ErrorText>{saveError || error}</ErrorText>
       <DataTable rows={leave} empty="No leave requests yet." columns={[
         { label: 'Employee', get: (l) => <>{l.employee}{l.reason && <Muted className="block">{l.reason}</Muted>}</> }, { label: 'Type', get: (l) => <span className="capitalize">{l.kind}</span> },
-        { label: 'Dates', get: (l) => `${fmtDate(l.start_date)} to ${fmtDate(l.end_date)}` }, { label: 'Days', right: true, get: (l) => Number(l.days) },
+        { label: 'Dates', get: (l) => <span className="whitespace-nowrap">{fmtDate(l.start_date)} to {fmtDate(l.end_date)}</span> }, { label: 'Days', right: true, get: (l) => Number(l.days) },
         { label: 'Status', get: (l) => (l.status === 'pending'
           ? <span className="flex gap-1.5"><Button size="sm" variant="primary" disabled={busy} onClick={() => decide(l, 'approved')}>Approve</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => decide(l, 'declined')}>Decline</Button></span>
           : <span className="flex gap-2 items-center"><Badge tone={LEAVE_TONE[l.status]}>{LEAVE_NAME[l.status]}</Badge>{l.status === 'approved' && l.start_date > today() && <button className="text-[13px] text-[var(--violet)]" onClick={() => decide(l, 'cancelled')}>Cancel</button>}</span>) },
       ]} />
+      <LeaveCalendar leave={leave.filter((l) => ['approved', 'pending'].includes(l.status))} />
       {adding && <LeaveForm employees={employees} onClose={() => setAdding(false)} onDone={() => { setAdding(false); reload() }} />}
     </div>
+  )
+}
+
+function LeaveCalendar({ leave }) {
+  const [month, setMonth] = useState(today().slice(0, 7))
+  const [y, m] = month.split('-').map(Number)
+  const days = new Date(y, m, 0).getDate(); const first = (new Date(y, m - 1, 1).getDay() + 6) % 7
+  const shift = (n) => { const d = new Date(y, m - 1 + n, 1); setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
+  return (
+    <section className="mt-8">
+      <div className="flex justify-between items-center mb-3"><h2 className="text-[14px] font-medium">Who is away, {fmtMonth(`${month}-01`)}</h2><div className="flex gap-1"><Button size="sm" onClick={() => shift(-1)}>Earlier</Button><Button size="sm" onClick={() => shift(1)}>Later</Button></div></div>
+      <div className="grid grid-cols-7 gap-px bg-[var(--line)] rounded-[var(--radius)] overflow-hidden border border-[var(--line)] text-[12px]">
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <div key={d} className="bg-[var(--surface-2)] px-2 py-1.5 text-[var(--ink-text-muted)]">{d}</div>)}
+        {Array.from({ length: first }, (_, i) => <div key={`x${i}`} className="bg-[var(--surface)]" />)}
+        {Array.from({ length: days }, (_, i) => {
+          const day = `${month}-${String(i + 1).padStart(2, '0')}`; const away = leave.filter((l) => l.start_date <= day && l.end_date >= day)
+          return <div key={day} className={`bg-[var(--surface)] min-h-16 p-1.5 ${day === today() ? 'outline-2 -outline-offset-2 outline-[var(--violet)]' : ''}`}><span>{i + 1}</span>{away.slice(0, 3).map((l) => <div key={l.id} title={`${l.employee}, ${l.kind}`} className={`mt-0.5 px-1 rounded truncate ${l.status === 'approved' ? 'bg-[var(--success-bg)] text-[var(--success)]' : 'bg-[var(--warning-bg)] text-[var(--warning)]'}`}>{l.employee}</div>)}{away.length > 3 && <div className="mt-0.5">+{away.length - 3}</div>}</div>
+        })}
+        {Array.from({ length: (7 - ((first + days) % 7)) % 7 }, (_, i) => <div key={`y${i}`} className="bg-[var(--surface)]" />)}
+      </div>
+    </section>
   )
 }
 

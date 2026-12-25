@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { can } from '@/lib/permissions'
+import { submitAction, WAITING } from '@/lib/actions'
+import { PayLink } from '@/components/PayLink'
 import { rpc, get, getSettings } from '@/lib/api'
 import { naira, fmtDate, fmtTime, whatsappLink } from '@/lib/format'
 import { buildReceiptBytes, printViaBluetooth, printViaSerial, receiptText } from '@/lib/printer'
@@ -48,6 +50,9 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
   const isFinance = can(staff, 'finance')
   const [r, setR] = useState(null)
   const [methods, setMethods] = useState(['cash', 'transfer', 'card'])
+  const [bank, setBank] = useState(null)
+  const [wallet, setWallet] = useState(0)
+  const [online, setOnline] = useState(false)
   const [action, setAction] = useState(null)
   const [done, setDone] = useState(null)
   const { busy, error, setError, save } = useSave()
@@ -55,7 +60,8 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
   async function refresh() { const next = await rpc('till_receipt', { p_order_id: orderId }); setR(next); return next }
   useEffect(() => {
     refresh().catch((e) => setError(e.message))
-    getSettings(staff.tenant_id).then((t) => setMethods(t.payment_types)).catch(() => {})
+    getSettings(staff.tenant_id).then((t) => { setMethods(t.payment_types); setBank(t.settings.bank_transfer) }).catch(() => {})
+    rpc('pay_account', { p_tenant_id: staff.tenant_id }).then((a) => setOnline(!!a)).catch(() => {})
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId])
 
@@ -63,6 +69,11 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
     const ok = await save(async () => { await fn(); const next = await refresh(); onChanged?.(next) })
     if (ok) { setAction(null); setDone(message) }
     return ok
+  }
+  // Refunds, voids and discounts may need someone's yes first.
+  async function ask(kind, payload, note, message) {
+    let now
+    if (await run(async () => { now = await submitAction(staff, kind, { order_id: r.id, ...payload }, note) }, message) && !now) setDone(WAITING)
   }
   async function decide(p, status) {
     if (status === 'rejected' && !window.confirm(`Reject this ${naira(p.amount)} payment? It becomes a debt for the staff member who opened the ticket.`)) return
@@ -72,12 +83,16 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
     }, status === 'confirmed' ? 'Payment confirmed.' : 'Payment rejected.')
   }
 
+  const customerId = r?.customer?.id
+  useEffect(() => { if (customerId) rpc('wallet_info', { p_customer_id: customerId }).then((w) => setWallet(Number(w.balance))).catch(() => {}) }, [customerId, r])
+
   if (!r) return <Modal title="Receipt" onClose={onClose}><ErrorText>{error}</ErrorText>{!error && <Muted>Loading…</Muted>}</Modal>
 
   const open = ['open', 'sent_to_bar'].includes(r.status)
   const owing = open || r.status === 'on_account'
   const live = r.payments.filter((p) => p.status !== 'rejected')
   const left = r.total - live.reduce((s, p) => s + Number(p.amount), 0)
+  const payWith = wallet > 0 ? [...methods, 'wallet'] : methods; const refundWith = customerId ? [...methods, 'wallet'] : methods
   const [label, tone] = STATUS[r.status] || [r.status, 'neutral']
 
   return (
@@ -110,7 +125,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
 
       {r.payments.map((p) => (
         <div key={p.id} className="flex justify-between items-center gap-2 text-[13px] mt-2">
-          <span className="capitalize">{p.method === 'loyalty' ? 'Points' : p.method}, {naira(p.amount)}</span>
+          <span className="capitalize">{p.method === 'loyalty' ? 'Points' : p.method}, {naira(p.amount)}{p.reference && !p.reference.startsWith('pay_') && <Muted className="block normal-case">Reference {p.reference}</Muted>}</span>
           {p.status === 'pending' && isFinance ? (
             <span className="flex gap-1.5">
               <Button size="sm" variant="primary" disabled={busy} onClick={() => decide(p, 'confirmed')}>Confirm</Button>
@@ -128,21 +143,23 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
           <PrintButtons receipt={r} />
           <div className="flex flex-wrap gap-2 mt-3">
             {owing && left > 0 && <Button size="sm" variant="primary" onClick={() => setAction('pay')}>Take payment</Button>}
+            {owing && left > 0 && online && <Button size="sm" onClick={() => setAction('link')}>Pay by QR or link</Button>}
             {open && <Button size="sm" onClick={() => setAction('discount')}>Discount</Button>}
             {open && live.length === 0 && <Button size="sm" onClick={() => setAction('move')}>Split or move</Button>}
             {open && <Button size="sm" onClick={() => setAction('rename')}>Rename</Button>}
             {open && isFinance && <Button size="sm" onClick={() => setAction('account')}>Pay later</Button>}
-            {owing && isFinance && live.length === 0 && <Button size="sm" onClick={() => setAction('void')}>Void</Button>}
-            {r.status === 'settled' && isFinance && <Button size="sm" onClick={() => setAction('refund')}>Refund</Button>}
+            {owing && live.length === 0 && <Button size="sm" onClick={() => setAction('void')}>{isFinance ? 'Void' : 'Ask to void'}</Button>}
+            {r.status === 'settled' && <Button size="sm" onClick={() => setAction('refund')}>{isFinance ? 'Refund' : 'Ask to refund'}</Button>}
           </div>
         </>
       )}
-      {action === 'pay' && <PayForm {...{ methods, left, busy }} onCancel={() => setAction(null)} onSave={(m, a) => run(() => rpc('record_payment', { p_order_id: r.id, p_method: m, p_amount: a }), 'Payment recorded.')} />}
-      {action === 'discount' && <DiscountForm {...{ r, busy }} onCancel={() => setAction(null)} onSave={(t, v, why) => run(() => rpc('discount_order', { p_order_id: r.id, p_type: t, p_value: v, p_reason: why }), v > 0 ? 'Discount applied.' : 'Discount removed.')} />}
+      {action === 'pay' && <PayForm {...{ methods: payWith, left, busy, bank, wallet }} onCancel={() => setAction(null)} onSave={(m, a, ref) => run(() => rpc('take_payment', { p_order_id: r.id, p_method: m, p_amount: a, p_reference: ref || null }), 'Payment recorded.')} />}
+      {action === 'link' && <PayLink kind="order" id={r.id} phone={r.customer?.phone} business={staff.businessName} onPaid={() => refresh().then((n) => onChanged?.(n))} onClose={() => setAction(null)} />}
+      {action === 'discount' && <DiscountForm {...{ r, busy }} onCancel={() => setAction(null)} onSave={(t, v, why) => (v > 0 ? ask('discount', { type: t, value: v, reason: why }, why, 'Discount applied.') : run(() => rpc('discount_order', { p_order_id: r.id, p_type: t, p_value: v, p_reason: why }), 'Discount removed.'))} />}
       {action === 'rename' && <RenameForm {...{ r, busy }} onCancel={() => setAction(null)} onSave={(name) => run(() => rpc('rename_ticket', { p_order_id: r.id, p_label: name }), 'Renamed.')} />}
       {action === 'move' && <MoveForm {...{ r, busy, setError }} onCancel={() => setAction(null)} onSave={(lines, to, name) => run(() => rpc('move_order_lines', { p_order_id: r.id, p_lines: lines, p_to_order_id: to, p_label: name }), 'Items moved.')} />}
-      {action === 'void' && <VoidForm {...{ r, busy, setError }} onCancel={() => setAction(null)} onSave={(lines, why, restock) => run(() => rpc('void_order', { p_order_id: r.id, p_lines: lines, p_reason: why, p_restock: restock }), 'Voided.')} />}
-      {action === 'refund' && <RefundForm {...{ r, busy, methods }} onCancel={() => setAction(null)} onSave={(a, m, why, back) => run(() => rpc('refund_sale', { p_order_id: r.id, p_amount: a, p_method: m, p_reason: why, p_returns: back }), 'Refund recorded.')} />}
+      {action === 'void' && <VoidForm direct={isFinance} {...{ r, busy, setError }} onCancel={() => setAction(null)} onSave={(lines, why, restock) => ask('void', { lines, reason: why, restock }, why, 'Voided.')} />}
+      {action === 'refund' && <RefundForm {...{ r, busy, direct: isFinance, methods: refundWith }} onCancel={() => setAction(null)} onSave={(a, m, why, back) => ask('refund', { amount: a, method: m, reason: why, returns: back }, why, 'Refund recorded.')} />}
       {action === 'account' && <AccountForm {...{ r, busy }} onCancel={() => setAction(null)} onSave={(c, due) => run(() => rpc('put_on_account', { p_order_id: r.id, p_customer_id: c, p_due: due || null }), 'Added to the customer’s account.')} />}
     </Modal>
   )
@@ -153,18 +170,29 @@ const Sum = ({ label, value, strong }) => (
     <span>{label}</span><span className="font-[var(--font-mono)]">{value < 0 ? '-' : ''}{naira(Math.abs(value))}</span>
   </div>
 )
+// What the cashier needs for each way of paying: the bank account, the terminal's reference, the wallet balance.
+export function PayExtras({ method, bank, wallet, reference, onReference }) {
+  if (method === 'transfer') return (
+    <div className="mt-3 text-[13px]">{bank?.number && <p className="mb-3 p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">Ask them to send to <span className="font-medium">{bank.number}</span>, {bank.bank}, {bank.name}</p>}
+      <Field label="Sender or reference"><Input value={reference} maxLength={80} onChange={(e) => onReference(e.target.value)} placeholder="Optional, helps you find it in the bank" /></Field></div>)
+  if (['card', 'pos'].includes(method)) return <Field label="Reference on the terminal slip" className="mt-3"><Input value={reference} maxLength={80} onChange={(e) => onReference(e.target.value)} placeholder="Optional" /></Field>
+  if (method === 'wallet') return <Muted className="block mt-2">They have {naira(wallet)} in their wallet.</Muted>
+  return null
+}
 const submit = (fn) => (e) => { e.preventDefault(); fn() }
 const box = 'mt-3 p-4 bg-[var(--surface-2)] rounded-[var(--radius)]'
 
-function PayForm({ methods, left, busy, onSave, onCancel }) {
+function PayForm({ methods, left, busy, bank, wallet, onSave, onCancel }) {
+  const [ref, setRef] = useState('')
   const [method, setMethod] = useState(methods[0])
   const [amount, setAmount] = useState(String(left))
   return (
-    <form className={box} onSubmit={submit(() => onSave(method, Number(amount)))}>
+    <form className={box} onSubmit={submit(() => onSave(method, Number(amount), ref))}>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Paid by"><Select value={method} onChange={(e) => setMethod(e.target.value)} className="capitalize">{methods.map((m) => <option key={m}>{m}</option>)}</Select></Field>
+        <Field label="Paid by"><Select value={method} onChange={(e) => { setMethod(e.target.value); if (e.target.value === 'wallet') setAmount(String(Math.min(left, wallet))) }} className="capitalize">{methods.map((m) => <option key={m}>{m}</option>)}</Select></Field>
         <Field label="Amount" hint={`${naira(left)} left to pay`}><Input type="number" step="any" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} required /></Field>
       </div>
+      <PayExtras {...{ method, bank, wallet }} reference={ref} onReference={setRef} />
       <SaveBar busy={busy} label="Record payment" onCancel={onCancel} />
     </form>
   )
@@ -233,7 +261,7 @@ function MoveForm({ r, busy, setError, onSave, onCancel }) {
     </form>
   )
 }
-function VoidForm({ r, busy, onSave, onCancel }) {
+function VoidForm({ r, busy, direct, onSave, onCancel }) {
   const [picked, setPicked] = useState({})
   const [all, setAll] = useState(true)
   const [why, setWhy] = useState('')
@@ -244,11 +272,11 @@ function VoidForm({ r, busy, onSave, onCancel }) {
       {!all && <div className="mt-2"><LinePicker lines={r.lines} picked={picked} setPicked={setPicked} /></div>}
       <Field label="Reason" className="my-3"><Input value={why} onChange={(e) => setWhy(e.target.value)} required placeholder="e.g. Customer changed their mind" /></Field>
       <ToggleRow title="Put the items back in stock" desc="Turn off if they were opened, cooked or damaged." checked={restock} onChange={setRestock} />
-      <SaveBar busy={busy} danger disabled={!all && !pickedLines(picked).length} label="Void" onCancel={onCancel} />
+      <SaveBar busy={busy} danger disabled={!all && !pickedLines(picked).length} label={direct ? 'Void' : 'Send request'} onCancel={onCancel} />
     </form>
   )
 }
-function RefundForm({ r, busy, methods, onSave, onCancel }) {
+function RefundForm({ r, busy, direct, methods, onSave, onCancel }) {
   const paid = r.payments.filter((p) => p.status === 'confirmed' && p.method !== 'loyalty').reduce((s, p) => s + Number(p.amount), 0)
   const most = Math.max(paid - r.refunds.reduce((s, f) => s + Number(f.amount), 0), 0)
   const [amount, setAmount] = useState(String(most))
@@ -264,7 +292,7 @@ function RefundForm({ r, busy, methods, onSave, onCancel }) {
       <Field label="Reason" className="my-3"><Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Optional" /></Field>
       <p className="text-[13px] font-medium">Items going back into stock</p>
       <LinePicker lines={r.lines} picked={picked} setPicked={setPicked} max={(l) => l.qty - l.returned} />
-      <SaveBar busy={busy} danger label="Refund" onCancel={onCancel} />
+      <SaveBar busy={busy} danger label={direct ? 'Refund' : 'Send request'} onCancel={onCancel} />
     </form>
   )
 }

@@ -6,6 +6,7 @@ import { fmtDate, naira, today } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
+import { EmployeeExtras } from '@/pages/staff/EmployeeExtras'
 import { DataTable, ErrorText, Field, Heading, Loading, Modal, PageIntro, SaveBar, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
 
 const BLANK = {
@@ -20,14 +21,15 @@ export default function Records() {
   const { staff } = useAuth()
   const [editing, setEditing] = useState(null)
   const { data, error, loading, reload } = useLoad(async () => {
-    const [employees, logins] = await Promise.all([
+    const [employees, logins, departments] = await Promise.all([
       get(supabase.from('employees').select('*').eq('tenant_id', staff.tenant_id).order('name')),
       get(supabase.from('staff').select('id, name').eq('tenant_id', staff.tenant_id).order('name')),
+      get(supabase.from('departments').select('name').eq('tenant_id', staff.tenant_id).order('name')),
     ])
-    return { employees, logins }
+    return { employees, logins, departments }
   }, [staff.tenant_id])
   if (loading) return <Loading />
-  const { employees = [], logins = [] } = data || {}
+  const { employees = [], logins = [], departments = [] } = data || {}
   return (
     <div>
       <PageIntro action={<Button variant="primary" onClick={() => setEditing({})}>Add employee</Button>}>Everyone you pay, including people with no Sellaris login. Only people with the Payroll right see this page.</PageIntro>
@@ -37,12 +39,12 @@ export default function Records() {
         { label: 'Status', get: (e) => <Badge tone={e.end_date && e.end_date < today() ? 'neutral' : 'success'}>{e.end_date ? (e.end_date < today() ? 'Left' : `Leaves ${fmtDate(e.end_date)}`) : 'Working'}</Badge> },
         { label: 'Monthly pay', right: true, get: (e) => naira(monthly(e)) },
       ]} />
-      {editing && <EmployeeForm employee={editing} logins={logins.filter((l) => l.id === editing.staff_id || !employees.some((e) => e.staff_id === l.id))} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload() }} />}
+      {editing && <EmployeeForm employee={editing} departments={departments} logins={logins.filter((l) => l.id === editing.staff_id || !employees.some((e) => e.staff_id === l.id))} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload() }} />}
     </div>
   )
 }
 
-function EmployeeForm({ employee, logins, onClose, onDone }) {
+function EmployeeForm({ employee, logins, departments, onClose, onDone }) {
   const { staff } = useAuth()
   const { busy, error, save } = useSave()
   const [f, setF] = useState(() => Object.fromEntries(Object.keys(BLANK).map((k) => [k, employee[k] ?? BLANK[k]])))
@@ -56,12 +58,14 @@ function EmployeeForm({ employee, logins, onClose, onDone }) {
   const pickLogin = (e) => setF({ ...f, staff_id: e.target.value, name: f.name || logins.find((l) => l.id === e.target.value)?.name || '' })
   return (
     <Modal title={employee.id ? employee.name : 'Add employee'} onClose={onClose} wide>
+      {employee.id && <EmployeeExtras employee={employee} />}
       <form onSubmit={submit}>
         <Heading>Work</Heading>
         <div className="grid sm:grid-cols-2 gap-4 mb-6">
           {field('name', 'Full name', { required: true })}
           <Field label="Sellaris login" hint="Links hours, leave and payslips to their login"><Select value={f.staff_id} onChange={pickLogin}><option value="">No login</option>{logins.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
-          {field('job_title', 'Job title')}{field('department', 'Department')}
+          {field('job_title', 'Job title')}
+          <Field label="Department" hint={departments.length ? undefined : 'Add departments in their own tab'}><Select value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })}><option value="">None</option>{[...new Set([...departments.map((d) => d.name), f.department].filter(Boolean))].map((d) => <option key={d}>{d}</option>)}</Select></Field>
           <Field label="Type of work"><Select value={f.employment_type} onChange={(e) => setF({ ...f, employment_type: e.target.value })}><option value="full_time">Full time</option><option value="part_time">Part time</option><option value="contract">Contract</option></Select></Field>
           {field('leave_days', 'Annual leave days a year', { type: 'number', min: 0 })}
           {field('start_date', 'Started', { type: 'date', required: true })}{field('end_date', 'Last day', { type: 'date', min: f.start_date }, 'Fill in when they leave')}

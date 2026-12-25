@@ -6,7 +6,10 @@ import { can, canAny } from '@/lib/permissions'
 export const CORE_NAV_ITEMS = [
   { to: '/', label: 'Dashboard', end: true },
   { to: '/receipts', label: 'Receipts', needs: ['sales', 'finance'] },
+  { to: '/online-orders', label: 'Online orders', needs: ['sales'], when: (s) => s.onlineOrders },
+  { to: '/approvals', label: 'Approvals' },
   { to: '/inventory', label: 'Inventory', needs: ['inventory'] },
+  { to: '/insights', label: 'Insights', needs: ['finance', 'inventory'] },
   { to: '/finance', label: 'Finance', needs: ['finance', 'sales'] },
   { to: '/shifts', label: 'Shifts', needs: ['shifts'] },
   { to: '/my-work', label: 'My work' },
@@ -35,7 +38,7 @@ export function getNavItems(staff) {
 
   items.push(...CORE_NAV_ITEMS.slice(1)) // Inventory, Finance, Customers, Staff, Settings
   return items
-    .filter((item) => !item.needs || canAny(staff, item.needs))
+    .filter((item) => (!item.needs || canAny(staff, item.needs)) && (!item.when || item.when(staff)))
     // Sales staff only get the Payments page of Finance, so name it that.
     .map((item) => (item.to === '/finance' && !can(staff, 'finance') ? { ...item, label: 'Payments' } : item))
 }

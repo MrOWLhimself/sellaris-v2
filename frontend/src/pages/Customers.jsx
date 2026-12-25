@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
+import { useBranch } from '@/context/BranchContext'
 import { get, getAll, rpc, updateRow } from '@/lib/api'
 import { can } from '@/lib/permissions'
 import { fmtDate, naira, whatsappLink } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
+import { Input, Select } from '@/components/ui/Input'
+import { PayLink } from '@/components/PayLink'
 import { Badge } from '@/components/ui/Badge'
 import { DataTable, ErrorText, Field, Heading, Loading, Modal, Muted, PageIntro, SaveBar, useLoad, useSave } from '@/components/ui/Kit'
 import { ReceiptSheet, STATUS } from '@/components/ReceiptSheet'
@@ -79,6 +81,7 @@ function CustomerForm({ customer, onClose, onDone }) {
             {customer.phone && <a className="text-[var(--violet)]" href={whatsappLink(customer.phone, `Hello ${customer.name}, `)} target="_blank" rel="noreferrer">Message on WhatsApp</a>}
             {(customer.archived_at || can(staff, 'finance') || can(staff, 'settings')) && <button onClick={archive} disabled={busy} className={customer.archived_at ? 'text-[var(--violet)]' : 'text-[var(--danger)]'}>{customer.archived_at ? 'Bring back' : 'Remove customer'}</button>}
           </div>
+          <Wallet customer={customer} />
           <Heading>Recent purchases</Heading>
           {!orders?.length ? <Muted>Nothing bought yet.</Muted> : (
             <ul className="divide-y divide-[var(--line)]">{orders.map((o) => (
@@ -90,5 +93,43 @@ function CustomerForm({ customer, onClose, onDone }) {
         </>
       )}
     </Modal>
+  )
+}
+
+// Money the customer paid in advance. It is theirs until they spend it.
+function Wallet({ customer }) {
+  const { staff } = useAuth()
+  const { activeBranchId } = useBranch()
+  const { busy, error, setError, save } = useSave()
+  const { data, reload } = useLoad(() => rpc('wallet_info', { p_customer_id: customer.id }), [customer.id])
+  const { data: account } = useLoad(() => rpc('pay_account', { p_tenant_id: staff.tenant_id }), [staff.tenant_id])
+  const [act, setAct] = useState(null) // add | out | link
+  const [amount, setAmount] = useState('')
+  const [method, setMethod] = useState('cash')
+  const [key, setKey] = useState('')
+  const [linkFor, setLinkFor] = useState(null)
+  const start = (a) => { setAct(a); setAmount(''); setKey(crypto.randomUUID()); setError(null) }
+  async function submit(e) {
+    e.preventDefault()
+    if (act === 'link') { setLinkFor(Number(amount)); return }
+    if (await save(() => rpc('wallet_move', { p_customer_id: customer.id, p_amount: act === 'out' ? -Number(amount) : Number(amount), p_method: method, p_note: null, p_branch_id: activeBranchId, p_key: key }))) { setAct(null); reload() }
+  }
+  if (!data) return null
+  const balance = Number(data.balance)
+  return (
+    <section className="mb-6">
+      <Heading>Wallet: {naira(balance)}</Heading>
+      <ErrorText>{error}</ErrorText>
+      {!act && <div className="flex flex-wrap gap-2 mb-2"><Button size="sm" onClick={() => start('add')}>Add money</Button>{account && <Button size="sm" onClick={() => start('link')}>Add by QR or link</Button>}{balance > 0 && can(staff, 'finance') && <Button size="sm" onClick={() => start('out')}>Pay out</Button>}</div>}
+      {act && !linkFor && (
+        <form onSubmit={submit} className="p-4 bg-[var(--surface-2)] rounded-[var(--radius)] grid grid-cols-2 gap-3">
+          <Field label={act === 'out' ? 'Amount to pay out' : 'Amount to add'}><Input type="number" min="1" step="0.01" max={act === 'out' ? balance : undefined} value={amount} onChange={(e) => setAmount(e.target.value)} required /></Field>
+          {act !== 'link' && <Field label="Paid by"><Select value={method} onChange={(e) => setMethod(e.target.value)}><option value="cash">Cash</option><option value="transfer">Transfer</option><option value="card">Card</option></Select></Field>}
+          <div className="col-span-2 -mt-3"><SaveBar busy={busy} label={act === 'link' ? 'Show the code' : act === 'out' ? 'Pay out' : 'Add money'} onCancel={() => setAct(null)} /></div>
+        </form>
+      )}
+      {linkFor && <PayLink kind="wallet" id={customer.id} amount={linkFor} phone={customer.phone} business={staff.businessName} onPaid={reload} onClose={() => { setLinkFor(null); setAct(null) }} />}
+      {data.entries.length > 0 && <ul className="divide-y divide-[var(--line)] text-[13px]">{data.entries.slice(0, 6).map((e, i) => <li key={i} className="py-2 flex justify-between"><span>{e.note}<Muted className="block">{fmtDate(e.at)}</Muted></span><span className="tabular-nums">{e.amount < 0 ? '-' : '+'}{naira(Math.abs(e.amount))}</span></li>)}</ul>}
+    </section>
   )
 }

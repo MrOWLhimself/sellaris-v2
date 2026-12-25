@@ -10,6 +10,7 @@ import { Input, Select } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 import { DataTable, ErrorText, Field, Heading, Loading, Modal, PageIntro, SaveBar, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
 
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const joinLink = (email) => `${window.location.origin}${window.location.pathname}#/signup?join=${encodeURIComponent(email)}`
 
 export default function Employees() {
@@ -19,7 +20,7 @@ export default function Employees() {
   const [invite, setInvite] = useState(null)
   const { data, error, loading, reload } = useLoad(async () => {
     const [people, invites, roles, branches] = await Promise.all([
-      get(supabase.from('staff').select('id, name, role, role_id, branch_id, active, roles(name), branches(name)').eq('tenant_id', staff.tenant_id).order('created_at')),
+      get(supabase.from('staff').select('id, name, role, role_id, branch_id, active, work_times, roles(name), branches(name)').eq('tenant_id', staff.tenant_id).order('created_at')),
       get(supabase.from('staff_invitations').select('id, email, created_at, roles(name)').eq('tenant_id', staff.tenant_id).eq('accepted', false).is('cancelled_at', null).order('created_at', { ascending: false })),
       get(supabase.from('roles').select('id, name').eq('tenant_id', staff.tenant_id).order('name')),
       get(supabase.from('branches').select('id, name').eq('tenant_id', staff.tenant_id).eq('is_warehouse', false).is('archived_at', null).order('name')),
@@ -105,11 +106,15 @@ function StaffForm({ person, roles, branches, onClose, onDone }) {
   const { staff, refreshStaff } = useAuth()
   const { busy, error, save } = useSave()
   const [f, setF] = useState({ name: person.name, role_id: person.role_id || roles.find((r) => r.name.toLowerCase() === person.role)?.id || '', branch_id: person.branch_id || '', active: person.active })
+  const [times, setTimes] = useState(person.work_times)
   const isOwner = person.roles?.name === 'Owner' || person.role === 'owner'
   const isMe = person.id === staff.id
   async function submit(e) {
     e.preventDefault()
-    if (await save(() => rpc('update_staff_member', { p_staff_id: person.id, p_name: f.name, p_role_id: f.role_id, p_branch_id: f.branch_id || null, p_active: f.active }))) {
+    if (await save(async () => {
+      await rpc('update_staff_member', { p_staff_id: person.id, p_name: f.name, p_role_id: f.role_id, p_branch_id: f.branch_id || null, p_active: f.active })
+      if (JSON.stringify(times) !== JSON.stringify(person.work_times)) await rpc('set_work_times', { p_staff_id: person.id, p_times: times })
+    })) {
       if (isMe) refreshStaff()
       onDone()
     }
@@ -123,6 +128,17 @@ function StaffForm({ person, roles, branches, onClose, onDone }) {
           <Field label="Store"><Select value={f.branch_id} onChange={(e) => setF({ ...f, branch_id: e.target.value })}><option value="">None</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
         </div>
         {!isOwner && !isMe && <ToggleRow title="Can sign in" desc="Turn off when someone leaves. Their past sales stay." checked={f.active} onChange={(v) => setF({ ...f, active: v })} />}
+        <div>
+          <ToggleRow title="Has set work times" desc="Shows when they are late, miss a day or work extra." checked={!!times} onChange={(v) => setTimes(v ? { days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00' } : null)} />
+          {times && (
+            <div className="grid grid-cols-2 gap-4 mt-3">
+              <fieldset className="col-span-2"><legend className="text-[13px] text-[var(--ink-text-muted)] mb-1.5">Work days</legend><div className="flex flex-wrap gap-1.5">{DAYS.map((d, i) => { const on = times.days.includes(i + 1); return (
+                <button key={d} type="button" aria-pressed={on} onClick={() => setTimes({ ...times, days: on ? times.days.filter((x) => x !== i + 1) : [...times.days, i + 1].sort() })} className={`w-11 h-9 rounded-[var(--radius)] text-[13px] ${on ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface-3)]'}`}>{d}</button>) })}</div></fieldset>
+              <Field label="Starts"><Input type="time" value={times.start} onChange={(e) => setTimes({ ...times, start: e.target.value })} required /></Field>
+              <Field label="Ends" hint={times.end < times.start ? 'The next morning' : undefined}><Input type="time" value={times.end} onChange={(e) => setTimes({ ...times, end: e.target.value })} required /></Field>
+            </div>
+          )}
+        </div>
         <ErrorText>{error}</ErrorText>
         <SaveBar busy={busy} onCancel={onClose} />
       </form>

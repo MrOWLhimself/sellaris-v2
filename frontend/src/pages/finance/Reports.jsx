@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet, useOutletContext } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
+import { rpc } from '@/lib/api'
 import { downloadCsv, fmtDate, naira } from '@/lib/format'
 import { lagosDay, loadPayments, loadRefunds, loadSales } from '@/lib/sales'
 import { DateRangePicker, daysAgo } from '@/components/ui/DateRangePicker'
@@ -10,9 +11,9 @@ import { DataTable, ErrorText, Loading, Tabs, useLoad } from '@/components/ui/Ki
 
 const tabs = [
   { to: '/finance/reports', label: 'Sales by day', end: true }, { to: '/finance/reports/by-item', label: 'By item' }, { to: '/finance/reports/by-category', label: 'By category' },
-  { to: '/finance/reports/by-employee', label: 'By employee' }, { to: '/finance/reports/by-payment-type', label: 'By payment type' }, { to: '/finance/reports/discounts', label: 'Discounts' }, { to: '/finance/reports/taxes', label: 'VAT' },
+  { to: '/finance/reports/by-employee', label: 'By employee' }, { to: '/finance/reports/by-payment-type', label: 'By payment type' }, { to: '/finance/reports/discounts', label: 'Discounts' }, { to: '/finance/reports/taxes', label: 'VAT' }, { to: '/finance/reports/by-store', label: 'Profit by store' },
 ]
-const METHODS = { pos: 'POS', loyalty: 'Points' }
+const METHODS = { pos: 'POS', loyalty: 'Points', online: 'Online', wallet: 'Wallet' }
 
 // Holds the dates, so they stay the same from one report to the next.
 export default function Reports() {
@@ -82,3 +83,20 @@ export const Discounts = () => <Report name="discounts" empty="No discounts in t
   columns={[text('Receipt', (o) => `#${o.receipt_no}`), text('Day', (o) => fmtDate(o.at)), text('Employee', (o) => o.staff?.name || ''), text('Reason', (o) => o.discount_reason || 'None given'), money('Before discount', (o) => o.subtotal), money('Discount', (o) => o.discount)]} />
 export const Vat = () => <Report name="vat" load={async (t, a, b) => group(await loadSales(t, a, b), (o) => String(Number(o.vat_rate || 0)), (o) => ({ sales: o.net, vat: o.vat }))}
   columns={[text('VAT rate', (r) => `${Math.round(r.name * 10000) / 100}%`), money('Sales before VAT', (r) => r.sales), money('VAT charged', (r) => r.vat)]} />
+
+export function ByStore() {
+  const { staff } = useAuth()
+  const { from, to } = useOutletContext()
+  const { data, error, loading } = useLoad(() => rpc('store_profit', { p_tenant_id: staff.tenant_id, p_from: from, p_to: to }), [staff.tenant_id, from, to])
+  if (loading) return <Loading />
+  const sum = (k) => (data || []).reduce((s, r) => s + Number(r[k]), 0)
+  return (
+    <>
+      <ErrorText>{error}</ErrorText>
+      <DataTable rows={data || []} empty="Nothing recorded in these dates." columns={[
+        { label: 'Store', get: (r) => r.store }, { label: 'Sales, less VAT and refunds', right: true, get: (r) => naira(r.sales) }, { label: 'Cost of goods', right: true, get: (r) => naira(r.goods) }, { label: 'Running costs', right: true, get: (r) => naira(r.costs) }, { label: 'Profit', right: true, get: (r) => naira(r.profit) },
+      ]} foot={['Total', naira(sum('sales')), naira(sum('goods')), naira(sum('costs')), naira(sum('profit'))]} />
+      <p className="text-[12px] text-[var(--ink-text-muted)] mt-3">Wages and other costs not tied to one store are under “Shared by all stores”.</p>
+    </>
+  )
+}

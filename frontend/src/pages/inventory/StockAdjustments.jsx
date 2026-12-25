@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { stockable } from '@/lib/api'
+import { submitAction, WAITING } from '@/lib/actions'
+import { GoodText } from '@/components/ui/Kit'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Label, Select, Input } from '@/components/ui/Input'
@@ -29,6 +31,7 @@ export default function StockAdjustments() {
   const [notes, setNotes] = useState('')
   const [lines, setLines] = useState([{ itemId: '', qty: '' }])
   const [saving, setSaving] = useState(false)
+  const [said, setSaid] = useState(null)
 
   async function loadAll() {
     setLoading(true)
@@ -70,24 +73,12 @@ export default function StockAdjustments() {
     }
     setSaving(true)
 
-    const { data: adj, error: adjErr } = await supabase
-      .from('stock_adjustments')
-      .insert({ tenant_id: staff.tenant_id, branch_id: branchId, reason, notes, created_by: staff.id })
-      .select('id')
-      .single()
-
-    if (adjErr) { setError(adjErr.message); setSaving(false); return }
-
-    const { error: linesErr } = await supabase.from('stock_adjustment_items').insert(
-      validLines.map((l) => ({
-        stock_adjustment_id: adj.id,
-        item_id: l.itemId,
-        qty_change: isPositiveReason ? Number(l.qty) : -Number(l.qty),
-      }))
-    )
-
+    let done
+    try {
+      done = await submitAction(staff, 'stock', { branch_id: branchId, reason, note: notes, lines: validLines.map((l) => ({ item_id: l.itemId, qty: isPositiveReason ? Number(l.qty) : -Number(l.qty) })) }, notes)
+    } catch (err) { setError(err.message); setSaving(false); return }
     setSaving(false)
-    if (linesErr) { setError(linesErr.message); return }
+    setSaid(done ? null : WAITING)
 
     setLines([{ itemId: '', qty: '' }])
     setNotes('')
@@ -101,13 +92,14 @@ export default function StockAdjustments() {
     <div>
       <div className="flex justify-between items-center mb-4">
         <p className="text-[13px] text-[var(--ink-text-muted)]">
-          Correct stock for damage, loss, theft, or manual counts — outside the normal purchase/transfer flow.
+          Correct stock for damage, loss, theft, or counting mistakes, outside normal purchases and transfers.
         </p>
         <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
           {showForm ? 'Cancel' : '+ New adjustment'}
         </Button>
       </div>
 
+      <GoodText>{said}</GoodText>
       {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
 
       {showForm && (

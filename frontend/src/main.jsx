@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase'
 async function readEmailLink() {
   // Paystack sends the payer back with ?reference=... in the address.
   const paid = new URLSearchParams(window.location.search).get('reference')
+  if (paid?.startsWith('pay_')) { window.history.replaceState(null, '', `${window.location.pathname}#/paid?reference=${encodeURIComponent(paid)}`); return }
   if (paid) { window.history.replaceState(null, '', `${window.location.pathname}#/settings/billing?reference=${encodeURIComponent(paid)}`); return }
   const params = new URLSearchParams(window.location.hash.replace(/^#\/?/, ''))
   if (!params.has('access_token') && !params.has('error_description')) return

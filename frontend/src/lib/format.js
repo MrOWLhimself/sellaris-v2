@@ -1,4 +1,4 @@
-export const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`
+export const naira = (n) => `${Number(n) < 0 ? '-' : ''}₦${Math.abs(Number(n || 0)).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`
 
 // Today's date where the business is, not in UTC (they differ after 11pm).
 export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
@@ -27,3 +27,6 @@ export function whatsappLink(phone, text) {
   if (p.startsWith('0')) p = `234${p.slice(1)}`
   return `https://wa.me/${p}?text=${encodeURIComponent(text)}`
 }
+
+// The customer's page for a business. A table's code opens it with that table filled in.
+export const menuLink = (slug, table) => `${window.location.origin}${window.location.pathname}#/menu/${slug}${table ? `?table=${encodeURIComponent(table)}` : ''}`

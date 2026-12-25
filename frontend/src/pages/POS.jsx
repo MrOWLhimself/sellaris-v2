@@ -38,7 +38,7 @@ function writeStore(store, key, value) {
 }
 
 async function loadTill(tenantId, branchId) {
-  const [settings, categories, items, stock, groups, links] = await Promise.all([
+  const [settings, categories, items, stock, groups, links, tables] = await Promise.all([
     getSettings(tenantId),
     get(supabase.from('categories').select('id, name, sort_order, station').eq('tenant_id', tenantId).order('sort_order')),
     getAll(() => supabase.from('items').select('id, name, price, low_stock_threshold, category_id, representation_type, color, image_url, sku, barcode, track_stock, is_active, parent_item_id, variant_label')
@@ -46,10 +46,11 @@ async function loadTill(tenantId, branchId) {
     getAll(() => supabase.from('item_stock').select('item_id, stock').eq('branch_id', branchId).order('item_id')),
     get(supabase.from('modifier_groups').select('id, name, min_select, max_select, modifier_options(id, name, price, sort_order)').eq('tenant_id', tenantId).order('name')),
     getAll(() => supabase.from('item_modifier_groups').select('item_id, group_id').order('item_id').order('group_id')),
+    get(supabase.from('dining_tables').select('id, name, area, seats').eq('branch_id', branchId).order('sort').order('name')),
   ])
   const { vat_rate, payment_types, settings: s } = settings
   return {
-    vatRate: Number(vat_rate ?? 0.075), paymentTypes: payment_types.length ? payment_types : ['cash'], settings: s, categories, items, links,
+    vatRate: Number(vat_rate ?? 0.075), paymentTypes: payment_types.length ? payment_types : ['cash'], settings: s, categories, items, links, tables,
     stock: Object.fromEntries(stock.map((r) => [r.item_id, Number(r.stock)])),
     groups: groups.map((g) => ({ ...g, options: [...g.modifier_options].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)) })),
   }
@@ -225,7 +226,9 @@ export default function POS() {
     const p = phone.trim()
     if (!p || !navigator.onLine) { setCustomer(null); return }
     const { data } = await supabase.from('customers').select('id, name, phone, loyalty_points').eq('tenant_id', staff.tenant_id).eq('phone', p).is('archived_at', null).order('created_at').limit(1)
-    setCustomer(data?.[0] ? { ...data[0], points: Number(data[0].loyalty_points) } : null)
+    const found = data?.[0]
+    const wallet = found ? await rpc('wallet_info', { p_customer_id: found.id }).then((w) => Number(w.balance), () => 0) : 0
+    setCustomer(found ? { ...found, points: Number(found.loyalty_points), wallet } : null)
   }
 
   // ---------- Second screen ----------
@@ -334,6 +337,7 @@ export default function POS() {
           </div>
           <div className="flex gap-2">
             {settings.customer_display && <Button size="sm" onClick={() => window.open('#/display', 'sellaris-display', 'width=1000,height=700')}>Customer screen</Button>}
+            {till.tables?.length > 0 && <Button size="sm" onClick={() => setDialog('tables')} disabled={!online}>Tables</Button>}
             <Button size="sm" onClick={() => setDialog('tickets')} disabled={!online}>Open tickets</Button>
           </div>
         </div>
@@ -393,7 +397,7 @@ export default function POS() {
                 {(hasTables || settings.dining_options) && <Select value={orderType} onChange={(e) => { setOrderType(e.target.value); changed() }} aria-label="Order type" className="bg-[var(--surface)]">{types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</Select>}
                 <div className="col-span-2">
                   <Input type="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setCustomer(null); changed() }} onBlur={lookUpCustomer} placeholder="Customer phone, for points and accounts (optional)" aria-label="Customer phone" className="bg-[var(--surface)]" />
-                  {customer && <Muted className="block mt-1">{customer.name}, {customer.points} points</Muted>}
+                  {customer && <Muted className="block mt-1">{customer.name}, {customer.points} points{customer.wallet > 0 ? `, ${naira(customer.wallet)} in their wallet` : ''}</Muted>}
                 </div>
               </div>
             )}
@@ -469,10 +473,13 @@ export default function POS() {
 
       {dialog === 'options' && choosing && <ItemOptions item={choosing} soldOut={soldOut} onClose={() => setDialog(null)} onAdd={(line) => { setDialog(null); addLine(line) }} />}
       {dialog === 'scan' && <Scanner onCode={applyCode} onClose={() => setDialog(null)} />}
-      {dialog === 'pay' && <PayDialog total={totals.total} methods={till.paymentTypes} customer={customer} pointValue={Number(settings.loyalty_point_value ?? 1)} online={online} busy={saving} error={saleError} onClose={() => setDialog(null)} onPay={save} />}
+      {dialog === 'pay' && <PayDialog total={totals.total} methods={till.paymentTypes} bank={settings.bank_transfer} customer={customer} pointValue={Number(settings.loyalty_point_value ?? 1)} online={online} busy={saving} error={saleError} onClose={() => setDialog(null)} onPay={save} />}
       {dialog === 'discount' && <DiscountDialog {...{ discount, isFinance, limit }} subtotal={totals.subtotal} onClose={() => setDialog(null)} onSave={(d) => { changed(); setDiscount(d); setDialog(null) }} />}
       {dialog === 'tickets' && <Tickets tenantId={staff.tenant_id} branchId={activeBranchId} onClose={() => setDialog(null)} onView={(id) => { setDialog(null); setOpenReceipt(id) }}
         onAdd={(t) => { if (done) resetOrder(); changed(); setDiscount(null); setTicket({ id: t.id, label: t.table_label || `receipt ${t.receipt_no}` }); setDialog(null) }} />}
+      {dialog === 'tables' && <Tables tables={till.tables} tenantId={staff.tenant_id} branchId={activeBranchId} onClose={() => setDialog(null)} onView={(id) => { setDialog(null); setOpenReceipt(id) }}
+        onFree={(name) => { if (done || ticket) resetOrder(); changed(); setLabel(name); setOrderType('table'); setDialog(null) }}
+        onAdd={(t) => { if (done) resetOrder(); changed(); setDiscount(null); setTicket({ id: t.id, label: t.table_label }); setDialog(null) }} />}
       {openReceipt && <ReceiptSheet orderId={openReceipt} onClose={() => setOpenReceipt(null)} onChanged={(r) => { setReloadKey((k) => k + 1); setDone((d) => (d?.receipt.id === r.id ? { ...d, receipt: r } : d)) }} />}
     </div>
   )
@@ -525,6 +532,37 @@ function DiscountDialog({ discount, isFinance, limit, subtotal, onSave, onClose 
           <Button type="submit" variant="primary" disabled={over || bad}>Apply</Button>
         </div>
       </form>
+    </Modal>
+  )
+}
+
+// Tables grouped by area. A table is busy while an open ticket carries its name.
+function Tables({ tables, tenantId, branchId, onFree, onAdd, onView, onClose }) {
+  const [open, setOpen] = useState(null)
+  const [error, setError] = useState(null)
+  const [chosen, setChosen] = useState(null)
+  useEffect(() => {
+    rpc('list_receipts', { p_tenant_id: tenantId, p_branch_id: branchId, p_search: null, p_status: 'open', p_limit: 200, p_offset: 0 }).then(setOpen).catch((e) => setError(e.message))
+  }, [tenantId, branchId])
+  const at = (t) => (open || []).filter((o) => (o.table_label || '').trim().toLowerCase() === t.name.toLowerCase())
+  const areas = [...new Set(tables.map((t) => t.area))]
+  if (chosen) return (
+    <Modal title={chosen.name} onClose={() => setChosen(null)}>
+      <ul className="divide-y divide-[var(--line)] mb-4">{at(chosen).map((o) => <li key={o.id} className="py-3 flex items-center justify-between gap-3"><div><div className="text-[14px] font-medium">Receipt {o.receipt_no}</div><Muted>{naira(o.total)}, {o.staff}</Muted></div><div className="flex gap-2"><Button size="sm" onClick={() => onAdd(o)}>Add items</Button><Button size="sm" variant="primary" onClick={() => onView(o.id)}>Open</Button></div></li>)}</ul>
+      <Button onClick={() => onFree(chosen.name)}>Start another bill here</Button>
+    </Modal>
+  )
+  return (
+    <Modal title="Tables" onClose={onClose} wide>
+      <ErrorText>{error}</ErrorText>
+      {!open ? !error && <Muted>Loading…</Muted> : areas.map((a) => (
+        <section key={a} className="mb-5"><h3 className="text-[13px] font-medium mb-2">{a}</h3>
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">{tables.filter((t) => t.area === a).map((t) => {
+            const bills = at(t); const total = bills.reduce((s, o) => s + Number(o.total) - Number(o.paid), 0)
+            return <button key={t.id} onClick={() => (bills.length ? setChosen(t) : onFree(t.name))} className={`min-h-20 p-3 rounded-[var(--radius)] text-left border ${bills.length ? 'bg-[var(--violet)] border-[var(--violet)] text-white' : 'bg-[var(--surface-2)] border-[var(--line)] hover:border-[var(--violet)]'}`}>
+              <span className="block text-[14px] font-medium">{t.name}</span><span className="block text-[12px] opacity-85">{bills.length ? naira(total) : `Free${t.seats ? `, ${t.seats} seats` : ''}`}</span></button>
+          })}</div></section>
+      ))}
     </Modal>
   )
 }

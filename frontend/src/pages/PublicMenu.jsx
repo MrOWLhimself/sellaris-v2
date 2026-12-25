@@ -1,102 +1,127 @@
-import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { supabase } from '@/lib/supabase'
+import { useMemo, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { rpc } from '@/lib/api'
+import { naira } from '@/lib/format'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
 import { Logo } from '@/components/ui/Logo'
+import { ErrorText, Field, Modal, Muted, useLoad, useSave } from '@/components/ui/Kit'
 
-const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
+const readSaved = (k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* private window */ } }
+export const PublicFrame = ({ children }) => <div className="min-h-screen bg-[var(--ink)] text-[var(--ink-text)] px-4 py-8"><div className="max-w-[620px] mx-auto">{children}<div className="flex items-center justify-center gap-2 text-[12px] text-[var(--ink-text-muted)] mt-12 pb-20">Powered by <Logo className="h-4" /></div></div></div>
 
 export default function PublicMenu() {
   const { slug } = useParams()
-  const [items, setItems] = useState([])
-  const [businessName, setBusinessName] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      setLoading(true)
-      const { data, error } = await supabase
-        .from('public_menu_items')
-        .select('id, name, price, category_name, business_name, representation_type, color, image_url')
-        .eq('tenant_slug', slug)
-        .order('category_name')
-
-      if (cancelled) return
-      if (error || !data || data.length === 0) {
-        setNotFound(true)
-        setLoading(false)
-        return
-      }
-      setBusinessName(data[0].business_name)
-      setItems(data)
-      setLoading(false)
-    }
-    load()
-    return () => { cancelled = true }
-  }, [slug])
-
-  // Public page: its own minimal dark theme, not wrapped in the staff AppShell
-  const grouped = items.reduce((acc, item) => {
-    const cat = item.category_name || 'Menu'
-    if (!acc[cat]) acc[cat] = []
-    acc[cat].push(item)
-    return acc
-  }, {})
-
+  const [params] = useSearchParams()
+  const table = params.get('table')
+  const { data: shop, error, loading } = useLoad(() => rpc('public_shop', { p_slug: slug }), [slug])
+  const cartKey = `sellaris-basket-${slug}`
+  const [cart, setCartState] = useState(() => readSaved(cartKey) || [])
+  const [choosing, setChoosing] = useState(null)
+  const [checkout, setCheckout] = useState(false)
+  const setCart = (c) => { setCartState(c); keep(cartKey, c) }
+  const groups = useMemo(() => {
+    const by = new Map()
+    for (const i of shop?.items || []) { const k = i.category || 'Menu'; by.set(k, [...(by.get(k) || []), i]) }
+    return [...by]
+  }, [shop])
+  if (loading) return <PublicFrame><Muted className="block text-center pt-16">Loading menu…</Muted></PublicFrame>
+  if (!shop) return <PublicFrame><p className="text-center pt-16 text-[14px]">{error || 'This menu is not available. Check the link with the business.'}</p></PublicFrame>
+  const known = new Set(shop.items.flatMap((i) => [i.id, ...i.variants.map((v) => v.id)]))
+  const basket = cart.filter((c) => known.has(c.item_id))
+  const count = basket.reduce((s, c) => s + c.qty, 0); const sum = basket.reduce((s, c) => s + c.qty * c.price, 0)
+  function add(line) {
+    const same = (c) => c.item_id === line.item_id && !c.note && !line.note && JSON.stringify(c.options) === JSON.stringify(line.options)
+    setCart(basket.some(same) ? basket.map((c) => (same(c) ? { ...c, qty: c.qty + line.qty } : c)) : [...basket, line]); setChoosing(null)
+  }
+  const choose = (i) => (i.variants.length || i.groups.length ? setChoosing(i) : add({ item_id: i.id, name: i.name, price: Number(i.price), qty: 1, options: [], extras: [] }))
   return (
-    <div className="min-h-screen bg-[var(--ink)] text-[var(--ink-text)] p-6">
-      <div className="max-w-[560px] mx-auto pt-8">
-        {loading ? (
-          <p className="text-[13px] text-[var(--ink-text-muted)] text-center">Loading menu…</p>
-        ) : notFound ? (
-          <div className="text-center pt-16">
-            <Logo className="h-8 mx-auto mb-4" />
-            <p className="text-[13px] text-[var(--ink-text-muted)]">
-              No menu found for "{slug}".
-            </p>
-          </div>
-        ) : (
-          <>
-            <div className="text-center mb-8">
-              <h1 className="font-[var(--font-display)] text-[26px] font-medium mb-1">{businessName}</h1>
-              <p className="text-[12px] text-[var(--ink-text-faint)] font-[var(--font-mono)]">Menu</p>
-            </div>
+    <PublicFrame>
+      <header className="mb-8">
+        <h1 className="font-[var(--font-display)] text-[28px] font-medium">{shop.name}</h1>
+        {shop.store?.address && <Muted className="block">{shop.store.address}</Muted>}
+        {table && <p className="text-[14px] mt-2">You are ordering for <span className="font-medium">{table}</span>.</p>}
+        {shop.message && <p className="text-[13.5px] mt-3 p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">{shop.message}</p>}
+      </header>
+      {shop.items.length === 0 && <Muted>There is nothing on this menu yet.</Muted>}
+      {groups.map(([name, items]) => (
+        <section key={name} className="mb-8"><h2 className="text-[16px] font-medium mb-1">{name}</h2>
+          <ul className="divide-y divide-[var(--line)]">{items.map((i) => {
+            const out = i.variants.length ? i.variants.every((v) => v.out) : i.out
+            return (
+              <li key={i.id} className="flex items-center gap-3 py-3">
+                {i.look === 'image' && i.image_url ? <img src={i.image_url} alt="" loading="lazy" className="w-14 h-14 rounded-[var(--radius)] object-cover shrink-0" /> : <span aria-hidden="true" className="w-14 h-14 rounded-[var(--radius)] shrink-0 flex items-center justify-center text-[18px] text-white" style={{ backgroundColor: i.color || 'var(--violet)' }}>{i.name[0]?.toUpperCase()}</span>}
+                <div className="flex-1 min-w-0"><div className="text-[14.5px] font-medium">{i.name}</div>{i.description && <Muted className="block">{i.description}</Muted>}<div className="text-[13.5px] mt-0.5">{i.variants.length ? `From ${naira(Math.min(...i.variants.map((v) => v.price)))}` : naira(i.price)}</div></div>
+                {out ? <Muted>Sold out</Muted> : shop.ordering && <Button size="sm" aria-label={`Add ${i.name}`} onClick={() => choose(i)}>Add</Button>}
+              </li>)
+          })}</ul></section>
+      ))}
+      {shop.ordering && count > 0 && <div className="fixed inset-x-0 bottom-0 p-3 bg-[var(--surface)] border-t border-[var(--line)]"><Button variant="primary" size="lg" className="w-full max-w-[620px] mx-auto flex justify-between" onClick={() => setCheckout(true)}><span>See your order, {count} {count === 1 ? 'item' : 'items'}</span><span>{naira(sum)}</span></Button></div>}
+      {choosing && <Choose item={choosing} onClose={() => setChoosing(null)} onAdd={add} />}
+      {checkout && <Checkout {...{ shop, slug, table, basket, setCart, sum }} onClose={() => setCheckout(false)} />}
+    </PublicFrame>
+  )
+}
 
-            {Object.entries(grouped).map(([category, catItems]) => (
-              <div key={category} className="mb-7">
-                <h2 className="text-[12px] text-[var(--gold)] mb-3">{category}</h2>
-                <div className="flex flex-col gap-3">
-                  {catItems.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--line)]">
-                      <div className="flex items-center gap-3 min-w-0">
-                        {item.representation_type === 'image' && item.image_url ? (
-                          <img src={item.image_url} alt="" className="w-10 h-10 rounded-[var(--radius-sm)] object-cover shrink-0" />
-                        ) : (
-                          <span
-                            className="w-10 h-10 rounded-[var(--radius-sm)] shrink-0 flex items-center justify-center text-[13px] font-[var(--font-display)] text-white/90"
-                            style={{ backgroundColor: item.color || '#6A3CB5' }}
-                          >
-                            {item.name.charAt(0).toUpperCase()}
-                          </span>
-                        )}
-                        <span className="text-[14px] truncate">{item.name}</span>
-                      </div>
-                      <span className="font-[var(--font-mono)] text-[13px] text-[var(--ink-text-muted)] whitespace-nowrap">
-                        {naira(item.price)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
+function Choose({ item, onClose, onAdd }) {
+  const open = item.variants.filter((v) => !v.out)
+  const [variant, setVariant] = useState(open.length === 1 ? open[0] : null)
+  const [picked, setPicked] = useState({})
+  const [qty, setQty] = useState(1)
+  const [note, setNote] = useState('')
+  const base = Number(item.variants.length ? variant?.price || 0 : item.price)
+  const extras = item.groups.flatMap((g) => g.options.filter((o) => picked[g.id]?.includes(o.id)))
+  const price = base + extras.reduce((s, o) => s + Number(o.price), 0)
+  const ok = (!item.variants.length || variant) && item.groups.every((g) => (picked[g.id]?.length || 0) >= g.min)
+  function tick(g, id) {
+    const now = picked[g.id] || []
+    const next = now.includes(id) ? now.filter((x) => x !== id) : g.max === 1 ? [id] : now.length < g.max ? [...now, id] : now
+    setPicked({ ...picked, [g.id]: next })
+  }
+  const row = 'flex items-center gap-3 py-2.5 text-[14px] cursor-pointer'
+  return (
+    <Modal title={item.name} onClose={onClose}>
+      {item.variants.length > 0 && <fieldset className="mb-5"><legend className="text-[13px] font-medium mb-1">Choose one</legend>{item.variants.map((v) => <label key={v.id} className={`${row} ${v.out ? 'opacity-50' : ''}`}><input type="radio" name="variant" disabled={v.out} checked={variant?.id === v.id} onChange={() => setVariant(v)} className="w-4 h-4 accent-[var(--violet)]" /><span className="flex-1">{v.label}{v.out ? ', sold out' : ''}</span>{naira(v.price)}</label>)}</fieldset>}
+      {item.groups.map((g) => <fieldset key={g.id} className="mb-5"><legend className="text-[13px] font-medium mb-1">{g.name} <Muted>{g.min > 0 ? (g.min === 1 ? 'Choose at least one' : `Choose at least ${g.min}`) : 'Optional'}</Muted></legend>{g.options.map((o) => <label key={o.id} className={row}><input type="checkbox" checked={!!picked[g.id]?.includes(o.id)} onChange={() => tick(g, o.id)} className="w-4 h-4 accent-[var(--violet)]" /><span className="flex-1">{o.name}</span>{Number(o.price) > 0 && `+${naira(o.price)}`}</label>)}</fieldset>)}
+      <Field label="Note"><Input value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder="Optional, e.g. no onions" /></Field>
+      <div className="flex items-center gap-3 mt-5"><Stepper qty={qty} onChange={(q) => setQty(Math.max(q, 1))} name={item.name} />
+        <Button variant="primary" className="flex-1" disabled={!ok} onClick={() => onAdd({ item_id: variant?.id || item.id, name: variant ? `${item.name}, ${variant.label}` : item.name, price, qty, options: extras.map((o) => o.id), extras: extras.map((o) => o.name), note: note.trim() })}>Add {naira(price * qty)}</Button></div>
+    </Modal>
+  )
+}
+const Stepper = ({ qty, onChange, name }) => <div className="flex items-center gap-1"><Button size="sm" type="button" aria-label={`One less ${name}`} onClick={() => onChange(qty - 1)}>−</Button><span className="w-7 text-center text-[14px] tabular-nums">{qty}</span><Button size="sm" type="button" aria-label={`One more ${name}`} disabled={qty >= 50} onClick={() => onChange(qty + 1)}>+</Button></div>
 
-            <div className="flex items-center justify-center gap-2 text-[12px] text-[var(--ink-text-muted)] mt-10 mb-6">
-              Powered by <Logo className="h-4" />
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+function Checkout({ shop, slug, table, basket, setCart, sum, onClose }) {
+  const navigate = useNavigate()
+  const { busy, error, save } = useSave()
+  const [key] = useState(() => crypto.randomUUID())
+  const kinds = table ? ['table'] : [...(shop.pickup ? ['pickup'] : []), ...(shop.delivery ? ['delivery'] : [])]
+  const [f, setF] = useState(() => ({ name: '', phone: '', address: '', ...readSaved('sellaris-me'), note: '', kind: kinds[0] }))
+  const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const fee = f.kind === 'delivery' ? Number(shop.delivery_fee || 0) : 0
+  const total = Math.round((sum + fee) * (1 + Number(shop.vat_rate))); const vat = total - sum - fee
+  const setQty = (i, q) => { const next = q < 1 ? basket.filter((_, j) => j !== i) : basket.map((c, j) => (j === i ? { ...c, qty: q } : c)); setCart(next); if (!next.length) onClose() }
+  async function submit(e) {
+    e.preventDefault()
+    if (await save(() => rpc('place_online_order', { p_slug: slug, p_key: key, p_order: { kind: f.kind, name: f.name, phone: f.phone, address: f.address, table_label: table, note: f.note, items: basket.map(({ item_id, qty, options, note }) => ({ item_id, qty, options, note })) } }))) {
+      keep('sellaris-me', { name: f.name, phone: f.phone, address: f.address }); setCart([]); navigate(`/order/${key}`)
+    }
+  }
+  return (
+    <Modal title="Your order" onClose={onClose}>
+      <ul className="divide-y divide-[var(--line)] mb-4">{basket.map((c, i) => <li key={i} className="py-3 flex items-center justify-between gap-3 text-[14px]"><span className="min-w-0">{c.name}{c.extras?.length > 0 && <Muted className="block">{c.extras.join(', ')}</Muted>}{c.note && <Muted className="block">“{c.note}”</Muted>}<span className="block text-[13px]">{naira(c.price * c.qty)}</span></span><Stepper qty={c.qty} name={c.name} onChange={(q) => setQty(i, q)} /></li>)}</ul>
+      <div className="text-[13.5px] grid gap-1 mb-5">{fee > 0 && <div className="flex justify-between"><span>Delivery</span>{naira(fee)}</div>}{vat > 0 && <div className="flex justify-between"><span>VAT</span>{naira(vat)}</div>}<div className="flex justify-between font-medium text-[16px]"><span>Total</span>{naira(total)}</div></div>
+      <form onSubmit={submit} className="grid gap-4">
+        {kinds.length > 1 && <fieldset className="flex gap-2"><legend className="sr-only">How do you want it?</legend>{kinds.map((k) => <label key={k} className={`flex-1 text-center py-2.5 rounded-[var(--radius)] border text-[14px] cursor-pointer capitalize focus-within:outline-2 focus-within:outline-[var(--violet)] ${f.kind === k ? 'border-[var(--violet)] bg-[var(--surface-3)] font-medium' : 'border-[var(--line-strong)]'}`}><input type="radio" name="kind" className="sr-only" checked={f.kind === k} onChange={() => setF({ ...f, kind: k })} />{k}</label>)}</fieldset>}
+        <Field label="Your name"><Input value={f.name} onChange={on('name')} autoComplete="name" minLength={2} maxLength={60} required /></Field>
+        <Field label={f.kind === 'table' ? 'Phone number, if you like' : 'Phone number'}><Input type="tel" value={f.phone} onChange={on('phone')} autoComplete="tel" required={f.kind !== 'table'} placeholder="0803 000 0000" /></Field>
+        {f.kind === 'delivery' && <Field label="Delivery address"><Input value={f.address} onChange={on('address')} autoComplete="street-address" minLength={5} maxLength={300} required /></Field>}
+        <Field label="Anything else?"><Input value={f.note} onChange={on('note')} maxLength={300} placeholder="Optional" /></Field>
+        <ErrorText>{error}</ErrorText>
+        <Button type="submit" variant="primary" size="lg" disabled={busy || !f.kind}>{busy ? 'Sending…' : 'Send order'}</Button>
+        <Muted className="text-center">{shop.name} will confirm your order. {shop.pay_online ? 'You can pay online or when you get it.' : 'You pay them directly.'}</Muted>
+      </form>
+    </Modal>
   )
 }

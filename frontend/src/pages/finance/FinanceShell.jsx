@@ -8,6 +8,8 @@ const tabs = [
   { to: '/finance/reports', label: 'Reports' },
   { to: '/finance/expenses', label: 'Expenses' },
   { to: '/finance/bills', label: 'Supplier bills' },
+  { to: '/finance/debts', label: 'Who owes what' },
+  { to: '/finance/equipment', label: 'Equipment' },
   { to: '/finance/accounts', label: 'Accounts' },
   { to: '/finance/entries', label: 'Other money moves' },
   { to: '/finance/bank', label: 'Bank check' },

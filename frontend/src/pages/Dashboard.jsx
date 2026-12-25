@@ -8,6 +8,7 @@ import { loadSales } from '@/lib/sales'
 import { Button } from '@/components/ui/Button'
 import { MetricCard } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
+import { Lines } from '@/pages/Insights'
 import { RunningTotalStrip } from '@/components/ui/RunningTotalStrip'
 import { STATUS } from '@/components/ReceiptSheet'
 import { DataTable, ErrorText, Heading, Loading, Muted, useLoad } from '@/components/ui/Kit'
@@ -50,6 +51,7 @@ export default function Dashboard() {
               <MetricCard label="Open tickets" value={data.open} accent />
               <MetricCard label="Items running low" value={data.low.length} accent />
             </div>
+            {isFinance && <Briefing tenantId={staff.tenant_id} />}
             <Heading>Latest sales</Heading>
             <DataTable rows={data.recent} onRow={() => navigate('/receipts')} empty="No sales yet. Make your first one at the till." columns={[
               { label: 'Receipt', get: (r) => <>#{r.receipt_no}{r.table_label && <Muted> {r.table_label}</Muted>}</> }, { label: 'Time', get: (r) => fmtTime(r.opened_at) },
@@ -63,4 +65,11 @@ export default function Dashboard() {
       )}
     </>
   )
+}
+
+function Briefing({ tenantId }) {
+  const { data } = useLoad(() => rpc('insights', { p_tenant_id: tenantId }), [tenantId])
+  const lines = data ? [...data.brief, ...data.unusual].slice(0, 5) : []
+  if (!lines.length) return null
+  return <div className="mb-7"><Heading>What to know today</Heading><Lines lines={lines} /></div>
 }

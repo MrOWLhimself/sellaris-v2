@@ -7,6 +7,7 @@ const tabs = [
   { to: '/staff', label: 'Logins', end: true, needs: ['staff'] },
   { to: '/staff/roles', label: 'Access rights', needs: ['staff'] },
   { to: '/staff/records', label: 'Employee records', needs: ['payroll'] },
+  { to: '/staff/departments', label: 'Departments', needs: ['payroll'] },
   { to: '/staff/time', label: 'Hours', needs: ['staff', 'payroll'] },
   { to: '/staff/leave', label: 'Leave', needs: ['staff', 'payroll'] },
   { to: '/staff/payroll', label: 'Payroll', needs: ['payroll'] },

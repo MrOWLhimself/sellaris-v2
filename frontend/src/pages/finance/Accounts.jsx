@@ -10,7 +10,7 @@ import { DataTable, ErrorText, Field, Loading, Modal, Muted, useLoad } from '@/c
 import { PrintSheet } from '@/components/Payslip'
 
 const VIEWS = { profit: 'Profit and loss', position: 'What you own and owe', cash: 'Money in and out', trial: 'Trial balance' }
-const FLOW = { payment: 'From customers', refund: 'Refunds to customers', expense: 'Expenses', supplier_payment: 'Paid to suppliers', wages: 'Wages paid', staff_loan: 'Staff loans', shift: 'Till shortages and extras', bill: 'Supplier bills' }
+const FLOW = { payment: 'From customers', refund: 'Refunds to customers', expense: 'Expenses', supplier_payment: 'Paid to suppliers', wages: 'Wages paid', staff_loan: 'Staff loans', shift: 'Till shortages and extras', bill: 'Supplier bills', loan_repayment: 'Loans repaid by staff', claim: 'Paid back to staff', asset: 'Equipment bought', asset_sale: 'Equipment sold', repair: 'Equipment repairs', wallet: 'Customer wallets', extra: 'Online money not on a receipt' }
 const amount = (n) => (n < -0.004 ? `(${naira(-n)})` : naira(Math.abs(n)))
 
 export default function Accounts() {

@@ -1,36 +1,31 @@
 import { Fragment, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { stockable } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
-import { Label, Select, Input } from '@/components/ui/Input'
-import { ErrorText, Modal, Muted, SaveBar, useSave } from '@/components/ui/Kit'
+import { Input } from '@/components/ui/Input'
+import { ErrorText, GoodText, Modal, Muted, SaveBar, useSave } from '@/components/ui/Kit'
 import { rpc } from '@/lib/api'
+import { WAITING } from '@/lib/actions'
+import { PurchaseForm } from '@/pages/Approvals'
 import { Badge } from '@/components/ui/Badge'
 
 const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`
 
 export default function PurchaseOrders() {
   const { staff } = useAuth()
-  const [suppliers, setSuppliers] = useState([])
-  const [items, setItems] = useState([])
   const [warehouseId, setWarehouseId] = useState(null)
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [showForm, setShowForm] = useState(false)
 
-  const [supplierId, setSupplierId] = useState('')
-  const [lines, setLines] = useState([{ itemId: '', qty: '', unitCost: '' }])
-  const [saving, setSaving] = useState(false)
+  const [said, setSaid] = useState(null)
   const [receiving, setReceiving] = useState(null)
 
   async function loadAll() {
     setLoading(true)
-    const [{ data: supplierList }, { data: itemList }, { data: branchList }, { data: poList, error: poErr }] =
+    const [{ data: branchList }, { data: poList, error: poErr }] =
       await Promise.all([
-        supabase.from('suppliers').select('id, name').eq('tenant_id', staff.tenant_id).is('archived_at', null).order('name'),
-        supabase.from('items').select('id, name, parent_item_id').is('archived_at', null).eq('tenant_id', staff.tenant_id).order('name'),
         supabase.from('branches').select('id, is_warehouse').eq('tenant_id', staff.tenant_id).is('archived_at', null),
         supabase
           .from('purchase_orders')
@@ -39,8 +34,6 @@ export default function PurchaseOrders() {
           .order('created_at', { ascending: false }),
       ])
 
-    setSuppliers(supplierList || [])
-    setItems(stockable(itemList))
     setWarehouseId((branchList || []).find((b) => b.is_warehouse)?.id || null)
     if (poErr) setError(poErr.message)
     else setOrders(poList || [])
@@ -48,48 +41,6 @@ export default function PurchaseOrders() {
   }
 
   useEffect(() => { loadAll() }, [staff.tenant_id])
-
-  function updateLine(i, field, value) {
-    setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)))
-  }
-  function addLine() { setLines((prev) => [...prev, { itemId: '', qty: '', unitCost: '' }]) }
-  function removeLine(i) { setLines((prev) => prev.filter((_, idx) => idx !== i)) }
-
-  async function submitPO(e) {
-    e.preventDefault()
-    setError(null)
-    const validLines = lines.filter((l) => l.itemId && Number(l.qty) > 0 && Number(l.unitCost) >= 0)
-    if (validLines.length === 0) {
-      setError('Add at least one item with a quantity and unit cost.')
-      return
-    }
-    setSaving(true)
-
-    const { data: po, error: poErr } = await supabase
-      .from('purchase_orders')
-      .insert({ tenant_id: staff.tenant_id, branch_id: warehouseId, supplier_id: supplierId || null, status: 'sent' })
-      .select('id')
-      .single()
-
-    if (poErr) { setError(poErr.message); setSaving(false); return }
-
-    const { error: linesErr } = await supabase.from('purchase_order_items').insert(
-      validLines.map((l) => ({
-        purchase_order_id: po.id,
-        item_id: l.itemId,
-        qty_ordered: Number(l.qty),
-        unit_cost: Number(l.unitCost),
-      }))
-    )
-
-    setSaving(false)
-    if (linesErr) { setError(linesErr.message); return }
-
-    setLines([{ itemId: '', qty: '', unitCost: '' }])
-    setSupplierId('')
-    setShowForm(false)
-    loadAll()
-  }
 
   if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
 
@@ -99,40 +50,13 @@ export default function PurchaseOrders() {
         <p className="text-[13px] text-[var(--ink-text-muted)]">
           Plan purchases and send to suppliers. When they arrive, mark them received to add the stock to your warehouse.
         </p>
-        <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
-          {showForm ? 'Cancel' : '+ New purchase order'}
-        </Button>
+        <Button variant="primary" onClick={() => { setSaid(null); setShowForm(true) }}>New purchase order</Button>
       </div>
 
       {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
 
-      {showForm && (
-        <form onSubmit={submitPO} className="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] p-5 mb-6">
-          <Label>Supplier</Label>
-          <Select value={supplierId} onChange={(e) => setSupplierId(e.target.value)} className="mb-4">
-            <option value="">No supplier selected</option>
-            {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </Select>
-
-          <Label>Items</Label>
-          {lines.map((line, i) => (
-            <div key={i} className="flex gap-2 mb-2">
-              <Select value={line.itemId} onChange={(e) => updateLine(i, 'itemId', e.target.value)} className="flex-1">
-                <option value="">Select item…</option>
-                {items.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
-              </Select>
-              <Input type="number" min="0" placeholder="Qty" value={line.qty} onChange={(e) => updateLine(i, 'qty', e.target.value)} className="w-20" />
-              <Input type="number" min="0" placeholder="Unit cost" value={line.unitCost} onChange={(e) => updateLine(i, 'unitCost', e.target.value)} className="w-28" />
-              {lines.length > 1 && <Button type="button" variant="ghost" size="sm" onClick={() => removeLine(i)}>&times;</Button>}
-            </div>
-          ))}
-          <Button type="button" variant="ghost" size="sm" onClick={addLine} className="mb-4">+ Add item</Button>
-
-          <Button type="submit" variant="primary" disabled={saving} className="w-full">
-            {saving ? 'Sending…' : 'Send purchase order'}
-          </Button>
-        </form>
-      )}
+      <GoodText>{said}</GoodText>
+      {showForm && <PurchaseForm onClose={() => setShowForm(false)} onDone={(now) => { setShowForm(false); setSaid(now ? null : WAITING); loadAll() }} />}
 
       <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
         {orders.length === 0 ? (

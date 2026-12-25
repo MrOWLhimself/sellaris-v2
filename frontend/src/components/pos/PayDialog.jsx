@@ -3,9 +3,12 @@ import { naira } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
 import { ErrorText, Field, Modal, Muted } from '@/components/ui/Kit'
+import { PayExtras } from '@/components/ReceiptSheet'
 
 // Takes one or several payments for a new sale. Cash works out the change.
-export function PayDialog({ total, methods, customer, pointValue, online, busy, error, onPay, onClose }) {
+export function PayDialog({ total, methods: usual, bank, customer, pointValue, online, busy, error, onPay, onClose }) {
+  const wallet = online ? Number(customer?.wallet || 0) : 0
+  const methods = wallet > 0 ? [...usual, 'wallet'] : usual
   const [rows, setRows] = useState([{ method: methods[0], amount: '' }])
   const [points, setPoints] = useState('')
   const canUsePoints = online && customer?.points > 0 && pointValue > 0
@@ -24,7 +27,7 @@ export function PayDialog({ total, methods, customer, pointValue, online, busy, 
   const set = (i, patch) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   function submit(e) {
     e.preventDefault()
-    const payments = rows.map((r, i) => ({ method: r.method, amount: Math.round((typed[i] - (i === cashAt ? change : 0)) * 100) / 100 })).filter((p) => p.amount > 0)
+    const payments = rows.map((r, i) => ({ method: r.method, amount: Math.round((typed[i] - (i === cashAt ? change : 0)) * 100) / 100, ...(r.reference ? { reference: r.reference } : {}) })).filter((p) => p.amount > 0)
     onPay({ payments, points: pointsOff > 0 ? Number(points) : 0, change })
   }
   const notes = [...new Set([500, 1000, 5000, 10000].map((n) => Math.ceil(due / n) * n))].filter((n) => n > due).slice(0, 3)
@@ -38,11 +41,11 @@ export function PayDialog({ total, methods, customer, pointValue, online, busy, 
           </Field>
         )}
         {rows.map((r, i) => (
-          <div key={i} className="flex gap-2 items-end mb-3">
-            <Field label="Paid by" className="flex-1"><Select value={r.method} onChange={(e) => set(i, { method: e.target.value })} className="capitalize h-12">{methods.map((m) => <option key={m} value={m}>{m}</option>)}</Select></Field>
+          <div key={i} className="mb-3"><div className="flex gap-2 items-end">
+            <Field label="Paid by" className="flex-1"><Select value={r.method} onChange={(e) => set(i, { method: e.target.value, reference: '', ...(e.target.value === 'wallet' && wallet < due ? { amount: String(wallet) } : {}) })} className="capitalize h-12">{methods.map((m) => <option key={m} value={m}>{m}</option>)}</Select></Field>
             <Field label={r.method === 'cash' ? 'Cash given' : 'Amount'} className="flex-1"><Input type="number" min="0" step="any" inputMode="decimal" className="h-12" value={r.amount} placeholder={rows.length === 1 ? String(due) : '0'} onChange={(e) => set(i, { amount: e.target.value })} /></Field>
             {rows.length > 1 && <Button type="button" variant="ghost" className="h-12" aria-label="Remove this payment" onClick={() => setRows(rows.filter((_, j) => j !== i))}>✕</Button>}
-          </div>
+          </div><PayExtras method={r.method} bank={bank} wallet={wallet} reference={r.reference || ''} onReference={(v) => set(i, { reference: v })} /></div>
         ))}
         {rows.length === 1 && rows[0].method === 'cash' && notes.length > 0 && (
           <div className="flex gap-2 mb-3">{notes.map((n) => <Button key={n} type="button" size="sm" onClick={() => set(0, { amount: String(n) })}>{naira(n)}</Button>)}</div>

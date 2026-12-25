@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { fmtDate } from '@/lib/format'
@@ -7,6 +7,7 @@ import { useBranch } from '@/context/BranchContext'
 import { useOfflineSync } from '@/hooks/useOfflineSync'
 import { Badge } from '@/components/ui/Badge'
 import { can } from '@/lib/permissions'
+import { Bell } from '@/components/layout/Bell'
 import { Logo } from '@/components/ui/Logo'
 import { getNavItems } from '@/lib/modules'
 
@@ -37,16 +38,26 @@ export function AppShell() {
   const { isOnline, pending, failedCount } = useOfflineSync(can(staff, 'sales') ? staff.tenant_id : null)
   const { activeBranchId, setActiveBranchId, availableBranches, canSwitch } = useBranch()
   const navItems = getNavItems(staff)
+  const nav = useRef(null)
+  const { pathname } = useLocation()
+  // On a phone the menu slides sideways: keep the open page in view.
+  useEffect(() => {
+    const on = nav.current?.querySelector('[aria-current="page"]')
+    if (on) nav.current.scrollLeft = on.offsetLeft - nav.current.offsetLeft - nav.current.clientWidth / 2 + on.clientWidth / 2
+  }, [pathname])
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
       <aside className="no-print sidebar-dark w-full md:w-[220px] shrink-0 p-3 md:p-4 md:border-r border-[var(--line)] flex flex-col">
         <div className="font-[var(--font-display)] text-[20px] font-semibold px-2 mb-3 md:mb-4 flex items-center justify-between">
-          <Logo white className="h-8" />
-          <span
-            className={`w-2 h-2 rounded-full ${isOnline ? 'bg-[#6EE7A0]' : 'bg-[#FFB4B8]'}`}
-            title={isOnline ? 'Online' : 'Offline'}
-          />
+          <Logo white className="h-8 md:h-6" />
+          <span className="flex items-center gap-2 md:-mr-2">
+            <span
+              className={`w-2 h-2 rounded-full ${isOnline ? 'bg-[#6EE7A0]' : 'bg-[#FFB4B8]'}`}
+              title={isOnline ? 'Online' : 'Offline'}
+            />
+            {staff && <Bell tenantId={staff.tenant_id} />}
+          </span>
         </div>
 
         {canSwitch && (
@@ -65,7 +76,7 @@ export function AppShell() {
             </select>
           </div>
         )}
-        <nav className="flex md:flex-col gap-0.5 flex-1 overflow-x-auto">
+        <nav ref={nav} className="flex md:flex-col gap-0.5 flex-1 overflow-x-auto">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
