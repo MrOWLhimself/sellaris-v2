@@ -9,7 +9,7 @@ android {
     compileSdk 36
     defaultConfig {
         applicationId 'com.sellarisapp.app'
-        minSdk 23
+        minSdk 24
         targetSdk 36
         versionCode 1      // add 1 for every upload to the Play Store
         versionName '1.0'
@@ -22,5 +22,4 @@ android {
 }
 dependencies {
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
-    implementation 'com.google.androidbrowserhelper:locationdelegation:1.1.2'
 }
