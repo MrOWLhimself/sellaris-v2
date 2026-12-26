@@ -1,8 +1,13 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
+import { Tabs } from '@/components/ui/Kit'
+import { useAuth } from '@/context/AuthContext'
+import { hasTool } from '@/lib/tools'
 
 const tabs = [
   { to: '/inventory', label: 'Items', end: true },
   { to: '/inventory/categories', label: 'Categories and extras' },
+  { to: '/inventory/expiry', label: 'Expiry dates', tool: 'expiry' },
+  { to: '/inventory/serials', label: 'Serial numbers', tool: 'serials' },
   { to: '/inventory/purchase-orders', label: 'Purchase orders' },
   { to: '/inventory/transfer-orders', label: 'Transfer orders' },
   { to: '/inventory/adjustments', label: 'Adjustments' },
@@ -14,28 +19,6 @@ const tabs = [
 ]
 
 export default function InventoryShell() {
-  return (
-    <div>
-      <h1 className="font-display text-[28px] font-semibold mb-4">Inventory</h1>
-      <div className="flex gap-1 mb-6 border-b border-[var(--line)] overflow-x-auto">
-        {tabs.map((tab) => (
-          <NavLink
-            key={tab.to}
-            to={tab.to}
-            end={tab.end}
-            className={({ isActive }) =>
-              `px-3.5 py-2.5 text-[13.5px] border-b-2 -mb-px transition-colors whitespace-nowrap ${
-                isActive
-                  ? 'border-[var(--violet)] text-[var(--violet)] font-semibold'
-                  : 'border-transparent text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'
-              }`
-            }
-          >
-            {tab.label}
-          </NavLink>
-        ))}
-      </div>
-      <Outlet />
-    </div>
-  )
+  const { staff } = useAuth()
+  return <div><h1 className="font-display text-[28px] leading-tight font-semibold mb-4">Inventory</h1><Tabs tabs={tabs.filter((t) => !t.tool || hasTool(staff, t.tool))} /><Outlet /></div>
 }

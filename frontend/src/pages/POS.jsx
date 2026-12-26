@@ -491,6 +491,7 @@ function DonePanel({ done, hasTables, onNew, onOpen, openDrawer }) {
       <div className="flex justify-between text-[24px] font-medium mb-1"><span>{done.offline && done.added ? 'Added' : 'Total'}</span><span>{naira(r.total)}</span></div>
       {done.change > 0 && <div className="flex justify-between text-[20px] font-medium text-[var(--success)]"><span>Change to give</span><span>{naira(done.change)}</span></div>}
       {left > 0 && <div className="flex justify-between text-[14px] text-[var(--warning)]"><span>Left to pay</span><span>{naira(left)}</span></div>}
+      {!done.offline && r.lines?.some((l) => l.track_serials && l.serials.length < l.qty) && <button type="button" onClick={onOpen} className="w-full text-left mt-4 p-3 rounded-[var(--radius)] bg-[var(--warning-bg)] text-[var(--warning)] text-[13.5px] font-medium">Add the serial numbers of what was sold</button>}
       <div className="grid gap-3 mt-6">
         <Button variant="primary" size="lg" onClick={onNew}>New sale</Button>
         <PrintButtons receipt={r} openDrawer={openDrawer} />

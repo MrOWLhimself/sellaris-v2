@@ -29,7 +29,7 @@ export default function PurchaseOrders() {
         supabase.from('branches').select('id, is_warehouse').eq('tenant_id', staff.tenant_id).is('archived_at', null),
         supabase
           .from('purchase_orders')
-          .select('id, status, created_at, suppliers(name), purchase_order_items(id, item_id, qty_ordered, unit_cost, items(name))')
+          .select('id, status, created_at, suppliers(name), purchase_order_items(id, item_id, qty_ordered, unit_cost, items(name, track_expiry))')
           .eq('tenant_id', staff.tenant_id)
           .order('created_at', { ascending: false }),
       ])
@@ -95,11 +95,11 @@ export default function PurchaseOrders() {
 // What arrived is often not what was ordered, so both numbers can be changed.
 function ReceiveForm({ po, branchId, onClose, onDone }) {
   const { busy, error, save } = useSave()
-  const [lines, setLines] = useState(po.purchase_order_items.map((l) => ({ id: l.id, name: l.items?.name, qty: l.qty_ordered, cost: l.unit_cost })))
+  const [lines, setLines] = useState(po.purchase_order_items.map((l) => ({ id: l.id, name: l.items?.name, qty: l.qty_ordered, cost: l.unit_cost, expires: !!l.items?.track_expiry, date: '', batch: '' })))
   const set = (i, patch) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)))
   async function submit(e) {
     e.preventDefault()
-    if (await save(() => rpc('receive_purchase_order', { p_po_id: po.id, p_branch_id: branchId, p_lines: lines.map((l) => ({ line_id: l.id, qty: Number(l.qty) || 0, cost: Number(l.cost) || 0 })) }))) onDone()
+    if (await save(() => rpc('receive_purchase_order', { p_po_id: po.id, p_branch_id: branchId, p_lines: lines.map((l) => ({ line_id: l.id, qty: Number(l.qty) || 0, cost: Number(l.cost) || 0, ...(l.expires ? { expires_on: l.date || null, batch_no: l.batch } : {}) })) }))) onDone()
   }
   return (
     <Modal title="What arrived?" onClose={onClose}>
@@ -109,7 +109,8 @@ function ReceiveForm({ po, branchId, onClose, onDone }) {
           <Muted>Item</Muted><Muted>Quantity</Muted><Muted>Cost each</Muted>
           {lines.map((l, i) => <Fragment key={l.id}><span>{l.name}</span>
             <Input type="number" min="0" step="any" aria-label={`${l.name} quantity`} value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} />
-            <Input type="number" min="0" step="any" aria-label={`${l.name} cost`} value={l.cost} onChange={(e) => set(i, { cost: e.target.value })} /></Fragment>)}
+            <Input type="number" min="0" step="any" aria-label={`${l.name} cost`} value={l.cost} onChange={(e) => set(i, { cost: e.target.value })} />
+            {l.expires && Number(l.qty) > 0 && <div className="col-span-3 grid grid-cols-2 gap-2 pb-2"><label><Muted className="block mb-1">Expires on</Muted><Input type="date" aria-label={`${l.name} expiry date`} value={l.date} onChange={(e) => set(i, { date: e.target.value })} required /></label><label><Muted className="block mb-1">Batch number</Muted><Input aria-label={`${l.name} batch number`} value={l.batch} maxLength={60} placeholder="Optional" onChange={(e) => set(i, { batch: e.target.value })} /></label></div>}</Fragment>)}
         </div>
         <div className="mt-4"><ErrorText>{error}</ErrorText></div>
         <SaveBar busy={busy} label="Add to stock" onCancel={onClose} />

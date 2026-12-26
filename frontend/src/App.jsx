@@ -73,6 +73,15 @@ import Equipment from '@/pages/finance/Equipment'
 import Departments from '@/pages/staff/Departments'
 import OnlineOrders from '@/pages/OnlineOrders'
 import OrderStatus, { Paid } from '@/pages/OrderStatus'
+import Tools from '@/pages/settings/Tools'
+import Expiry from '@/pages/inventory/Expiry'
+import Serials from '@/pages/inventory/Serials'
+import Quotes from '@/pages/tools/Quotes'
+import Jobs from '@/pages/tools/Jobs'
+import Deliveries from '@/pages/tools/Deliveries'
+import QuotePage from '@/pages/public/QuotePage'
+import RiderPage from '@/pages/public/RiderPage'
+import { TrackDelivery, TrackJob } from '@/pages/public/Follow'
 import InsightsShell, { Cash, Overview, SalesForecast, Stock } from '@/pages/Insights'
 
 // Waitresses, barmen and the kitchen get their own simple screens; everyone else gets the full app.
@@ -94,6 +103,10 @@ export default function App() {
           <Route path="/menu/:slug" element={<PublicMenu />} />
           <Route path="/order/:id" element={<OrderStatus />} />
           <Route path="/paid" element={<Paid />} />
+          <Route path="/quote/:token" element={<QuotePage />} />
+          <Route path="/job/:token" element={<TrackJob />} />
+          <Route path="/track/:id" element={<TrackDelivery />} />
+          <Route path="/rider/:token" element={<RiderPage />} />
           <Route
             element={
               <ProtectedRoute>
@@ -105,6 +118,9 @@ export default function App() {
             <Route path="/my-work" element={<MyWork />} />
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/online-orders" element={<RequirePermission any={['sales']}><OnlineOrders /></RequirePermission>} />
+            <Route path="/quotes" element={<RequirePermission any={['sales']}><Quotes /></RequirePermission>} />
+            <Route path="/jobs" element={<RequirePermission any={['sales']}><Jobs /></RequirePermission>} />
+            <Route path="/deliveries" element={<RequirePermission any={['sales']}><Deliveries /></RequirePermission>} />
             <Route path="/insights" element={<RequirePermission any={['finance', 'inventory']}><InsightsShell /></RequirePermission>}>
               <Route index element={<Overview />} />
               <Route path="stock" element={<Stock />} />
@@ -124,6 +140,8 @@ export default function App() {
               <Route path="suppliers" element={<Suppliers />} />
               <Route path="history" element={<InventoryHistory />} />
               <Route path="valuation" element={<InventoryValuation />} />
+              <Route path="expiry" element={<Expiry />} />
+              <Route path="serials" element={<Serials />} />
             </Route>
             <Route path="/bar-flow" element={<RequirePermission any={['sales', 'bar', 'kitchen']}><Station /></RequirePermission>} />
             <Route path="/serve" element={<RequirePermission any={['serve']}><ServeLayout /></RequirePermission>}>
@@ -180,6 +198,7 @@ export default function App() {
               <Route path="online" element={<OnlineSettings />} />
               <Route path="tables" element={<Tables />} />
               <Route path="service" element={<ServiceSettings />} />
+              <Route path="tools" element={<Tools />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -7,6 +7,7 @@ import { Input, Select } from '@/components/ui/Input'
 import { ErrorText, Field, Heading, Modal, Muted, SaveBar, ToggleRow, useSave } from '@/components/ui/Kit'
 import { ItemPicture } from '@/components/ItemPicture'
 import { uploadItemPicture } from '@/lib/image'
+import { hasTool } from '@/lib/tools'
 import { Scanner, canScan } from '@/components/Scanner'
 
 const blank = { label: '', price: '', sku: '', barcode: '' }
@@ -19,6 +20,7 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
   const [f, setF] = useState({
     name: item.name || '', description: item.description || '', category_id: item.category_id || '', price: item.price ?? '', sku: item.sku || '', barcode: item.barcode || '',
     low_stock_threshold: item.low_stock_threshold ?? 10, track_stock: item.track_stock ?? true, representation_type: item.representation_type || 'color', color: item.color || '#6A3CB5', image_url: item.image_url || null, file: null,
+    track_expiry: !!item.track_expiry, track_serials: !!item.track_serials, warranty_months: item.warranty_months || 0,
   })
   const [active, setActive] = useState(item.id ? (children.length ? children.some((c) => c.is_active) : item.is_active) : true)
   const [variants, setVariants] = useState(children.map((c) => ({ id: c.id, label: c.variant_label, price: c.price, sku: c.sku || '', barcode: c.barcode || '' })))
@@ -36,6 +38,7 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
 
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const setVar = (i, patch) => setVariants(variants.map((v, j) => (j === i ? { ...v, ...patch } : v)))
+  const tool = (k) => hasTool(staff, k)
   const text = (v) => String(v ?? '').trim() || null
 
   async function checkCodes() {
@@ -65,7 +68,8 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
       }
       let image_url = f.image_url
       if (f.file) { image_url = await uploadItemPicture(staff.tenant_id, f.file); setF((x) => ({ ...x, image_url, file: null })) }
-      const shared = { category_id, track_stock: f.track_stock, low_stock_threshold: Number(f.low_stock_threshold) || 0, representation_type: f.representation_type, color: f.color, image_url, description: text(f.description) }
+      const shared = { category_id, track_stock: f.track_stock, low_stock_threshold: Number(f.low_stock_threshold) || 0, representation_type: f.representation_type, color: f.color, image_url, description: text(f.description),
+        ...(tool('expiry') ? { track_expiry: f.track_stock && f.track_expiry } : {}), ...(tool('serials') ? { track_serials: f.track_serials, warranty_months: f.track_serials ? Number(f.warranty_months) || 0 : 0 } : {}) }
       const row = { ...shared, name: f.name.trim(), price: Number(f.price) || 0, sku: variants.length ? null : text(f.sku), barcode: variants.length ? null : text(f.barcode), is_active: variants.length ? false : active }
       let itemId = id
       if (itemId) await updateRow('items', itemId, row)
@@ -140,6 +144,8 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
           <ToggleRow title="Available for sale" desc="Shows on the till and your public menu." checked={active} onChange={setActive} />
           <ToggleRow title="Track stock" desc="Turn off for things made to order." checked={f.track_stock} onChange={(v) => setF({ ...f, track_stock: v })} />
           {f.track_stock && <Field label="Warn me when stock falls to" className="max-w-[220px] mt-3"><Input type="number" min="0" value={f.low_stock_threshold} onChange={on('low_stock_threshold')} /></Field>}
+          {f.track_stock && tool('expiry') && <div className="mt-3"><ToggleRow title="This item expires" desc="Asks for an expiry date when stock arrives, sells the oldest first and never sells expired stock." checked={f.track_expiry} onChange={(v) => setF({ ...f, track_expiry: v })} /></div>}
+          {tool('serials') && <><ToggleRow title="Record serial numbers" desc="The receipt asks for the serial number or IMEI of each piece sold." checked={f.track_serials} onChange={(v) => setF({ ...f, track_serials: v })} />{f.track_serials && <Field label="Warranty in months" hint="0 means no warranty." className="max-w-[220px] mt-3"><Input type="number" min="0" max="240" value={f.warranty_months} onChange={on('warranty_months')} /></Field>}</>}
         </div>
         {item.id && <button type="button" onClick={archive} disabled={busy} className="justify-self-start text-[13px] font-medium text-[var(--danger)]">Remove item</button>}
         <div className="sticky bottom-0 -mx-5 -mb-5 md:-mx-6 md:-mb-6 px-5 md:px-6 py-4 bg-[var(--surface)] border-t border-[var(--line)] [&>div]:mt-0">

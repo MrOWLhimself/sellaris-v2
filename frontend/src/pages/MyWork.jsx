@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { rpc } from '@/lib/api'
+import { hasTool } from '@/lib/tools'
+import { Due, JOB } from '@/pages/tools/Jobs'
 import { fmtDate, fmtMonth, fmtTime, naira } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -17,7 +19,7 @@ import { hoursBetween } from '@/lib/hours'
 export default function MyWork() {
   const { staff } = useAuth()
   const { activeBranchId } = useBranch()
-  const { data: w, error, loading, reload } = useLoad(async () => { const [work, day] = await Promise.all([rpc('my_work', { p_tenant_id: staff.tenant_id }), rpc('my_day', { p_tenant_id: staff.tenant_id })]); return { ...work, day } }, [staff.tenant_id])
+  const { data: w, error, loading, reload } = useLoad(async () => { const [work, day, jobs] = await Promise.all([rpc('my_work', { p_tenant_id: staff.tenant_id }), rpc('my_day', { p_tenant_id: staff.tenant_id }), hasTool(staff, 'jobs') ? rpc('my_jobs', { p_tenant_id: staff.tenant_id }) : []]); return { ...work, day, jobs } }, [staff.tenant_id])
   const { busy, error: saveError, save } = useSave()
   const [asking, setAsking] = useState(false)
   const [slip, setSlip] = useState(null)
@@ -36,6 +38,11 @@ export default function MyWork() {
         <Button variant="primary" size="lg" disabled={busy} onClick={() => act(() => rpc('clock', { p_tenant_id: staff.tenant_id, p_branch_id: activeBranchId }))}>{w.open_since ? 'Clock out' : 'Clock in'}</Button></div>
       </Panel>
       <GoodText>{said}</GoodText>
+      {w.jobs.length > 0 && <section className="mb-7"><Heading>Your jobs</Heading><div className="grid gap-3">{w.jobs.map((j) => (
+        <Panel key={j.id} className="p-4"><div className="flex justify-between gap-3"><div><div className="text-[14.5px] font-semibold">{j.title}</div><Muted>Job {j.number}, {j.customer}</Muted></div><div className="text-right"><Badge tone={JOB[j.status][1]}>{JOB[j.status][0]}</Badge><div className="mt-1"><Due j={j} /></div></div></div>
+          {j.details && <p className="text-[13.5px] mt-2 whitespace-pre-wrap">{j.details}</p>}
+          {j.measurements.length > 0 && <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] mt-2">{j.measurements.map((m, i) => <div key={i}><dt className="inline text-[var(--ink-text-muted)]">{m.name} </dt><dd className="inline font-medium">{m.value}</dd></div>)}</dl>}
+          {j.status !== 'ready' && <Button size="sm" variant="primary" className="mt-3" disabled={busy} onClick={() => act(() => rpc('move_job', { p_id: j.id, p_status: j.status === 'new' ? 'doing' : 'ready' }))}>{j.status === 'new' ? 'Start' : 'Mark ready'}</Button>}</Panel>))}</div></section>}
       <Heading>Recent hours</Heading>
       <div className="mb-7"><DataTable rows={w.attendance} empty="No hours recorded yet." columns={[
         { label: 'In', get: (a) => fmtTime(a.clock_in) }, { label: 'Out', get: (a) => (a.clock_out ? fmtTime(a.clock_out) : 'Still in') }, { label: 'Hours', right: true, get: (a) => (a.clock_out ? hoursBetween(a.clock_in, a.clock_out).toFixed(1) : '') },

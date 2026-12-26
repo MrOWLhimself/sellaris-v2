@@ -1,6 +1,7 @@
-import { BadgeCheck, Calculator, ChefHat, Clock, ConciergeBell, IdCard, Landmark, LayoutDashboard, MoonStar, Package, ReceiptText, Settings, ShoppingBag, TrendingUp, UserRound, Users } from 'lucide-react'
+import { BadgeCheck, Calculator, ChefHat, Clock, ConciergeBell, FileText, Hammer, IdCard, Landmark, LayoutDashboard, MoonStar, Package, ReceiptText, Settings, ShoppingBag, TrendingUp, Truck, UserRound, Users } from 'lucide-react'
 import { can, canAny } from '@/lib/permissions'
 import { servesTables } from '@/lib/floor'
+import { hasTool } from '@/lib/tools'
 
 // The universal core of Sellaris — every tenant, regardless of
 // business type, has these. Not gated behind enabled_modules at all,
@@ -9,6 +10,9 @@ export const CORE_NAV_ITEMS = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard', end: true },
   { to: '/receipts', icon: ReceiptText, label: 'Receipts', needs: ['sales', 'finance'] },
   { to: '/online-orders', icon: ShoppingBag, label: 'Online orders', needs: ['sales'], when: (s) => s.onlineOrders },
+  { to: '/quotes', icon: FileText, label: 'Quotes and invoices', short: 'Quotes', needs: ['sales'], when: (s) => hasTool(s, 'quotes') },
+  { to: '/jobs', icon: Hammer, label: 'Jobs', needs: ['sales'], when: (s) => hasTool(s, 'jobs') },
+  { to: '/deliveries', icon: Truck, label: 'Deliveries', needs: ['sales'], when: (s) => hasTool(s, 'deliveries') },
   { to: '/approvals', icon: BadgeCheck, label: 'Approvals' },
   { to: '/inventory', icon: Package, label: 'Inventory', needs: ['inventory'] },
   { to: '/insights', icon: TrendingUp, label: 'Insights', needs: ['finance', 'inventory'] },
@@ -58,7 +62,8 @@ export const BUSINESS_TYPES = [
   { value: 'hotel', label: 'Hotel' },
   { value: 'salon', label: 'Salon & Beauty' },
   { value: 'pharmacy', label: 'Pharmacy' },
-  { value: 'fashion', label: 'Fashion' },
+  { value: 'fashion', label: 'Fashion & Tailoring' },
+  { value: 'electronics', label: 'Phones & Electronics' },
   { value: 'wholesale', label: 'Wholesale' },
   { value: 'services', label: 'Professional Services' },
   { value: 'other', label: 'Other' },

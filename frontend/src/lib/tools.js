@@ -1,0 +1,10 @@
+// Extra tools an owner can turn on. The names are kept in tenants.enabled_modules.
+export const TOOLS = [
+  ['expiry', 'Expiry dates and batches', 'For medicine, food and cosmetics. Stock that expires first is sold first, and expired stock is never sold.'],
+  ['serials', 'Serial numbers and warranty', 'For phones and electronics. Know exactly which piece each customer bought, and how long its warranty lasts.'],
+  ['quotes', 'Quotations and invoices', 'Send a price for work, let the customer accept it on their phone, then turn it into an invoice.'],
+  ['jobs', 'Jobs', 'For tailors, repairs and other work. Give each job to a person, with measurements and a date it is due.'],
+  ['deliveries', 'Deliveries and riders', 'Give orders to riders. Each rider gets their own page, and customers can follow their delivery.'],
+]
+export const hasTool = (staff, key) => !!staff?.enabledModules?.includes(key)
+export const appLink = (path) => `${window.location.origin}${window.location.pathname}#${path}`

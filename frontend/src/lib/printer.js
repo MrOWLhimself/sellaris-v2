@@ -51,6 +51,7 @@ export function buildReceiptBytes(r, { businessName, header, footer, openDrawer 
     push(pair(`${Number(l.qty)} x ${l.name}`, money(l.qty * l.unit_price)))
     for (const m of l.modifiers || []) push(`   ${m.name}\n`)
     if (l.note) push(`   ${l.note}\n`)
+    for (const s of l.serials || []) push(`   S/N ${s.serial}\n${s.warranty_until ? `   Warranty to ${s.warranty_until}\n` : ''}`)
   }
   push(rule)
   push(pair('Subtotal', money(r.subtotal)))

@@ -42,3 +42,17 @@ export function Select({ className, children, ...props }) {
     </select>
   )
 }
+
+export function Textarea({ className, ...props }) {
+  return (
+    <textarea
+      className={cn(
+        'w-full rounded-[var(--radius)] bg-[var(--surface)] border border-[var(--line-strong)]',
+        'px-3.5 py-2.5 text-[14px] leading-snug text-[var(--ink-text)] placeholder:text-[var(--ink-text-faint)]',
+        'focus:outline-none focus:ring-4 focus:ring-[var(--violet)]/15 focus:border-[var(--violet)]',
+        className
+      )}
+      {...props}
+    />
+  )
+}
