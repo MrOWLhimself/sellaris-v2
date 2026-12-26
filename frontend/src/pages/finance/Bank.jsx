@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { BankLink } from '@/pages/finance/BankLink'
 import { useAuth } from '@/context/AuthContext'
 import { rpc } from '@/lib/api'
 import { fmtDate, naira } from '@/lib/format'
@@ -31,7 +32,7 @@ export default function Bank() {
   const match = (b, k) => rpc('match_bank_line', { p_id: b.id, p_source: k.source, p_source_id: k.source_id })
   const matchAll = async () => { await save(async () => { for (const b of bank) if (pairs[b.id]) await match(b, pairs[b.id]) }); reload() }
   const one = async (b, k) => { if (await save(() => match(b, k))) { setChoosing(null); reload() } }
-  if (loading) return <Loading />
+  if (loading && !data) return <Loading />
   return (
     <div>
       <PageIntro action={<div className="flex gap-2">{count > 0 && <Button disabled={busy} onClick={matchAll}>Match all suggestions ({count})</Button>}<Button variant="primary" disabled={busy} onClick={() => file.current.click()}>Upload statement (CSV)</Button></div>}>
@@ -39,6 +40,7 @@ export default function Bank() {
       </PageIntro>
       <input ref={file} type="file" accept=".csv,text/csv" className="hidden" onChange={upload} />
       <ErrorText>{saveError || error}</ErrorText><GoodText>{message}</GoodText>
+      <BankLink onNew={reload} />
       <Heading>On the statement, not matched ({bank.length})</Heading>
       <div className="mb-8"><DataTable rows={bank} empty="Every statement line is matched." columns={[
         { label: 'Date', get: (b) => fmtDate(b.day) }, { label: 'Statement', get: (b) => b.description }, { label: 'Amount', right: true, get: (b) => signed(b.amount) },

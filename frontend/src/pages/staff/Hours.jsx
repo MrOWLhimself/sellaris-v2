@@ -8,6 +8,7 @@ import { daysAgo } from '@/components/ui/DateRangePicker'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
+import { ClockRules } from '@/components/ClockRules'
 import { DataTable, ErrorText, Field, Heading, Loading, Modal, Muted, PageIntro, SaveBar, useLoad, useSave } from '@/components/ui/Kit'
 
 export default function Hours() {
@@ -15,11 +16,12 @@ export default function Hours() {
   const [from, setFrom] = useState(daysAgo(29))
   const [to, setTo] = useState(daysAgo(0))
   const [editing, setEditing] = useState(null)
+  const [rules, setRules] = useState(false)
   const { data, error, loading, reload } = useLoad(() => rpc('hours_report', { p_tenant_id: staff.tenant_id, p_from: from, p_to: to }), [staff.tenant_id, from, to])
   const { rows = [], totals = [] } = data || {}
   return (
     <div>
-      <PageIntro action={<Button disabled={!rows.length} onClick={() => downloadCsv(`hours-${from}-to-${to}.csv`, ['Name', 'Clock in', 'Clock out', 'Break minutes', 'Hours', 'Minutes late', 'Store', 'Note'], rows.map((r) => [r.name, fmtTime(r.clock_in), r.clock_out ? fmtTime(r.clock_out) : '', r.break_minutes, r.hours ?? '', r.late, r.branch, r.note]))}>Download</Button>}>
+      <PageIntro action={<div className="flex gap-2"><Button onClick={() => setRules(true)}>Clock-in rules</Button><Button disabled={!rows.length} onClick={() => downloadCsv(`hours-${from}-to-${to}.csv`, ['Name', 'Clock in', 'Clock out', 'Break minutes', 'Hours', 'Minutes late', 'Store', 'Note'], rows.map((r) => [r.name, fmtTime(r.clock_in), r.clock_out ? fmtTime(r.clock_out) : '', r.break_minutes, r.hours ?? '', r.late, r.branch, r.note]))}>Download</Button></div>}>
         Staff clock in and out from My work. Breaks are taken off. To see lateness, overtime and missed days, set each person’s work times in Logins. Hours do not change pay by themselves.
       </PageIntro>
       <div className="flex gap-3 mb-5 max-w-[360px]"><Field label="From"><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field><Field label="To"><Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field></div>
@@ -29,9 +31,10 @@ export default function Hours() {
           { label: 'Days late', right: true, get: (s) => (s.planned ? <>{s.late_days || 0}{s.late_minutes > 0 && <Muted> ({s.late_minutes} min)</Muted>}</> : '—') }, { label: 'Overtime hours', right: true, get: (s) => (s.planned ? s.overtime || 0 : '—') }, { label: 'Days missed', right: true, get: (s) => (s.planned ? s.missed : '—') }]} /></div>}
         <Heading>Each day</Heading>
         <DataTable rows={rows} onRow={can(staff, 'staff') ? setEditing : undefined} empty="No hours in these dates." columns={[
-          { label: 'Name', get: (r) => <>{r.name}{r.late > 0 && <Badge tone="warning">{r.late} min late</Badge>}{r.note && <Muted className="block">Changed: {r.note}</Muted>}</> }, { label: 'In', get: (r) => fmtTime(r.clock_in) }, { label: 'Out', get: (r) => (r.clock_out ? fmtTime(r.clock_out) : 'Still in') },
+          { label: 'Name', get: (r) => <>{r.name}{r.late > 0 && <Badge tone="warning">{r.late} min late</Badge>}{r.proof && <Muted className="block">{{ fingerprint: 'Fingerprint', place: 'At the store', both: 'Fingerprint, at the store' }[r.proof]}</Muted>}{r.note && <Muted className="block">Changed: {r.note}</Muted>}</> }, { label: 'In', get: (r) => fmtTime(r.clock_in) }, { label: 'Out', get: (r) => (r.clock_out ? fmtTime(r.clock_out) : 'Still in') },
           { label: 'Break', right: true, get: (r) => (r.break_minutes ? `${r.break_minutes} min` : '—') }, { label: 'Hours', right: true, get: (r) => (r.hours == null ? '' : Number(r.hours).toFixed(1)) },
         ]} /></>}
+      {rules && <ClockRules onClose={() => setRules(false)} />}
       {editing && <HoursForm row={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload() }} />}
     </div>
   )

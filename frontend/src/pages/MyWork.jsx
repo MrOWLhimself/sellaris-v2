@@ -15,6 +15,8 @@ import { WAITING } from '@/lib/actions'
 import { DataTable, ErrorText, GoodText, Heading, Loading, Muted, PageIntro, Panel, useLoad, useSave } from '@/components/ui/Kit'
 import { LeaveForm, LEAVE_NAME, LEAVE_TONE } from '@/pages/staff/Leave'
 import { PayslipDialog } from '@/components/Payslip'
+import { clockNow } from '@/lib/clock'
+import { MyRoster } from '@/components/MyRoster'
 import { hoursBetween } from '@/lib/hours'
 
 // What each person can see and do about their own work.
@@ -37,9 +39,10 @@ export default function MyWork() {
       <Panel className="p-5 mb-7 flex flex-wrap items-center justify-between gap-4">
         <div><div className="text-[17px] font-medium">{w.day.break_since ? 'You are on a break' : w.open_since ? 'You are clocked in' : 'You are not clocked in'}</div>{w.open_since && <Muted>Since {fmtTime(w.day.break_since || w.open_since)}</Muted>}{w.day.work_times && <Muted className="block">Your work time is {w.day.work_times.start} to {w.day.work_times.end}</Muted>}</div>
         <div className="flex gap-2">{w.open_since && <Button size="lg" disabled={busy} onClick={() => act(() => rpc('take_break', { p_tenant_id: staff.tenant_id }))}>{w.day.break_since ? 'Back to work' : 'Take a break'}</Button>}
-        <Button variant="primary" size="lg" disabled={busy} onClick={() => act(() => rpc('clock', { p_tenant_id: staff.tenant_id, p_branch_id: activeBranchId }))}>{w.open_since ? 'Clock out' : 'Clock in'}</Button></div>
+        <Button variant="primary" size="lg" disabled={busy} onClick={() => act(() => clockNow(staff.tenant_id, activeBranchId))}>{w.open_since ? 'Clock out' : 'Clock in'}</Button></div>
       </Panel>
       <GoodText>{said}</GoodText>
+      {hasTool(staff, 'rosters') && <MyRoster />}
       {w.rooms.length > 0 && <section className="mb-7"><Heading>Rooms to clean</Heading><div className="grid gap-2">{w.rooms.map((r) => <Panel key={r.id} className="p-4 flex justify-between items-center gap-3"><div><div className="text-[16px] font-semibold">Room {r.name}</div><Muted>{r.type}{r.note && `. ${r.note}`}</Muted></div><Button variant="primary" disabled={busy} onClick={() => act(() => rpc('room_status', { p_id: r.id, p_status: 'clean' }))}>It is clean</Button></Panel>)}</div></section>}
       {w.visits.length > 0 && <section className="mb-7"><Heading>Your bookings</Heading><div className="grid gap-2">{w.visits.map((v) => <Panel key={v.id} className="p-4 flex justify-between items-center gap-3"><div><div className="text-[14.5px] font-semibold">{clock12(v.starts_at)}, {v.name}</div><Muted className="block">{longDay(dayIn(v.starts_at))}. {v.services.map((s) => s.name).join(', ')}</Muted>{v.note && <p className="text-[13px] mt-1">“{v.note}”</p>}</div>{v.status === 'booked' ? <Button size="sm" disabled={busy} onClick={() => act(() => rpc('visit_status', { p_id: v.id, p_status: 'arrived' }))}>They are here</Button> : <Button size="sm" variant="primary" disabled={busy} onClick={() => act(() => rpc('visit_status', { p_id: v.id, p_status: 'done' }))}>Finished</Button>}</Panel>)}</div></section>}
       {w.jobs.length > 0 && <section className="mb-7"><Heading>Your jobs</Heading><div className="grid gap-3">{w.jobs.map((j) => (

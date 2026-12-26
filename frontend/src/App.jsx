@@ -55,6 +55,10 @@ import Loyalty from '@/pages/settings/Loyalty'
 import TaxesSettings from '@/pages/settings/TaxesSettings'
 import Receipt from '@/pages/settings/Receipt'
 import Stores from '@/pages/settings/Stores'
+import Timetable from '@/pages/staff/Timetable'
+import Hiring from '@/pages/staff/Hiring'
+import Budget from '@/pages/finance/Budget'
+import Work from '@/pages/public/Work'
 import StaffShell from '@/pages/staff/StaffShell'
 import Employees from '@/pages/staff/Employees'
 import AccessRights from '@/pages/staff/AccessRights'
@@ -112,6 +116,7 @@ export default function App() {
           <Route path="/display" element={<CustomerDisplay />} />
           <Route path="/menu/:slug" element={<PublicMenu />} />
           <Route path="/shop/:slug" element={<PublicMenu />} />
+          <Route path="/work/:slug" element={<Work />} />
           <Route path="/gift/:token" element={<GiftPage />} />
           <Route path="/stop/:token" element={<StopPage />} />
           <Route path="/order/:id" element={<OrderStatus />} />
@@ -187,6 +192,7 @@ export default function App() {
               <Route path="expenses" element={<RequirePermission any={['finance']}><Expenses /></RequirePermission>} />
               <Route path="bills" element={<RequirePermission any={['finance']}><Bills /></RequirePermission>} />
               <Route path="debts" element={<RequirePermission any={['finance']}><Debts /></RequirePermission>} />
+              <Route path="budget" element={<RequirePermission any={['finance']}><Budget /></RequirePermission>} />
               <Route path="equipment" element={<RequirePermission any={['finance']}><Equipment /></RequirePermission>} />
               <Route path="accounts" element={<RequirePermission any={['finance']}><Accounts /></RequirePermission>} />
               <Route path="entries" element={<RequirePermission any={['finance']}><Entries /></RequirePermission>} />
@@ -205,6 +211,8 @@ export default function App() {
               <Route path="records" element={<Records />} />
               <Route path="departments" element={<Departments />} />
               <Route path="time" element={<Hours />} />
+              <Route path="timetable" element={<Timetable />} />
+              <Route path="hiring" element={<Hiring />} />
               <Route path="leave" element={<Leave />} />
               <Route path="payroll" element={<Payroll />} />
               <Route path="loans" element={<Loans />} />

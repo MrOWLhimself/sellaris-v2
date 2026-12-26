@@ -7,6 +7,7 @@ const tabs = [
   { to: '/finance', label: 'Payments', end: true },
   { to: '/finance/reports', label: 'Reports' },
   { to: '/finance/expenses', label: 'Expenses' },
+  { to: '/finance/budget', label: 'Budget' },
   { to: '/finance/bills', label: 'Supplier bills' },
   { to: '/finance/debts', label: 'Who owes what' },
   { to: '/finance/equipment', label: 'Equipment' },

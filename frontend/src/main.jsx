@@ -12,6 +12,9 @@ async function readEmailLink() {
   const paid = new URLSearchParams(window.location.search).get('reference')
   if (paid?.startsWith('pay_')) { window.history.replaceState(null, '', `${window.location.pathname}#/paid?reference=${encodeURIComponent(paid)}`); return }
   if (paid) { window.history.replaceState(null, '', `${window.location.pathname}#/settings/billing?reference=${encodeURIComponent(paid)}`); return }
+  // The bank's page sends people back with ?bank=..., and sometimes a code.
+  const query = new URLSearchParams(window.location.search)
+  if (query.get('bank')) { window.history.replaceState(null, '', `${window.location.pathname}#/finance/bank?${new URLSearchParams({ bank: query.get('bank'), ...(query.get('code') ? { code: query.get('code') } : {}) })}`); return }
   const params = new URLSearchParams(window.location.hash.replace(/^#\/?/, ''))
   if (!params.has('access_token') && !params.has('error_description')) return
   const recovery = params.get('type') === 'recovery'

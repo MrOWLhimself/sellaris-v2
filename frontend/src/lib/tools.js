@@ -8,6 +8,8 @@ export const TOOLS = [
   ['appointments', 'Appointments', 'For salons, spas and clinics. Book customers with your people, take bookings online and work out commission.'],
   ['rooms', 'Hotel rooms', 'Room bookings, check in and check out, one bill for each room, and cleaning.'],
   ['gift_cards', 'Gift cards', 'Sell a card worth any amount. The customer spends it bit by bit, and you always know what is still owed.'],
+  ['rosters', 'Work timetable', 'Plan who works when. Staff see their shifts on their phones and can cover for each other.'],
+  ['hiring', 'Hiring', 'A page for your open jobs. People apply from their phones, and you follow each one until they start.'],
 ]
 export const hasTool = (staff, key) => !!staff?.enabledModules?.includes(key)
 export const appLink = (path) => `${window.location.origin}${window.location.pathname}#${path}`

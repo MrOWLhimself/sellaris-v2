@@ -13,6 +13,7 @@
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.0",
     "@fontsource-variable/plus-jakarta-sans": "^6.0.0",
+    "@simplewebauthn/browser": "^13.3.0",
     "@supabase/supabase-js": "^2.112.3",
     "clsx": "^2.1.1",
     "idb": "^8.0.3",
