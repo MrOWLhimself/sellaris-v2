@@ -5,6 +5,8 @@ export const TOOLS = [
   ['quotes', 'Quotations and invoices', 'Send a price for work, let the customer accept it on their phone, then turn it into an invoice.'],
   ['jobs', 'Jobs', 'For tailors, repairs and other work. Give each job to a person, with measurements and a date it is due.'],
   ['deliveries', 'Deliveries and riders', 'Give orders to riders. Each rider gets their own page, and customers can follow their delivery.'],
+  ['appointments', 'Appointments', 'For salons, spas and clinics. Book customers with your people, take bookings online and work out commission.'],
+  ['rooms', 'Hotel rooms', 'Room bookings, check in and check out, one bill for each room, and cleaning.'],
 ]
 export const hasTool = (staff, key) => !!staff?.enabledModules?.includes(key)
 export const appLink = (path) => `${window.location.origin}${window.location.pathname}#${path}`

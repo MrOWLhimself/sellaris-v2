@@ -67,7 +67,7 @@ export function Modal({ title, onClose, children, wide }) {
     return () => el.close()
   }, [])
   return (
-    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose() }}
+    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { if (e.target !== ref.current) return; e.preventDefault(); onClose() }}
       onMouseDown={(e) => { if (e.target === ref.current) onClose() }}
       className={`m-auto w-[calc(100%-24px)] ${wide ? 'max-w-[760px]' : 'max-w-[480px]'} max-h-[92dvh] overflow-auto rounded-[var(--radius-lg)] bg-[var(--surface)] text-[var(--ink-text)] p-0 shadow-[var(--shadow-lift)] backdrop:bg-[#1B0D35]/55`}>
       <div className="p-5 md:p-6">

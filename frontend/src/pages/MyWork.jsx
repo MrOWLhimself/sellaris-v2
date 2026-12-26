@@ -3,6 +3,8 @@ import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { rpc } from '@/lib/api'
 import { hasTool } from '@/lib/tools'
+import { clock12, dayIn, longDay } from '@/lib/format'
+import { Earned } from '@/pages/tools/Appointments'
 import { Due, JOB } from '@/pages/tools/Jobs'
 import { fmtDate, fmtMonth, fmtTime, naira } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
@@ -19,7 +21,7 @@ import { hoursBetween } from '@/lib/hours'
 export default function MyWork() {
   const { staff } = useAuth()
   const { activeBranchId } = useBranch()
-  const { data: w, error, loading, reload } = useLoad(async () => { const [work, day, jobs] = await Promise.all([rpc('my_work', { p_tenant_id: staff.tenant_id }), rpc('my_day', { p_tenant_id: staff.tenant_id }), hasTool(staff, 'jobs') ? rpc('my_jobs', { p_tenant_id: staff.tenant_id }) : []]); return { ...work, day, jobs } }, [staff.tenant_id])
+  const { data: w, error, loading, reload } = useLoad(async () => { const [work, day, jobs, visits, rooms] = await Promise.all([rpc('my_work', { p_tenant_id: staff.tenant_id }), rpc('my_day', { p_tenant_id: staff.tenant_id }), hasTool(staff, 'jobs') ? rpc('my_jobs', { p_tenant_id: staff.tenant_id }) : [], hasTool(staff, 'appointments') ? rpc('my_visits', { p_tenant_id: staff.tenant_id }) : [], hasTool(staff, 'rooms') ? rpc('my_rooms', { p_tenant_id: staff.tenant_id }) : []]); return { ...work, day, jobs, visits, rooms } }, [staff.tenant_id])
   const { busy, error: saveError, save } = useSave()
   const [asking, setAsking] = useState(false)
   const [slip, setSlip] = useState(null)
@@ -38,6 +40,8 @@ export default function MyWork() {
         <Button variant="primary" size="lg" disabled={busy} onClick={() => act(() => rpc('clock', { p_tenant_id: staff.tenant_id, p_branch_id: activeBranchId }))}>{w.open_since ? 'Clock out' : 'Clock in'}</Button></div>
       </Panel>
       <GoodText>{said}</GoodText>
+      {w.rooms.length > 0 && <section className="mb-7"><Heading>Rooms to clean</Heading><div className="grid gap-2">{w.rooms.map((r) => <Panel key={r.id} className="p-4 flex justify-between items-center gap-3"><div><div className="text-[16px] font-semibold">Room {r.name}</div><Muted>{r.type}{r.note && `. ${r.note}`}</Muted></div><Button variant="primary" disabled={busy} onClick={() => act(() => rpc('room_status', { p_id: r.id, p_status: 'clean' }))}>It is clean</Button></Panel>)}</div></section>}
+      {w.visits.length > 0 && <section className="mb-7"><Heading>Your bookings</Heading><div className="grid gap-2">{w.visits.map((v) => <Panel key={v.id} className="p-4 flex justify-between items-center gap-3"><div><div className="text-[14.5px] font-semibold">{clock12(v.starts_at)}, {v.name}</div><Muted className="block">{longDay(dayIn(v.starts_at))}. {v.services.map((s) => s.name).join(', ')}</Muted>{v.note && <p className="text-[13px] mt-1">“{v.note}”</p>}</div>{v.status === 'booked' ? <Button size="sm" disabled={busy} onClick={() => act(() => rpc('visit_status', { p_id: v.id, p_status: 'arrived' }))}>They are here</Button> : <Button size="sm" variant="primary" disabled={busy} onClick={() => act(() => rpc('visit_status', { p_id: v.id, p_status: 'done' }))}>Finished</Button>}</Panel>)}</div></section>}
       {w.jobs.length > 0 && <section className="mb-7"><Heading>Your jobs</Heading><div className="grid gap-3">{w.jobs.map((j) => (
         <Panel key={j.id} className="p-4"><div className="flex justify-between gap-3"><div><div className="text-[14.5px] font-semibold">{j.title}</div><Muted>Job {j.number}, {j.customer}</Muted></div><div className="text-right"><Badge tone={JOB[j.status][1]}>{JOB[j.status][0]}</Badge><div className="mt-1"><Due j={j} /></div></div></div>
           {j.details && <p className="text-[13.5px] mt-2 whitespace-pre-wrap">{j.details}</p>}
@@ -60,6 +64,7 @@ export default function MyWork() {
           ]} />
         </>
       )}
+      {hasTool(staff, 'appointments') && <section className="mt-7"><Heading>Your commission</Heading><Earned mine /></section>}
       <div className="flex justify-between items-center mt-7 mb-3"><Heading className="mb-0!">Money you claimed back</Heading><Button size="sm" onClick={() => setClaiming(true)}>Claim money back</Button></div>
       <DataTable rows={w.day.claims} empty="If you pay for something for the business, claim it here with a photo of the receipt." columns={[
         { label: 'What', get: (c) => c.description || c.category || 'Expense' }, { label: 'Date', get: (c) => fmtDate(c.expense_date) }, { label: 'Status', get: (c) => <Badge tone={c.repaid_on ? 'success' : 'warning'}>{c.repaid_on ? `Paid back ${fmtDate(c.repaid_on)}` : 'Approved, not paid yet'}</Badge> }, { label: 'Amount', right: true, get: (c) => naira(c.amount) },

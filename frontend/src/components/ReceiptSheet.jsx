@@ -6,6 +6,7 @@ import { submitAction, WAITING } from '@/lib/actions'
 import { hasTool } from '@/lib/tools'
 import { DeliveryForm } from '@/pages/tools/Deliveries'
 import { SerialLine } from '@/components/SerialLine'
+import { DoneBy, RoomPicker } from '@/components/LineExtras'
 import { PayLink } from '@/components/PayLink'
 import { ConfirmButtons } from '@/components/floor/Alerts'
 import { rpc, get, getSettings } from '@/lib/api'
@@ -117,6 +118,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
               {l.modifiers.length > 0 && <Muted className="block">{l.modifiers.map((m) => m.name).join(', ')}</Muted>}
               {l.note && <Muted className="block">“{l.note}”</Muted>}
               {l.returned > 0 && <Muted className="block">{Number(l.returned)} returned</Muted>}
+              {l.service && !['voided', 'merged'].includes(r.status) && can(staff, 'sales') && hasTool(staff, 'appointments') && <DoneBy line={l} onSaved={(n) => { setR(n); onChanged?.(n) }} />}
               {l.track_serials && !['voided', 'merged'].includes(r.status) && <SerialLine line={l} canAdd={can(staff, 'sales')} onSaved={(n) => { setR(n); onChanged?.(n) }} />}
             </span>
             <span className="tabular-nums">{naira(l.qty * l.unit_price)}</span>
@@ -155,6 +157,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
             {open && isFinance && <Button size="sm" onClick={() => setAction('account')}>Pay later</Button>}
             {owing && live.length === 0 && <Button size="sm" onClick={() => setAction('void')}>{isFinance ? 'Void' : 'Ask to void'}</Button>}
             {r.status === 'settled' && <Button size="sm" onClick={() => setAction('refund')}>{isFinance ? 'Refund' : 'Ask to refund'}</Button>}
+            {open && hasTool(staff, 'rooms') && can(staff, 'sales') && !r.table_label?.startsWith('Room ') && <Button size="sm" onClick={() => setAction('room')}>Put on a room</Button>}
             {hasTool(staff, 'deliveries') && can(staff, 'sales') && !['voided', 'merged'].includes(r.status) && <Button size="sm" onClick={() => setAction('deliver')}>Send for delivery</Button>}
           </div>
         </>
@@ -166,6 +169,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
       {action === 'move' && <MoveForm {...{ r, busy, setError }} onCancel={() => setAction(null)} onSave={(lines, to, name) => run(() => rpc('move_order_lines', { p_order_id: r.id, p_lines: lines, p_to_order_id: to, p_label: name }), 'Items moved.')} />}
       {action === 'void' && <VoidForm direct={isFinance} {...{ r, busy, setError }} onCancel={() => setAction(null)} onSave={(lines, why, restock) => ask('void', { lines, reason: why, restock }, why, 'Voided.')} />}
       {action === 'refund' && <RefundForm {...{ r, busy, direct: isFinance, methods: refundWith }} onCancel={() => setAction(null)} onSave={(a, m, why, back) => ask('refund', { amount: a, method: m, reason: why, returns: back }, why, 'Refund recorded.')} />}
+      {action === 'room' && <RoomPicker orderId={r.id} onClose={() => setAction(null)} onDone={(name) => { setAction(null); setDone(`Added to the bill of ${name}.`); refresh().then((n) => onChanged?.(n)) }} />}
       {action === 'deliver' && <DeliveryForm delivery={{ order_id: r.id, name: r.customer?.name, phone: r.customer?.phone, what: r.lines.map((l) => `${Number(l.qty)} × ${l.name}`).join(', ').slice(0, 500) }} onClose={() => setAction(null)} onDone={() => { setAction(null); setDone('Added to deliveries.') }} />}
       {action === 'account' && <AccountForm {...{ r, busy }} onCancel={() => setAction(null)} onSave={(c, due) => run(() => rpc('put_on_account', { p_order_id: r.id, p_customer_id: c, p_due: due || null }), 'Added to the customer’s account.')} />}
     </Modal>

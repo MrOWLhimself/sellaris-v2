@@ -79,6 +79,10 @@ import Serials from '@/pages/inventory/Serials'
 import Quotes from '@/pages/tools/Quotes'
 import Jobs from '@/pages/tools/Jobs'
 import Deliveries from '@/pages/tools/Deliveries'
+import Appointments from '@/pages/tools/Appointments'
+import Rooms from '@/pages/tools/Rooms'
+import { Book, VisitPage } from '@/pages/public/Book'
+import { HotelBook, StayPage } from '@/pages/public/Hotel'
 import QuotePage from '@/pages/public/QuotePage'
 import RiderPage from '@/pages/public/RiderPage'
 import { TrackDelivery, TrackJob } from '@/pages/public/Follow'
@@ -106,6 +110,10 @@ export default function App() {
           <Route path="/quote/:token" element={<QuotePage />} />
           <Route path="/job/:token" element={<TrackJob />} />
           <Route path="/track/:id" element={<TrackDelivery />} />
+          <Route path="/book/:slug" element={<Book />} />
+          <Route path="/visit/:token" element={<VisitPage />} />
+          <Route path="/stay/:slug" element={<HotelBook />} />
+          <Route path="/room/:token" element={<StayPage />} />
           <Route path="/rider/:token" element={<RiderPage />} />
           <Route
             element={
@@ -118,6 +126,8 @@ export default function App() {
             <Route path="/my-work" element={<MyWork />} />
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/online-orders" element={<RequirePermission any={['sales']}><OnlineOrders /></RequirePermission>} />
+            <Route path="/appointments" element={<RequirePermission any={['sales']}><Appointments /></RequirePermission>} />
+            <Route path="/rooms" element={<RequirePermission any={['sales']}><Rooms /></RequirePermission>} />
             <Route path="/quotes" element={<RequirePermission any={['sales']}><Quotes /></RequirePermission>} />
             <Route path="/jobs" element={<RequirePermission any={['sales']}><Jobs /></RequirePermission>} />
             <Route path="/deliveries" element={<RequirePermission any={['sales']}><Deliveries /></RequirePermission>} />

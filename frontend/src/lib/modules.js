@@ -1,4 +1,4 @@
-import { BadgeCheck, Calculator, ChefHat, Clock, ConciergeBell, FileText, Hammer, IdCard, Landmark, LayoutDashboard, MoonStar, Package, ReceiptText, Settings, ShoppingBag, TrendingUp, Truck, UserRound, Users } from 'lucide-react'
+import { BadgeCheck, BedDouble, CalendarDays, Calculator, ChefHat, Clock, ConciergeBell, FileText, Hammer, IdCard, Landmark, LayoutDashboard, MoonStar, Package, ReceiptText, Settings, ShoppingBag, TrendingUp, Truck, UserRound, Users } from 'lucide-react'
 import { can, canAny } from '@/lib/permissions'
 import { servesTables } from '@/lib/floor'
 import { hasTool } from '@/lib/tools'
@@ -8,6 +8,8 @@ import { hasTool } from '@/lib/tools'
 // since they're not optional.
 export const CORE_NAV_ITEMS = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard', end: true },
+  { to: '/appointments', icon: CalendarDays, label: 'Appointments', short: 'Bookings', needs: ['sales'], when: (s) => hasTool(s, 'appointments') },
+  { to: '/rooms', icon: BedDouble, label: 'Rooms', needs: ['sales'], when: (s) => hasTool(s, 'rooms') },
   { to: '/receipts', icon: ReceiptText, label: 'Receipts', needs: ['sales', 'finance'] },
   { to: '/online-orders', icon: ShoppingBag, label: 'Online orders', needs: ['sales'], when: (s) => s.onlineOrders },
   { to: '/quotes', icon: FileText, label: 'Quotes and invoices', short: 'Quotes', needs: ['sales'], when: (s) => hasTool(s, 'quotes') },

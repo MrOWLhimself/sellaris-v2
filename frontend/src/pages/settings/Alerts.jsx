@@ -9,8 +9,8 @@ import { Input } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 import { DataTable, ErrorText, Field, GoodText, Heading, Loading, Muted, PageIntro, SaveBar, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
 
-const KINDS = [['daily', 'Morning summary', 'Yesterday’s sales and what needs your attention, just after 7 each morning.'], ['approval', 'Requests to approve'], ['shift', 'Till shortages'], ['stock', 'Items running low'], ['order', 'Online orders and deliveries'], ['job', 'Jobs'], ['payment', 'Online payments']]
-const PEOPLE = [['customer_receipts', 'Receipts to customers', 'When a sale with a customer phone number is paid.'], ['order_updates', 'Online order updates', 'When an order is accepted, ready or declined.'], ['payment_reminders', 'Payment reminders', 'The day before a debt is due, on the day, and a week after.'], ['staff_payslips', 'Payslip messages to staff', 'When a month’s salary is marked as paid.']]
+const KINDS = [['daily', 'Morning summary', 'Yesterday’s sales and what needs your attention, just after 7 each morning.'], ['approval', 'Requests to approve'], ['shift', 'Till shortages'], ['stock', 'Items running low'], ['order', 'Online orders and deliveries'], ['job', 'Jobs'], ['booking', 'Bookings and rooms'], ['payment', 'Online payments']]
+const PEOPLE = [['customer_receipts', 'Receipts to customers', 'When a sale with a customer phone number is paid.'], ['order_updates', 'Online order updates', 'When an order is accepted, ready or declined.'], ['payment_reminders', 'Payment reminders', 'The day before a debt is due, on the day, and a week after.'], ['booking_messages', 'Booking messages', 'When a booking is made, and a reminder the day before.'], ['staff_payslips', 'Payslip messages to staff', 'When a month’s salary is marked as paid.']]
 const STATE = { queued: ['Waiting', 'warning'], sending: ['Sending', 'warning'], sent: ['Sent', 'success'], failed: ['Failed', 'danger'], expired: ['Not sent', 'neutral'] }
 
 export default function Alerts() {

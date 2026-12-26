@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { rpc } from '@/lib/api'
 import { fmtDate, fmtTime } from '@/lib/format'
-import { ErrorText, Muted } from '@/components/ui/Kit'
+import { Muted } from '@/components/ui/Kit'
 import { PublicFrame } from '@/pages/PublicMenu'
 import { linkButton } from '@/components/ShareLink'
 
