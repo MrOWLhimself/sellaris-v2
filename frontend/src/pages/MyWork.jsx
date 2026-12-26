@@ -15,6 +15,7 @@ import { WAITING } from '@/lib/actions'
 import { DataTable, ErrorText, GoodText, Heading, Loading, Muted, PageIntro, Panel, useLoad, useSave } from '@/components/ui/Kit'
 import { LeaveForm, LEAVE_NAME, LEAVE_TONE } from '@/pages/staff/Leave'
 import { PayslipDialog } from '@/components/Payslip'
+import { LanguagePicker } from '@/i18n/LanguagePicker'
 import { clockNow } from '@/lib/clock'
 import { MyRoster } from '@/components/MyRoster'
 import { hoursBetween } from '@/lib/hours'
@@ -34,7 +35,7 @@ export default function MyWork() {
   const act = async (fn) => { if (await save(fn)) reload() }
   return (
     <div className="max-w-[760px]">
-      <PageIntro title="My work">Your hours, leave and payslips. Only you and the people who run payroll can see your pay.</PageIntro>
+      <PageIntro title="My work" action={<LanguagePicker className="w-[170px]" />}>Your hours, leave and payslips. Only you and the people who run payroll can see your pay.</PageIntro>
       <ErrorText>{saveError || error}</ErrorText>
       <Panel className="p-5 mb-7 flex flex-wrap items-center justify-between gap-4">
         <div><div className="text-[17px] font-medium">{w.day.break_since ? 'You are on a break' : w.open_since ? 'You are clocked in' : 'You are not clocked in'}</div>{w.open_since && <Muted>Since {fmtTime(w.day.break_since || w.open_since)}</Muted>}{w.day.work_times && <Muted className="block">Your work time is {w.day.work_times.start} to {w.day.work_times.end}</Muted>}</div>

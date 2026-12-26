@@ -1,0 +1,8 @@
+{
+  "name": "sellaris-ios",
+  "private": true,
+  "description": "The iPhone and iPad app. It opens the live app at v.sellarisapp.com.",
+  "scripts": { "sync": "cap sync ios", "open": "cap open ios" },
+  "dependencies": { "@capacitor/core": "^8.0.0", "@capacitor/ios": "^8.0.0" },
+  "devDependencies": { "@capacitor/cli": "^8.0.0" }
+}

@@ -1,0 +1,24 @@
+@import './landing.css';
+.band { color: #fff; background: radial-gradient(48rem 26rem at 78% 0%, #6a3cb5 0%, transparent 70%), var(--night); border-radius: 0 0 clamp(28px, 5vw, 56px) clamp(28px, 5vw, 56px); padding-block: 9.5rem clamp(2.75rem, 6vw, 4.5rem); }
+.band h1 { font-size: clamp(2.4rem, 5vw, 4rem); max-width: 17ch; }
+.band p { margin-top: 1.1rem; color: #dcd0f3; font-size: 1.13rem; max-width: 56ch; }
+.read { max-width: 74ch; margin-inline: auto; width: calc(100% - 2.5rem); padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(4rem, 9vw, 7rem); }
+.read h2 { font-size: 1.6rem; line-height: 1.2; margin: 2.8rem 0 .8rem; }
+.read h2:first-child { margin-top: 0; }
+.read h3 { font-size: 1.15rem; margin: 1.8rem 0 .5rem; letter-spacing: -.01em; }
+.read p, .read ul, .read table, .read pre { margin-bottom: 1rem; }
+.read ul { padding-left: 1.2rem; } .read li { margin-bottom: .45rem; }
+.read table { width: 100%; border-collapse: collapse; font-size: .97rem; }
+.read th, .read td { text-align: left; vertical-align: top; padding: .75rem .9rem .75rem 0; border-bottom: 1px solid #e4dcf1; } .read th { font-weight: 650; }
+.read code { font: 500 .88em/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; background: var(--lilac); padding: .12em .38em; border-radius: 6px; overflow-wrap: anywhere; }
+.read pre { background: var(--night); color: #efe8fb; border-radius: 14px; padding: 1.1rem 1.25rem; overflow-x: auto; } .read pre code { background: none; padding: 0; overflow-wrap: normal; color: inherit; }
+.wide { overflow-x: auto; }
+.talk { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 5rem); padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(4rem, 9vw, 7rem); }
+.talk h2 { font-size: 1.35rem; line-height: 1.25; margin-bottom: .6rem; } .talk aside > * + h2 { margin-top: 2.2rem; } .talk aside p { color: var(--soft); margin-bottom: .4rem; }
+.talk form { display: grid; gap: 1.15rem; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem; }
+.talk label { display: block; font-weight: 600; font-size: .95rem; }
+.talk input, .talk select, .talk textarea { display: block; width: 100%; margin-top: .4rem; padding: .8rem .95rem; border: 1px solid #cfc3e3; border-radius: 12px; font: inherit; font-weight: 400; color: var(--text); background: #fff; } .talk textarea { min-height: 9.5rem; resize: vertical; }
+.talk .btn { justify-self: start; width: auto; padding-inline: 1.8rem; } .talk [role='alert'] { color: #a8262e; font-weight: 600; } .talk [role='alert']:empty { display: none; }
+.talk .sent { background: var(--lilac); border-radius: 20px; padding: 2rem; align-self: start; }
+.foot { background: var(--night); color: #fff; } .foot footer { margin-top: 0; border-top: 0; } .foot footer a { color: #fff; }
+@media (max-width: 760px) { .talk { grid-template-columns: 1fr; } .pair { grid-template-columns: 1fr; } }

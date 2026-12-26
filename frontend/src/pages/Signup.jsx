@@ -103,6 +103,7 @@ export default function Signup() {
         <Field label="Password" hint="At least 8 characters"><PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" /></Field>
         {alert}{info && <p role="status" className="text-[14px] text-[var(--success)] bg-[var(--success-bg)] rounded-[var(--radius-sm)] px-3.5 py-3">{info}</p>}
         <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>{busy ? 'Creating…' : 'Continue'}</Button>
+        <p className="text-[12.5px] text-[var(--ink-text-muted)] mt-3">By continuing you agree to the <a className="underline" href="https://sellarisapp.com/terms/" target="_blank" rel="noreferrer">terms</a> and the <a className="underline" href="https://sellarisapp.com/privacy/" target="_blank" rel="noreferrer">privacy page</a>.</p>
       </form>
       <p className="text-[14px] text-[var(--ink-text-muted)] mt-7 pt-6 border-t border-[var(--line)]">Already have a login? <Link to="/login" className="font-semibold text-[var(--violet)]">Sign in</Link></p>
     </AuthShell>

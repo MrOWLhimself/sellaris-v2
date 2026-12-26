@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+
+// The signing key is not in this folder. Put its details in ~/.gradle/gradle.properties:
+// SELLARIS_KEY_FILE, SELLARIS_KEY_PASSWORD. Without them only a test build can be made.
+def keyFile = findProperty('SELLARIS_KEY_FILE')
+
+android {
+    namespace 'com.sellarisapp.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.sellarisapp.app'
+        minSdk 23
+        targetSdk 36
+        versionCode 1      // add 1 for every upload to the Play Store
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (keyFile) release { storeFile file(keyFile); storePassword SELLARIS_KEY_PASSWORD; keyAlias 'sellaris'; keyPassword SELLARIS_KEY_PASSWORD }
+    }
+    buildTypes { release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); if (keyFile) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+    implementation 'com.google.androidbrowserhelper:locationdelegation:1.1.2'
+}

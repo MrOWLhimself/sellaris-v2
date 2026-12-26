@@ -1,0 +1,7 @@
+{
+  "appId": "com.sellarisapp.app",
+  "appName": "Sellaris",
+  "webDir": "www",
+  "server": { "url": "https://v.sellarisapp.com/?app=ios", "allowNavigation": ["v.sellarisapp.com", "*.paystack.com", "*.paystack.co"], "errorPath": "offline.html" },
+  "ios": { "backgroundColor": "#1B0D35", "contentInset": "always", "limitsNavigationsToAppBoundDomains": false }
+}

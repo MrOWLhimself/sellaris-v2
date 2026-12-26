@@ -55,6 +55,7 @@ import Loyalty from '@/pages/settings/Loyalty'
 import TaxesSettings from '@/pages/settings/TaxesSettings'
 import Receipt from '@/pages/settings/Receipt'
 import Stores from '@/pages/settings/Stores'
+import Software from '@/pages/settings/Software'
 import Timetable from '@/pages/staff/Timetable'
 import Hiring from '@/pages/staff/Hiring'
 import Budget from '@/pages/finance/Budget'
@@ -223,6 +224,7 @@ export default function App() {
               <Route path="loyalty" element={<Loyalty />} />
               <Route path="taxes" element={<TaxesSettings />} />
               <Route path="receipt" element={<Receipt />} />
+              <Route path="software" element={<Software />} />
               <Route path="billing" element={<Billing />} />
               <Route path="stores" element={<Stores />} />
               <Route path="approvals" element={<ApprovalRules />} />

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Contact Sellaris</title>
+    <meta name="description" content="Ask a question, get help, or ask us to close your account." />
+    <meta name="theme-color" content="#1B0D35" />
+    <link rel="canonical" href="https://sellarisapp.com/contact/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="../pages.css" />
+  </head>
+  <body>
+<!--top-->
+    <div class="band"><div class="wrap"><h1>Talk to a person</h1><p>Ask before you sign up, get help with your business, or tell us to close your account.</p></div></div>
+    <main id="main" class="wrap talk">
+      <form id="form" novalidate>
+        <div class="pair"><label>Your name<input name="name" autocomplete="name" maxlength="80" /></label>
+          <label>What is it about?<select name="about"><option value="sales">I want to try Sellaris</option><option value="help">I need help with my account</option><option value="partner">I want to connect our software</option><option value="data">A question about my data</option><option value="delete">Close my account and delete my data</option><option value="other">Something else</option></select></label></div>
+        <div class="pair"><label>Phone or WhatsApp<input name="phone" type="tel" autocomplete="tel" placeholder="0803 000 0000" /></label><label>Email<input name="email" type="email" autocomplete="email" /></label></div>
+        <label>Your message<textarea name="body" maxlength="3000"></textarea></label>
+        <p role="alert" id="problem"></p>
+        <button class="btn btn-main btn-big">Send message</button>
+      </form>
+      <aside>
+        <!--company-->
+        <h2>Already a customer?</h2><p>Tell us the name of your business. Never send your password or PIN. We will never ask for them.</p>
+        <h2>Closing your account</h2><p>Send it from the owner’s email or phone. We check that it is you, and you can ask for a copy of your records first. The <a href="/privacy/">privacy page</a> says what is deleted and when.</p>
+        <h2>Bought from a shop that uses Sellaris?</h2><p>Speak to the shop first. They hold your receipt and can fix it fastest.</p>
+      </aside>
+    </main>
+<!--bottom-->
+    <script type="module" src="../contact.js"></script>
+  </body>
+</html>

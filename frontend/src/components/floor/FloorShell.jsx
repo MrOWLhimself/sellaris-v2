@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useFloor } from '@/context/FloorContext'
 import { useOfflineSync } from '@/hooks/useOfflineSync'
 import { deviceMode, floorHome, servesTables } from '@/lib/floor'
+import { LanguagePicker } from '@/i18n/LanguagePicker'
 import { Bell } from '@/components/layout/Bell'
 import { AlertStack, SoundButton } from '@/components/floor/Alerts'
 
@@ -55,6 +56,7 @@ export function FloorShell() {
               {makes && <NavLink to="/bar-flow" className={row}>Orders to make</NavLink>}
               <NavLink to="/my-work" className={row}>Clock in, leave and pay</NavLink>
               <NavLink to="/approvals" className={row}>My requests</NavLink>
+              <div className="px-4 py-2.5"><LanguagePicker /></div>
               {shared && <button type="button" className={row} onClick={lock}>Switch person</button>}
               <button type="button" className={row} onClick={() => { if (!shared || window.confirm('Remove your name from this device? You will need your email and password next time.')) signOut() }}>{shared ? 'Remove me from this device' : 'Sign out'}</button>
             </nav>

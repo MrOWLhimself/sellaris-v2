@@ -1,0 +1,359 @@
+# English | Pidgin | Yoruba | Hausa | Igbo
+# One line for each phrase. {} is filled in by the app (a name, number or amount). Keep the same number of {}.
+Dashboard | Home page | Ilé | Shafin farko | Ibe mbido
+Appointments | Appointments | Àdéhùn | Alƙawura | Oge ahọpụtara
+Bookings | Bookings | Àdéhùn | Alƙawura | Ndebe
+Rooms | Rooms | Yàrá | Ɗakuna | Ime ụlọ
+Receipts | Receipts | Rìsíìtì | Rasitai | Rasiti
+Online orders | Online orders | Àṣẹ orí ayélujára | Odar yanar gizo | Ọda ịntanetị
+Quotes and invoices | Quotes and invoices | Iye owó àti ìwé ìgbowó | Farashi da takardar biya | Ọnụ ahịa na akwụkwọ ụgwọ
+Jobs | Work wey dey ground | Iṣẹ́ | Ayyuka | Ọrụ
+Deliveries | Deliveries | Ìfijíṣẹ́ | Kai kaya | Nnyefe
+Approvals | Approvals | Ìfọwọ́sí | Amincewa | Nkwado
+Inventory | Goods for store | Ọjà inú ilé ìtajà | Kayan ajiya | Ngwaahịa dị n’ụlọ
+Insights | How business dey go | Bí òwò ṣe ń lọ | Yadda kasuwa ke tafiya | Ka ahịa si aga
+Finance | Money matter | Ètò owó | Harkar kuɗi | Ihe gbasara ego
+Shifts | Shifts | Àkókò iṣẹ́ | Lokutan aiki | Oge ọrụ
+My work | My work | Iṣẹ́ mi | Aikina | Ọrụ m
+Customers | Customers | Àwọn oníbàárà | Abokan ciniki | Ndị ahịa
+Staff | Workers | Àwọn òṣìṣẹ́ | Ma’aikata | Ndị ọrụ
+Settings | Settings | Ètò | Saituna | Ntọala
+Till | Till | Ibi ìtajà | Sayarwa | Ire ahịa
+Orders to make | Orders to make | Àṣẹ tí a máa ṣe | Odar da za a yi | Ọda a ga-eme
+Orders | Orders | Àṣẹ | Odar | Ọda
+Serve tables | Serve tables | Dá tábìlì lóhùn | Kula da tebura | Lekọta tebụl
+Tables | Tables | Àwọn tábìlì | Tebura | Tebụl
+Closing | Closing | Ìparí ọjọ́ | Rufewa | Mmechi
+Payments | Payments | Ìsanwó | Biya | Ịkwụ ụgwọ
+Store | Shop | Ilé ìtajà | Shago | Ụlọ ahịa
+Switch person | Change person | Yí ẹni padà | Canza mutum | Gbanwee onye
+Sign out | Comot | Jáde | Fita | Pụọ
+Main menu | Main menu | Àkójọ àkọ́kọ́ | Babban jeri | Nhọrọ ndị isi
+Close | Close am | Pa á dé | Rufe | Mechie
+More | More | Síi | Ƙari | Ndị ọzọ
+Tell the owner. | Tell your oga. | Sọ fún ọ̀gá. | Gaya wa mai shi. | Gwa onye nwe ya.
+You are offline. Sales are kept on this device and sent when the internet is back. | Network no dey. Your sales dey safe for this device, e go send am when network come back. | Kò sí ìntánẹ́ẹ̀tì. Ẹ̀rọ yìí ń tọ́jú àwọn títà, yóò fi wọ́n ránṣẹ́ nígbà tí ìntánẹ́ẹ̀tì bá padà. | Babu intanet. Ana ajiye cinikin a wannan na’ura, za a aika idan intanet ya dawo. | Ịntanetị adịghị. Ihe ndị e rere nọ na ngwaọrụ a, a ga-ezipụ ha mgbe ịntanetị lọtara.
+Alerts | Alerts | Ìkìlọ̀ | Sanarwa | Ọkwa
+Nothing to tell you yet. | Nothing dey to tell you yet. | Kò sí ohun tí a fẹ́ sọ fún ọ síbẹ̀. | Babu wani labari tukuna. | O nweghị ihe a ga-agwa gị ugbu a.
+Too many wrong attempts. Try again in {}s. | You don miss am too many times. Try again after {}s. | O ti ṣì í púpọ̀ jù. Tún gbìyànjú lẹ́yìn ìṣẹ́jú-àáyá {}. | Ka yi kuskure da yawa. Sake gwadawa bayan daƙiƙa {}. | I mejọọla ọtụtụ oge. Nwaa ọzọ mgbe sekọnd {} gachara.
+Too many wrong attempts. Try again in 60s. | You don miss am too many times. Try again after 60s. | O ti ṣì í púpọ̀ jù. Tún gbìyànjú lẹ́yìn ìṣẹ́jú-àáyá 60. | Ka yi kuskure da yawa. Sake gwadawa bayan daƙiƙa 60. | I mejọọla ọtụtụ oge. Nwaa ọzọ mgbe sekọnd 60 gachara.
+Your PIN was not saved. Try again. | Your PIN no save. Try again. | A kò fi PIN rẹ pamọ́. Tún gbìyànjú. | Ba a ajiye PIN ɗinka ba. Sake gwadawa. | Echekwaghị PIN gị. Nwaa ọzọ.
+Who uses this device? | Who dey use this device? | Ta ló ń lo ẹ̀rọ yìí? | Wa ke amfani da wannan na’ura? | Onye na-eji ngwaọrụ a?
+You can change this later by signing out. | You fit change am later if you comot. | O lè yí èyí padà nígbà míì tí o bá jáde. | Za ka iya canza wannan daga baya idan ka fita. | Ị nwere ike ịgbanwe nke a ma emechaa ma ị pụọ.
+Only me | Na only me | Èmi nìkan | Ni kaɗai | Naanị m
+You stay signed in. | You go dey signed in. | Kò ní jáde fúnra rẹ̀. | Ba za a fitar da kai ba. | Ị ga-anọgide na ya.
+We share it | We dey share am | A jọ ń lò ó | Muna raba ta | Anyị na-ekekọrịta ya
+Each person taps their name and enters a PIN. | Each person go press e name, put e PIN. | Kí olúkúlùkù tẹ orúkọ rẹ̀, kó sì tẹ PIN. | Kowa ya taɓa sunansa ya sa PIN. | Onye ọ bụla pịa aha ya, tinye PIN.
+Skip for now | Leave am for now | Fò ó ná | Tsallake yanzu | Hapụ ya ugbu a
+Back | Go back | Padà | Koma | Laghachi
+Enter your PIN | Put your PIN | Tẹ PIN rẹ | Sa PIN ɗinka | Tinye PIN gị
+Who is using this device? | Who dey use this device now? | Ta ló ń lo ẹ̀rọ yìí báyìí? | Wa ke amfani da na’urar yanzu? | Onye na-eji ngwaọrụ a ugbu a?
+Someone else, sign in with email | Another person, use email enter | Ẹlòmíì, fi ímeèlì wọlé | Wani dabam, shiga da imel | Onye ọzọ, jiri email banye
+Welcome back | Welcome back | Káàbọ̀ padà | Barka da dawowa | Nnọọ ọzọ
+Sign in to see how your business is doing right now. | Enter make you see how your business dey do now. | Wọlé kí o rí bí òwò rẹ ṣe ń lọ báyìí. | Shiga ka ga yadda kasuwancinka ke tafiya yanzu. | Banye ka ị hụ ka ahịa gị si aga ugbu a.
+Email | Email | Ímeèlì | Imel | Email
+Password | Password | Ọ̀rọ̀ aṣínà | Kalmar sirri | Okwuntughe
+Forgot your password? | You don forget your password? | Ṣé o ti gbàgbé ọ̀rọ̀ aṣínà rẹ? | Ka manta kalmar sirri? | Ị chefuola okwuntughe gị?
+Signing in… | E dey enter… | Ó ń wọlé… | Ana shiga… | Ọ na-abanye…
+Sign in | Enter | Wọlé | Shiga | Banye
+Use a name and PIN | Use name and PIN | Lo orúkọ àti PIN | Yi amfani da suna da PIN | Jiri aha na PIN
+Start your free trial | Start your free trial | Bẹ̀rẹ̀ ìdánwò ọ̀fẹ́ | Fara gwaji kyauta | Malite nnwale n’efu
+Check your email | Check your email | Wo ímeèlì rẹ | Duba imel ɗinka | Lelee email gị
+Reset your password | Change your password | Yí ọ̀rọ̀ aṣínà rẹ padà | Sake saita kalmar sirri | Tọgharịa okwuntughe gị
+Send the link | Send the link | Fi líǹkì náà ránṣẹ́ | Aika hanyar | Zipu njikọ ahụ
+Back to sign in | Go back to enter | Padà sí ibi ìwọlé | Koma wurin shiga | Laghachi n’ebe mbanye
+New password | New password | Ọ̀rọ̀ aṣínà tuntun | Sabuwar kalmar sirri | Okwuntughe ọhụrụ
+At least 8 characters | At least 8 letters or numbers | Ó kéré tán, lẹ́tà tàbí nọ́ńbà 8 | Aƙalla haruffa 8 | Opekempe mkpụrụedemede 8
+Type it again | Type am again | Tún un tẹ̀ | Sake rubutawa | Pịnye ya ọzọ
+Save password | Save password | Fi ọ̀rọ̀ aṣínà pamọ́ | Ajiye kalmar sirri | Chekwaa okwuntughe
+Saving… | E dey save… | Ó ń fi pamọ́… | Ana ajiyewa… | Ọ na-echekwa…
+Sending… | E dey send… | Ó ń fi ránṣẹ́… | Ana aikawa… | Ọ na-ezipụ…
+Loading… | E dey load… | Ó ń gbé e wá… | Ana lodawa… | Ọ na-ebute…
+Save | Save | Fi pamọ́ | Ajiye | Chekwaa
+Cancel | Cancel | Fagi lé e | Soke | Kagbuo
+Add | Add | Fi kún un | Ƙara | Tinye
+Remove | Remove | Yọ ọ́ kúrò | Cire | Wepụ
+Change | Change | Yí i padà | Canza | Gbanwee
+Delete | Delete | Pa á rẹ́ | Goge | Hichapụ
+Done | Done | Ó parí | An gama | Emechaala
+Edit | Change am | Tún un ṣe | Gyara | Dezie
+Search | Find | Wá a | Nema | Chọọ
+Show | Show | Fi hàn | Nuna | Gosi
+Open | Open | Ṣí i | Buɗe | Mepee
+Print | Print | Tẹ̀ ẹ́ jáde | Buga | Bipụta
+Today | Today | Òní | Yau | Taa
+Yes | Yes | Bẹ́ẹ̀ ni | Eh | Ee
+No | No | Rárá | A’a | Mba
+Optional | You fit leave am | Kò pọn dandan | Ba dole ba | Ọ bụghị iwu
+Table | Table | Tábìlì | Tebur | Tebụl
+Walk-in | Person wey just enter | Ẹni tó wọlé | Wanda ya shigo | Onye batara
+Takeaway | Takeaway | Ó ń gbé e lọ | Na tafiya da shi | Nke a na-ebu ala
+Delivery | Delivery | Ìfijíṣẹ́ | Kai har gida | Nnyefe
+Bar tab | Bar tab | Àkọsílẹ̀ ilé ọtí | Lissafin mashaya | Ndekọ ụlọ mmanya
+All | All | Gbogbo rẹ̀ | Duka | Ha niile
+No store is assigned to you yet. Ask the owner to assign you to one. | Dem never put you for any shop. Tell your oga make e add you. | A kò tíì yan ilé ìtajà fún ọ. Sọ fún ọ̀gá kó yan ọ́ sí ọ̀kan. | Ba a sa ka a wani shago ba tukuna. Ka gaya wa mai shi. | Etinyebeghị gị n’ụlọ ahịa ọ bụla. Gwa onye nwe ya.
+No store is assigned to you yet. Ask the owner. | Dem never put you for any shop. Tell your oga. | A kò tíì yan ilé ìtajà fún ọ. Sọ fún ọ̀gá. | Ba a sa ka a wani shago ba tukuna. Ka gaya wa mai shi. | Etinyebeghị gị n’ụlọ ahịa ọ bụla. Gwa onye nwe ya.
+No item has the code {}. | No goods get this code {}. | Kò sí ọjà tó ní kóòdù {}. | Babu kaya mai lambar {}. | O nweghị ngwaahịa nwere koodu {}.
+{} is out of stock. | {} don finish. | {} ti tán. | {} ya ƙare. | {} agwụla.
+Enter the table or a name for this ticket first. | First put table or name for this order. | Kọ́kọ́ kọ tábìlì tàbí orúkọ fún àṣẹ yìí. | Da farko sa tebur ko suna. | Buru ụzọ tinye tebụl maọbụ aha.
+Enter a name for this ticket first. | First put name for this order. | Kọ́kọ́ kọ orúkọ fún àṣẹ yìí. | Da farko sa suna. | Buru ụzọ tinye aha.
+Try again | Try again | Tún gbìyànjú | Sake gwadawa | Nwaa ọzọ
+New sale | New sale | Títà tuntun | Sabon ciniki | Ahịa ọhụrụ
+Customer screen | Customer screen | Ojú ìwé oníbàárà | Allon abokin ciniki | Ihuenyo onye ahịa
+Open tickets | Orders wey still open | Àṣẹ tó ṣì ṣí sílẹ̀ | Odar da ba a rufe ba | Ọda ka mepere emepe
+Search or scan a barcode | Find am or scan barcode | Wá a tàbí ṣàyẹ̀wò bákóòdù | Nema ko duba lambar kaya | Chọọ maọbụ nyochaa barcode
+Search or scan | Find or scan | Wá a tàbí ṣàyẹ̀wò | Nema ko duba | Chọọ maọbụ nyochaa
+Scan | Scan | Ṣàyẹ̀wò | Duba lamba | Nyochaa
+Nothing matches that search. | We no see wetin you dey find. | Kò sí ohun tó bá èyí mu. | Ba a sami abin da kake nema ba. | Ahụghị ihe ị na-achọ.
+Nothing matches. | We no see am. | Kò sí èyí tó bá a mu. | Ba a samu ba. | Ahụghị ya.
+Out of stock | E don finish | Ó ti tán | Ya ƙare | Ọ gwụla
+Order | Order | Àṣẹ | Oda | Ọda
+Clear this order? | Make we clear this order? | Ṣé kí a nu àṣẹ yìí nù? | A share wannan oda? | Ka anyị kpochapụ ọda a?
+Clear | Clear | Nu nù | Share | Kpochapụ
+Table or name | Table or name | Tábìlì tàbí orúkọ | Tebur ko suna | Tebụl maọbụ aha
+Name or table | Name or table | Orúkọ tàbí tábìlì | Suna ko tebur | Aha maọbụ tebụl
+Name (optional) | Name (you fit leave am) | Orúkọ (kò pọn dandan) | Suna (ba dole ba) | Aha (ọ bụghị iwu)
+Order type | Kind of order | Irú àṣẹ | Irin oda | Ụdị ọda
+Customer phone | Customer phone number | Nọ́ńbà fóònù oníbàárà | Lambar wayar abokin ciniki | Nọmba ekwentị onye ahịa
+Tap or scan an item to start. | Press or scan something make you start. | Tẹ ọjà kan tàbí ṣàyẹ̀wò rẹ̀ láti bẹ̀rẹ̀. | Taɓa ko duba kaya don farawa. | Pịa maọbụ nyochaa ngwaahịa ka ịmalite.
+Remove one {} | Remove one {} | Yọ {} kan kúrò | Cire {} ɗaya | Wepụ otu {}
+Add one {} | Add one {} | Fi {} kan kún un | Ƙara {} ɗaya | Tinye otu {}
+New items | New things | Àwọn ohun tuntun | Sababbin kaya | Ihe ọhụrụ
+Subtotal | Total before VAT | Àpapọ̀ kí VAT tó wọ̀ ọ́ | Jimla kafin VAT | Mkpokọta tupu VAT
++ Add discount | + Reduce the price | + Dín iye owó kù | + Ƙara rangwame | + Tinye mbelata ọnụ
+Discount | Price wey dem reduce | Ẹ̀dínwó | Rangwame | Mbelata ọnụ
+Total | Total | Àpapọ̀ | Jimla | Mkpokọta
+Pay now | Pay now | San báyìí | Biya yanzu | Kwụọ ugbu a
+Send order | Send order | Fi àṣẹ ránṣẹ́ | Aika oda | Zipu ọda
+Save for later | Keep am for later | Tọ́jú rẹ̀ fún ìgbà míì | Ajiye don gaba | Chekwaa maka emechaa
+Refused | Dem no gree | A kọ̀ ọ́ | An ƙi | Ajụrụ ya
+Waiting | E dey wait | Ó ń dúró | Ana jira | Na-eche
+Trying… | E dey try… | Ó ń gbìyànjú… | Ana gwadawa… | Ọ na-anwa…
+Try now | Try now | Gbìyànjú báyìí | Gwada yanzu | Nwaa ugbu a
+Discard | Throw am away | Dà á nù | Zubar | Tụfuo
+Saved on this device | E don save for this device | A ti fi pamọ́ sórí ẹ̀rọ yìí | An ajiye a wannan na’ura | Echekwala ya na ngwaọrụ a
+Added to the ticket | We don add am | A ti fi kún un | An ƙara | Etinyela ya
+Order sent | Order don go | A ti fi àṣẹ ránṣẹ́ | An aika oda | Ezipụla ọda
+Saved for later | We don keep am for later | A ti tọ́jú rẹ̀ | An ajiye don gaba | Echekwala ya maka emechaa
+Sale complete | Sale don finish | Títà ti parí | An gama ciniki | Azụmahịa agwụla
+It will be sent by itself when the internet returns. | E go send by itself when network come back. | Yóò lọ fúnra rẹ̀ nígbà tí ìntánẹ́ẹ̀tì bá padà. | Zai tafi da kansa idan intanet ya dawo. | Ọ ga-aga n’onwe ya mgbe ịntanetị lọtara.
+A manager still has to confirm the payment. | Manager still need confirm the money. | Alábòójútó ṣì ní láti jẹ́rìí owó náà. | Manaja zai tabbatar da biyan tukuna. | Onye njikwa ka ga-akwado ịkwụ ụgwọ ahụ.
+Change to give | Change wey you go give | Ṣéńjì tí o máa fún un | Canjin da za ka bayar | Chenji ị ga-enye
+Left to pay | Money wey remain | Owó tó kù | Abin da ya rage | Ego fọdụrụ
+{} left to pay | {} remain to pay | Ó ku {} láti san | Saura {} a biya | Ọ fọdụrụ {} ịkwụ
+Take payment or change | Collect money or change am | Gba owó tàbí yí i padà | Karɓi kuɗi ko canza | Nara ego maọbụ gbanwee
+Open receipt | Open receipt | Ṣí rìsíìtì | Buɗe rasit | Mepee rasiti
+Reason | Why | Ìdí | Dalili | Ihe kpatara ya
+Reason (optional) | Why (you fit leave am) | Ìdí (kò pọn dandan) | Dalili (ba dole ba) | Ihe kpatara ya (ọ bụghị iwu)
+Apply | Use am | Lò ó | Yi amfani | Tinye ya
+Receipt | Receipt | Rìsíìtì | Rasit | Rasiti
+Receipt {} | Receipt {} | Rìsíìtì {} | Rasit {} | Rasiti {}
+Add items | Add things | Fi ọjà kún un | Ƙara kaya | Tinye ihe
+Start another bill here | Start another bill here | Bẹ̀rẹ̀ owó míì níbí | Fara wani lissafi a nan | Malite ụgwọ ọzọ ebe a
+Start another bill | Start another bill | Bẹ̀rẹ̀ owó míì | Fara wani lissafi | Malite ụgwọ ọzọ
+There are no open tickets in this store. | No open order dey this shop. | Kò sí àṣẹ tó ṣí sílẹ̀ ní ilé ìtajà yìí. | Babu odar da ke buɗe a wannan shago. | O nweghị ọda mepere emepe n’ụlọ ahịa a.
+Your hours, leave and payslips. Only you and the people who run payroll can see your pay. | Your work time, leave and salary paper. Na only you and people wey dey pay salary fit see your pay. | Wákàtí iṣẹ́, ìsinmi àti ìwé owó oṣù rẹ. Ìwọ àti àwọn tó ń san owó oṣù nìkan ló lè rí i. | Lokutan aikinka, hutu da takardar albashi. Kai da masu biyan albashi kaɗai ke iya gani. | Oge ọrụ gị, ezumike na akwụkwọ ụgwọ ọnwa. Naanị gị na ndị na-akwụ ụgwọ nwere ike ịhụ ya.
+You are on a break | You dey break | O wà ní ìsinmi ráńpẹ́ | Kana hutun ɗan lokaci | Ị nọ na ezumike nta
+You are clocked in | You don clock in | O ti wọlé iṣẹ́ | Ka shiga aiki | Ị banyela ọrụ
+You are not clocked in | You never clock in | O kò tíì wọlé iṣẹ́ | Ba ka shiga aiki ba | Ị banyebeghị ọrụ
+Back to work | Go back to work | Padà sí iṣẹ́ | Koma aiki | Laghachi ọrụ
+Take a break | Take break | Sinmi díẹ̀ | Ɗan huta | Zuru ike nta
+Clock out | Clock out | Jáde níbi iṣẹ́ | Fita aiki | Pụọ n’ọrụ
+Clock in | Clock in | Wọlé iṣẹ́ | Shiga aiki | Banye ọrụ
+Rooms to clean | Rooms to clean | Yàrá tí a máa tún ṣe | Ɗakunan da za a share | Ime ụlọ a ga-ehicha
+It is clean | E don clean | Ó ti mọ́ | Ya tsaftace | Ọ dị ọcha
+Your bookings | Your bookings | Àdéhùn rẹ | Alƙawuranka | Oge ndị ahịa gị
+They are here | Dem don come | Wọ́n ti dé | Sun zo | Ha abịala
+Finished | E don finish | Ó ti parí | An gama | Agwụla
+Your jobs | Your work | Iṣẹ́ rẹ | Ayyukanka | Ọrụ gị
+Start | Start | Bẹ̀rẹ̀ | Fara | Malite
+Mark ready | Talk say e don ready | Sọ pé ó ti ṣetán | Nuna ya shirya | Gosi na ọ dịla njikere
+Recent hours | Your work time | Wákàtí àìpẹ́ | Lokutan kwanan nan | Oge ọrụ nso nso a
+No hours recorded yet. | No work time dey yet. | Kò sí wákàtí tí a kọ sílẹ̀ síbẹ̀. | Ba a rubuta lokaci ba tukuna. | E debebeghị oge ọ bụla.
+In | Enter | Wọlé | Shiga | Mbata
+Out | Comot | Jáde | Fita | Ọpụpụ
+Still in | Still dey work | Ó ṣì wà níbẹ̀ | Yana ciki | Ọ ka nọ
+Hours | Hours | Wákàtí | Awanni | Awa
+Ask for leave | Ask for leave | Béèrè ìsinmi | Nemi hutu | Rịọ ezumike
+No leave yet. | No leave yet. | Kò sí ìsinmi síbẹ̀. | Babu hutu tukuna. | Ezumike adịbeghị.
+Dates | Dates | Ọjọ́ | Kwanaki | Ụbọchị
+Days | Days | Iye ọjọ́ | Kwanaki | Ụbọchị
+Status | How e dey | Ipò | Matsayi | Ọnọdụ
+Payslips | Salary paper | Ìwé owó oṣù | Takardar albashi | Akwụkwọ ụgwọ ọnwa
+Payslip | Salary paper | Ìwé owó oṣù | Takardar albashi | Akwụkwọ ụgwọ ọnwa
+No payslips yet. | No salary paper yet. | Kò sí ìwé owó oṣù síbẹ̀. | Babu takardar albashi tukuna. | Akwụkwọ ụgwọ ọnwa adịbeghị.
+Month | Month | Oṣù | Wata | Ọnwa
+Paid | Dem don pay | A ti san | An biya | Akwụọla
+Approved | Dem don gree | A ti fọwọ́ sí i | An amince | Akwadola
+Pay received | Money wey you collect | Owó tí o gbà | Albashin da ka karɓa | Ụgwọ i nwetara
+Your commission | Your commission | Kọ́míṣọ̀n rẹ | Ladan kaso | Òkè gị n’ahịa
+Money you claimed back | Money wey you ask back | Owó tí o béèrè padà | Kuɗin da ka nemi a mayar | Ego i rịọrọ ka enyeghachi gị
+Claim money back | Ask for am | Béèrè rẹ̀ | Nemi kuɗi | Rịọ ego
+Leave and payslips appear here once your employee record is linked to this login. | Your leave and salary paper go show here when dem join your worker record with this login. | Ìsinmi àti ìwé owó oṣù rẹ yóò hàn níbí nígbà tí a bá so àkọsílẹ̀ òṣìṣẹ́ rẹ mọ́ ìwọlé yìí. | Hutu da takardar albashi za su bayyana a nan idan an haɗa bayanan aikinka da wannan shiga. | Ezumike na akwụkwọ ụgwọ ga-apụta ebe a mgbe ejikọrọ ndekọ ọrụ gị na nbanye a.
+If you pay for something for the business, claim it here with a photo of the receipt. | If you use your own money buy something for the business, ask for am here, put photo of the receipt. | Tí o bá fi owó rẹ ra nǹkan fún òwò náà, béèrè rẹ̀ níbí pẹ̀lú àwòrán rìsíìtì. | Idan ka biya wani abu don kasuwanci, nemi a mayar maka a nan da hoton rasit. | Ọ bụrụ na ị kwụrụ ụgwọ ihe maka ahịa, rịọ ya ebe a tinyere foto rasiti.
+Expense | Money wey you spend | Ìnáwó | Kashe kuɗi | Mmefu
+Date | Date | Ọjọ́ | Kwanan wata | Ụbọchị
+Amount | How much | Iye owó | Adadin kuɗi | Ego ole
+Approved, not paid yet | Dem don gree, dem never pay | A ti fọwọ́ sí i, a kò tíì san án | An amince, ba a biya ba | Akwadola, akwụbeghị
+Your reviews | Wetin dem talk about your work | Àyẹ̀wò iṣẹ́ rẹ | Ra’ayi kan aikinka | Nyocha ọrụ gị
+Receipt number, table, customer or phone | Receipt number, table, customer or phone | Nọ́ńbà rìsíìtì, tábìlì, oníbàárà tàbí fóònù | Lambar rasit, tebur, abokin ciniki ko waya | Nọmba rasiti, tebụl, onye ahịa maọbụ ekwentị
+All receipts | All receipts | Gbogbo rìsíìtì | Dukkan rasitai | Rasiti niile
+On account | E go pay later | Yóò san lẹ́yìn náà | A bashi | N’ụgwọ
+Voided | Dem don cancel am | A ti fagi lé e | An soke | Akagbuola
+No receipts match. | We no see any receipt. | Kò sí rìsíìtì tó bá a mu. | Ba a sami rasit ba. | Ahụghị rasiti ọ bụla.
+Newer | New ones | Tuntun | Sababbi | Ndị ọhụrụ
+Older | Old ones | Ti tẹ́lẹ̀ | Tsofaffi | Ndị ochie
+Sent | E don go | A ti fi ránṣẹ́ | An aika | Ezipụla
+Being made | Dem dey make am | Wọ́n ń ṣe é | Ana yi | A na-eme ya
+Ready | E don ready | Ó ti ṣetán | Ya shirya | Ọ dịla njikere
+Back to tables | Go back to tables | Padà sí àwọn tábìlì | Koma ga tebura | Laghachi na tebụl
+{} is paid | {} don pay | {} ti san | {} ya biya | {} akwụọla
+Bill | Bill | Owó | Lissafi | Ụgwọ
+{} is closed | {} don close | {} ti parí | An rufe {} | E mechiela {}
+Received | We don collect am | A ti gbà á | An karɓa | Anatala ya
+Give it to the cashier, who will confirm it | Give am to cashier make e confirm | Fún kaṣíà, yóò jẹ́rìí rẹ̀ | Ba kashiya, zai tabbatar | Nye ya onye na-anakọta ego ka o kwado ya
+Waiting for the cashier to confirm | E dey wait make cashier confirm | Ó ń dúró de kaṣíà láti jẹ́rìí | Ana jiran kashiya ya tabbatar | Na-eche ka onye na-anakọta ego kwado
+Collect | Collect money | Gba owó | Karɓi kuɗi | Nara ego
+Collect {} | Collect {} | Gba {} | Karɓi {} | Nara {}
+All paid. The table closes when the money is confirmed. | Dem don pay finish. Table go close when dem confirm the money. | Wọ́n ti san gbogbo rẹ̀. Tábìlì yóò parí tí a bá jẹ́rìí owó. | An biya duka. Za a rufe tebur idan an tabbatar da kuɗin. | Akwụchala ya. Tebụl ga-emechi mgbe akwadoro ego ahụ.
+Hand this table to someone else | Give another person this table | Fún ẹlòmíì ní tábìlì yìí | Ba wani wannan tebur | Nyefee onye ọzọ tebụl a
+Ask a manager to remove items | Ask manager make e remove things | Sọ fún alábòójútó kó yọ ohun kan kúrò | Nemi manaja ya cire kaya | Rịọ onye njikwa ka o wepụ ihe
+Sent to the manager. The items stay on the bill until they agree. | We don tell manager. The things go still dey the bill until e gree. | A ti sọ fún alábòójútó. Àwọn ohun náà wà lórí owó títí yóò fi gbà. | An aika wa manaja. Kayan suna kan lissafi sai ya amince. | Ezigarala ya onye njikwa. Ihe ndị ahụ ka nọ n’ụgwọ ruo mgbe o kwetara.
+Who takes {}? | Who go take {}? | Ta ló máa gba {}? | Wa zai karɓi {}? | Onye ga-ewere {}?
+Remove items | Remove things | Yọ ohun kúrò | Cire kaya | Wepụ ihe
+Why | Why | Kí ló dé | Me ya sa | Gịnị kpatara
+e.g. Customer changed their mind | e.g. Customer don change mind | b.a. Oníbàárà yí ọkàn padà | misali Abokin ciniki ya canza ra’ayi | dị ka Onye ahịa gbanwere obi
+Ask the manager | Ask manager | Béèrè lọ́wọ́ alábòójútó | Tambayi manaja | Jụọ onye njikwa
+Money from tables to confirm | Money from tables to confirm | Owó láti tábìlì tí a máa jẹ́rìí | Kuɗin tebura da za a tabbatar | Ego si na tebụl a ga-akwado
+Search the menu | Find for menu | Wá nínú mẹ́nù | Nema a jerin abinci | Chọọ na menu
+Check | Check am | Yẹ̀ ẹ́ wò | Duba | Lelee
+Order for {} | Order for {} | Àṣẹ fún {} | Oda don {} | Ọda maka {}
+Note, e.g. no pepper | Message, e.g. no pepper | Àkíyèsí, b.a. má fi ata sí i | Bayani, misali kada a sa barkono | Ozi, dị ka etinyela ose
+Note for {} | Message for {} | Àkíyèsí fún {} | Bayani don {} | Ozi maka {}
+{} added | {} don add | A ti fi {} kún un | An ƙara {} | Etinyela {}
+Not sent yet | E never go | A kò tíì fi ránṣẹ́ | Ba a aika ba tukuna | Ezipubeghị ya
+Send now | Send am now | Fi ránṣẹ́ báyìí | Aika yanzu | Zipu ugbu a
+Print for kitchen | Print for kitchen | Tẹ̀ ẹ́ jáde fún ilé ìdáná | Buga don kicin | Bipụta maka kichin
+Someone else | Another person | Ẹlòmíì | Wani dabam | Onye ọzọ
+Start a separate bill | Start another bill | Bẹ̀rẹ̀ owó ọ̀tọ̀ | Fara wani lissafi dabam | Malite ụgwọ dị iche
+Your bills | Your bills | Àwọn owó rẹ | Lissafanka | Ụgwọ ndị ị na-elekọta
+Your other bills | Your other bills | Àwọn owó rẹ míì | Sauran lissafanka | Ụgwọ gị ndị ọzọ
+Someone not at a table | Person wey no dey table | Ẹni tí kò sí ní tábìlì | Wanda ba ya kan tebur | Onye na-anọghị na tebụl
+New bill | New bill | Owó tuntun | Sabon lissafi | Ụgwọ ọhụrụ
+Ready to collect | E don ready, go carry am | Ó ti ṣetán, lọ gbé e | Ya shirya, je ka ɗauka | Ọ dịla njikere, gaa buru ya
+Payment waiting | Payment dey wait | Owó ń dúró | Biya na jira | Ịkwụ ụgwọ na-eche
+Nothing is ready yet. Your phone will ring when it is. | Nothing don ready. Your phone go ring when e ready. | Kò sí ohun tó ṣetán. Fóònù rẹ yóò dún tó bá ṣetán. | Babu abin da ya shirya. Wayarka za ta yi ƙara idan ya shirya. | O nweghị nke dị njikere. Ekwentị gị ga-ada ụda mgbe ọ dị.
+just now | just now | nísinsìnyí | yanzu yanzu | ugbu a
+{} min ago | {} min don pass | ìṣẹ́jú {} sẹ́yìn | minti {} da suka wuce | nkeji {} gara aga
+Collected | I don carry am | Mo ti gbé e | Na ɗauka | Eburula m ya
+My sales | My sales | Títà mi | Cinikina | Ahịa m rere
+No sales yet. | No sales yet. | Kò sí títà síbẹ̀. | Babu ciniki tukuna. | E rebeghị ihe ọ bụla.
+Paid and confirmed | Dem pay, dem confirm | A ti san, a sì ti jẹ́rìí | An biya, an tabbatar | Akwụọla, akwadola
+Not paid yet | Dem never pay | A kò tíì san án | Ba a biya ba tukuna | Akwụbeghị
+Not paid | Dem never pay | A kò san án | Ba a biya ba | Akwụghị ya
+Still open: | Still open: | Ó ṣì ṣí sílẹ̀: | Har yanzu a buɗe: | Ka mepere emepe:
+Everything | Everything | Gbogbo rẹ̀ | Komai | Ihe niile
+Bar | Bar | Ilé ọtí | Mashaya | Ụlọ mmanya
+Kitchen | Kitchen | Ilé ìdáná | Kicin | Kichin
+Start it to hear new orders and keep the screen awake. | Start am so you go hear new orders and screen no go off. | Bẹ̀rẹ̀ rẹ̀ kí o lè gbọ́ àṣẹ tuntun, kí ojú ẹ̀rọ má sì kú. | Fara don jin sababbin oda, allon kuma ba zai mutu ba. | Malite ya ka ị nụ ọda ọhụrụ, ihuenyo agaghị anyụkwa.
+Start without filling the screen | Start am, no full screen | Bẹ̀rẹ̀ láìkún ojú ẹ̀rọ | Fara ba tare da cika allo ba | Malite na-ejughị ihuenyo
+Nothing to make | Nothing to make | Kò sí ohun láti ṣe | Babu abin yi | O nweghị ihe a ga-eme
+Full screen | Full screen | Kún ojú ẹ̀rọ | Cika allo | Ihuenyo zuru ezu
+Trying to reconnect. New orders may be missing. | E dey try connect again. You fit no see new orders. | Ó ń gbìyànjú láti padà sórí ìntánẹ́ẹ̀tì. Àṣẹ tuntun lè má hàn. | Ana ƙoƙarin sake haɗawa. Wasu sababbin oda ba za su bayyana ba. | Ọ na-anwa ijikọ ọzọ. Ọda ọhụrụ nwere ike ha agaghị apụta.
+{} for {} is ready | {} for {} don ready | {} fún {} ti ṣetán | {} na {} ya shirya | {} maka {} adịla njikere
+Got it | I don see am | Mo ti rí i | Na gani | Ahụla m
+All ready | Everything don ready | Gbogbo rẹ̀ ti ṣetán | Duk sun shirya | Ha niile adịla njikere
+Undo | Take am back | Dá a padà | Mayar da shi | Weghachi
+Ready, waiting to be collected | E don ready, e dey wait make dem carry am | Ó ti ṣetán, ó ń dúró kí wọ́n gbé e | Ya shirya, ana jira a ɗauka | Ọ dị njikere, na-eche ka eburu ya
+Running low at the bar | E don dey finish for bar | Ó ń tán lọ ní ilé ọtí | Yana ƙarewa a mashaya | Ọ na-agwụ n’ụlọ mmanya
+{} left | {} remain | Ó ku {} | Saura {} | Ọ fọdụrụ {}
+Tap anywhere to hear alerts. | Press anywhere make you hear alerts. | Tẹ ibikíbi láti gbọ́ ìkìlọ̀. | Taɓa ko’ina don jin sanarwa. | Pịa ebe ọ bụla ka ị nụ ọkwa.
+I’m checking | I dey check am | Mò ń yẹ̀ ẹ́ wò | Ina dubawa | Ana m elele ya
+Already collected | Dem don carry am | Wọ́n ti gbé e | An riga an ɗauka | Eburuola ya
+Not received | We no see the money | A kò rí i gbà | Ba a karɓa ba | Anataghị ya
+Customer sends it to the business account | Customer go send am to the business account | Oníbàárà yóò fi ránṣẹ́ sí àkáǹtì òwò | Abokin ciniki zai tura zuwa asusun kasuwanci | Onye ahịa ga-eziga ya n’akaụntụ ahịa
+Customer pays on the machine | Customer go pay for the machine | Oníbàárà yóò san lórí ẹ̀rọ | Abokin ciniki zai biya a na’urar | Onye ahịa ga-akwụ n’igwe
+You take it to the cashier | You go carry am go give cashier | Ìwọ yóò mú un lọ fún kaṣíà | Kai za ka kai wa kashiya | Ị ga-ewegara ya onye na-anakọta ego
+Customer scans a code and it confirms itself | Customer go scan code, e go confirm by itself | Oníbàárà yóò ṣàyẹ̀wò kóòdù, yóò sì jẹ́rìí fúnra rẹ̀ | Abokin ciniki zai duba lamba, zai tabbatar da kansa | Onye ahịa ga-enyocha koodu, ọ ga-akwado onwe ya
+Take {} to the cashier now. | Carry {} go give cashier now. | Mú {} lọ fún kaṣíà báyìí. | Kai {} wa kashiya yanzu. | Wegara onye na-anakọta ego {} ugbu a.
+Recorded. The cashier has been told to check it. | We don write am. We don tell cashier make e check. | A ti kọ ọ́ sílẹ̀. A ti sọ fún kaṣíà kó yẹ̀ ẹ́ wò. | An rubuta. An gaya wa kashiya ya duba. | Edela ya. Agwala onye na-anakọta ego ka o lelee ya.
+Show this to the customer | Show customer this one | Fi èyí han oníbàárà | Nuna wa abokin ciniki wannan | Gosi onye ahịa nke a
+Write this in the description | Write this one for description | Kọ èyí sí àpèjúwe | Rubuta wannan a bayanin turawa | Dee nke a na nkọwa
+Name on the sender’s account | Name wey dey the sender account | Orúkọ lórí àkáǹtì ẹni tó fi ránṣẹ́ | Sunan asusun wanda ya tura | Aha dị n’akaụntụ onye zitere ya
+Number on the POS slip | Number wey dey POS paper | Nọ́ńbà lórí ìwé POS | Lambar takardar POS | Nọmba dị na mpempe akwụkwọ POS
+Look for RRN or Ref on the paper | Find RRN or Ref for the paper | Wá RRN tàbí Ref lórí ìwé náà | Nemi RRN ko Ref a takardar | Chọọ RRN maọbụ Ref n’akwụkwọ ahụ
+Customer has sent it | Customer don send am | Oníbàárà ti fi ránṣẹ́ | Abokin ciniki ya tura | Onye ahịa ezipụla ya
+I have {} cash | I get {} cash for hand | Mo ní {} lọ́wọ́ | Ina da {} a hannu | E nwere m {} n’aka
+Payment went through | Payment don enter | Owó ti wọlé | Biyan ya shiga | Ịkwụ ụgwọ gara nke ọma
+Another way to pay | Another way to pay | Ọ̀nà míì láti san | Wata hanyar biya | Ụzọ ọzọ ịkwụ
+Pay online | Pay online | San lórí ayélujára | Biya ta yanar gizo | Kwụọ n’ịntanetị
+Menu | Menu | Àkójọ | Jeri | Nhọrọ
+Clock in, leave and pay | Clock in, leave and salary | Wíwọlé iṣẹ́, ìsinmi àti owó oṣù | Shiga aiki, hutu da albashi | Ịbanye ọrụ, ezumike na ụgwọ
+My requests | Wetin I ask for | Ohun tí mo béèrè | Buƙatuna | Arịrịọ m
+Remove me from this device | Remove me from this device | Yọ mí kúrò lórí ẹ̀rọ yìí | Cire ni daga wannan na’ura | Wepụ m na ngwaọrụ a
+No internet. | Network no dey. | Kò sí ìntánẹ́ẹ̀tì. | Babu intanet. | Ịntanetị adịghị.
+New orders wait on this phone, so tell the kitchen and bar yourself. | New orders dey wait for this phone, so go tell kitchen and bar yourself. | Àṣẹ tuntun ń dúró lórí fóònù yìí, nítorí náà sọ fún ilé ìdáná àti ilé ọtí fúnra rẹ. | Sababbin oda suna jira a wannan waya, don haka ka gaya wa kicin da mashaya da kanka. | Ọda ọhụrụ na-eche n’ekwentị a, ya mere gwa kichin na ụlọ mmanya n’onwe gị.
+New orders will not show until it is back. | New orders no go show until network come back. | Àṣẹ tuntun kò ní hàn títí tí yóò fi padà. | Sababbin oda ba za su bayyana ba sai ya dawo. | Ọda ọhụrụ agaghị apụta ruo mgbe ọ lọtara.
+Your timetable | When you go work | Àkókò iṣẹ́ rẹ | Jadawalin aikinka | Usoro oge ọrụ gị
+No shifts planned for you yet. | Dem never plan any shift for you. | A kò tíì ṣètò iṣẹ́ fún ọ. | Ba a tsara maka aiki ba tukuna. | Ahazibeghị oge ọrụ maka gị.
+Asking for cover | You dey find who go stand for you | O ń wá ẹni tó máa rọ́pò rẹ | Ana neman mai maye gurbi | Na-achọ onye ga-anọchi gị
+I can come after all | I fit come again | Mo lè wá mọ́ | Zan iya zuwa yanzu | Enwere m ike ịbịa ugbu a
+I cannot come | I no fit come | Mi ò lè wá | Ba zan iya zuwa ba | Agaghị m abịali
+Shifts you can take | Shifts wey you fit take | Iṣẹ́ tí o lè gbà | Lokutan aiki da za ka iya ɗauka | Oge ọrụ ị nwere ike iwere
+Take it | Take am | Gbà á | Ɗauka | Were ya
+Work on {}, {} to {}? | You go work {}, {} go reach {}? | Ṣé o máa ṣiṣẹ́ ní {}, {} sí {}? | Za ka yi aiki {}, {} zuwa {}? | Ị ga-arụ ọrụ na {}, {} ruo {}?
+Your fingerprint was not read. Try again. | E no read your finger. Try again. | Kò ka ìka rẹ. Tún gbìyànjú. | Ba a karanta yatsanka ba. Sake gwadawa. | Ọ gụghị mkpịsị aka gị. Nwaa ọzọ.
+Cash | Cash | Owó lọ́wọ́ | Tsabar kuɗi | Ego aka
+Transfer | Transfer | Ìfiránṣẹ́ owó | Tura kuɗi | Nnyefe ego
+POS machine | POS machine | Ẹ̀rọ POS | Na’urar POS | Igwe POS
+Paid online | Dem pay online | A san lórí ayélujára | An biya ta yanar gizo | Akwụrụ n’ịntanetị
+Points | Points | Póìǹtì | Maki | Akara
+Gift card | Gift card | Káàdì ẹ̀bùn | Katin kyauta | Kaadị onyinye
+Customer | Customer | Oníbàárà | Abokin ciniki | Onye ahịa
+Name or phone number | Name or phone number | Orúkọ tàbí nọ́ńbà fóònù | Suna ko lambar waya | Aha maọbụ nọmba ekwentị
+Add customer | Add customer | Fi oníbàárà kún un | Ƙara abokin ciniki | Tinye onye ahịa
+Mon | Mon | Ajé | Lit | Mọn
+Tue | Tue | Ìṣẹ́gun | Tal | Tuz
+Wed | Wed | Ọjọ́rú | Lar | Wen
+Thu | Thu | Ọjọ́bọ̀ | Alh | Tọọ
+Fri | Fri | Ẹtì | Jum | Fraị
+Sat | Sat | Àbámẹ́ta | Asa | Sat
+Sun | Sun | Àìkú | Lah | Sọn
+Scan to pay | Scan am make you pay | Ṣàyẹ̀wò rẹ̀ láti san | Duba don biya | Nyochaa ka ịkwụọ
+Send on WhatsApp | Send am for WhatsApp | Fi ránṣẹ́ lórí WhatsApp | Aika ta WhatsApp | Zipu na WhatsApp
+Check now | Check now | Yẹ̀ ẹ́ wò báyìí | Duba yanzu | Lelee ugbu a
+Not paid yet. Ask the customer to finish on their phone. | E never pay. Tell customer make e finish am for e phone. | A kò tíì san án. Sọ fún oníbàárà kó parí rẹ̀ lórí fóònù rẹ̀. | Ba a biya ba tukuna. Ka ce abokin ciniki ya ƙarasa a wayarsa. | Akwụbeghị ya. Gwa onye ahịa ka ọ rụchaa ya n’ekwentị ya.
+Payment confirmed. | Payment don confirm. | A ti jẹ́rìí owó. | An tabbatar da biya. | Akwadola ịkwụ ụgwọ.
+Money received. | Money don enter. | A ti rí owó gbà. | An karɓi kuɗi. | Anatala ego.
+Confirm | Confirm | Jẹ́rìí | Tabbatar | Kwado
+Reject | No gree | Kọ̀ ọ́ | Ƙi | Jụ
+Waiting for manager | E dey wait for manager | Ó ń dúró de alábòójútó | Ana jiran manaja | Na-eche onye njikwa
+Take payment | Collect money | Gba owó | Karɓi kuɗi | Nara ego
+Record payment | Write the payment | Kọ owó náà sílẹ̀ | Rubuta biyan | Dekọọ ego ahụ
+Split or move | Divide am or move am | Pín in tàbí gbé e lọ | Raba ko matsar | Kewaa maọbụ bugharịa
+Rename | Change name | Yí orúkọ padà | Canza suna | Gbanwee aha
+Pay later | Pay later | San lẹ́yìn náà | Biya daga baya | Kwụọ emechaa
+Ask to void | Ask make dem cancel am | Béèrè kí a fagi lé e | Nemi a soke | Rịọ ka akagbuo ya
+Ask to refund | Ask make dem return money | Béèrè kí a dá owó padà | Nemi a mayar da kuɗi | Rịọ ka enyeghachi ego
+Payment recorded. | We don write the payment. | A ti kọ owó náà sílẹ̀. | An rubuta biyan. | Edekọọla ego ahụ.
+Balanced | Money complete | Ó pé | Ya daidaita | Ọ zuru ezu
+Start your shift | Start your shift | Bẹ̀rẹ̀ iṣẹ́ rẹ | Fara lokacin aikinka | Malite oge ọrụ gị
+Opening cash | Cash wey you start with | Owó ìbẹ̀rẹ̀ | Kuɗin farawa | Ego mmalite
+Enter an opening cash amount. | Put the cash wey you start with. | Tẹ iye owó ìbẹ̀rẹ̀. | Sa kuɗin farawa. | Tinye ego mmalite.
+Enter the actual cash counted. | Put the cash wey you count. | Tẹ iye owó tí o kà. | Sa kuɗin da ka ƙirga. | Tinye ego i gụtara.
+Starting… | E dey start… | Ó ń bẹ̀rẹ̀… | Ana farawa… | Ọ na-amalite…
+Start shift | Start shift | Bẹ̀rẹ̀ iṣẹ́ | Fara aiki | Malite ọrụ
+Shift in progress | Shift dey go on | Iṣẹ́ ń lọ lọ́wọ́ | Ana cikin aiki | Ọrụ na-aga
+Cash in | Cash wey enter | Owó tó wọlé | Kuɗi ya shigo | Ego batara
+Cash out | Cash wey comot | Owó tó jáde | Kuɗi ya fita | Ego pụrụ
+Cash in or out | Cash wey enter or comot | Owó tó wọlé tàbí jáde | Kuɗi ya shigo ko ya fita | Ego batara maọbụ pụrụ
+Actual cash counted | Cash wey you count | Owó tí o kà ní tòótọ́ | Kuɗin da ka ƙirga | Ego i gụtara n’ezie
+Closing… | E dey close… | Ó ń parí… | Ana rufewa… | Ọ na-emechi…
+Close shift | Close shift | Parí iṣẹ́ | Rufe aiki | Mechie ọrụ
+Waiting for approval | E dey wait make dem gree | Ó ń dúró de ìfọwọ́sí | Ana jiran amincewa | Na-eche nkwado
+Expected | Wetin suppose dey | Iye tó yẹ | Abin da ake sa rai | Ihe a tụrụ anya
+Approve | Gree | Fọwọ́ sí i | Amince | Kwado
+Waiting for a manager to approve. | E dey wait make manager gree. | Ó ń dúró kí alábòójútó fọwọ́ sí i. | Ana jiran manaja ya amince. | Na-eche ka onye njikwa kwado.
+Recent shifts | Shifts wey just pass | Àwọn iṣẹ́ àìpẹ́ | Aikin kwanan nan | Oge ọrụ gara aga
+No closed shifts yet. | No shift don close yet. | Kò sí iṣẹ́ tí a ti parí. | Ba a rufe wani aiki ba tukuna. | E mechibeghị oge ọrụ ọ bụla.
+Language | Language | Èdè | Harshe | Asụsụ

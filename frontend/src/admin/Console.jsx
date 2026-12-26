@@ -6,10 +6,11 @@ import Businesses from './Businesses'
 import Business from './Business'
 import People from './People'
 import Plans from './Plans'
+import Messages from './Messages'
 import Activity from './Activity'
 import PlatformSettings from './PlatformSettings'
 
-const PAGES = [['/', 'Overview'], ['/businesses', 'Businesses'], ['/people', 'People'], ['/plans', 'Plans and payments'], ['/activity', 'Activity'], ['/settings', 'Settings']]
+const PAGES = [['/', 'Overview'], ['/businesses', 'Businesses'], ['/people', 'People'], ['/plans', 'Plans and payments'], ['/messages', 'Messages'], ['/activity', 'Activity'], ['/settings', 'Settings']]
 
 export default function Console() {
   return (
@@ -21,6 +22,7 @@ export default function Console() {
           <Route path="businesses/:id" element={<Business />} />
           <Route path="people" element={<People />} />
           <Route path="plans" element={<Plans />} />
+          <Route path="messages" element={<Messages />} />
           <Route path="activity" element={<Activity />} />
           <Route path="settings" element={<PlatformSettings />} />
           <Route path="*" element={<Navigate to="/" replace />} />

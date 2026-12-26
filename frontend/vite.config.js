@@ -11,7 +11,7 @@ export default defineConfig({
   // Relative paths: the same build works at a domain root or in a subfolder.
   base: './',
   plugins: [
-    react(),
+    react({ jsxImportSource: '@/i18n' }),
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { get, rpc } from '@/lib/api'
+import { inStoreApp } from '@/lib/app'
 import { billing } from '@/lib/billing'
 import { fmtDate, naira } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
@@ -46,7 +47,8 @@ export default function Billing() {
     <div className="max-w-[860px]">
       <Panel className="p-5 mb-6 text-[15px]">{SAY[sub.state]?.(sub)}</Panel>
       <GoodText>{message}</GoodText><ErrorText>{payError || error}</ErrorText>
-      {sub.state !== 'open' && (
+      {inStoreApp() && sub.state !== 'open' && <p className="text-[14.5px] mb-6">Plans cannot be changed inside the app.</p>}
+      {sub.state !== 'open' && !inStoreApp() && (
         <>
           <Field label="Pay for" className="max-w-[200px] mb-4"><Select value={months} onChange={(e) => setMonths(Number(e.target.value))}>{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m} month{m > 1 ? 's' : ''}</option>)}</Select></Field>
           <div className="grid md:grid-cols-3 gap-4 mb-3">
@@ -63,6 +65,7 @@ export default function Billing() {
         </>
       )}
       {payments.length > 0 && <div className="mt-8"><Heading>Payments</Heading><DataTable rows={payments.map((p) => ({ ...p, id: p.reference }))} empty="" columns={[{ label: 'Date', get: (p) => fmtDate(p.paid_at) }, { label: 'For', get: (p) => `${plans.find((x) => x.code === p.plan_code)?.name || p.plan_code}, ${p.months} month${p.months > 1 ? 's' : ''}` }, { label: 'Amount', right: true, get: (p) => naira(p.amount) }]} /></div>}
+      {boss && <p className="text-[13px] mt-8 text-[var(--ink-text-muted)]">Leaving Sellaris? <a className="underline" href="https://sellarisapp.com/contact/?about=delete" target="_blank" rel="noreferrer">Ask us to close this account and delete its data</a>. We check that it is really you first.</p>}
     </div>
   )
 }

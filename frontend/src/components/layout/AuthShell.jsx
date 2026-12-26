@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { Logo } from '@/components/ui/Logo'
+import { LanguagePicker } from '@/i18n/LanguagePicker'
 import { Input } from '@/components/ui/Input'
 
 // A till roll showing the end of a good day. Example figures only.
@@ -25,6 +26,7 @@ export function AuthShell({ title, intro, wide, story, children }) {
       {title && <h1 className="font-display text-[30px] leading-[1.12] font-semibold mb-2">{title}</h1>}
       {intro && <p className="text-[15px] leading-relaxed text-[var(--ink-text-muted)] mb-7">{intro}</p>}
       {children}
+      {!window.location.pathname.startsWith('/admin') && <LanguagePicker className="mt-8 max-w-[190px]" />}
     </>
   )
   if (!story) return (

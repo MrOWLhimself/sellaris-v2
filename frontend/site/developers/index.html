@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Connect your software to Sellaris</title>
+    <meta name="description" content="Room bookings, items, sales and customers, over a simple web API." />
+    <meta name="theme-color" content="#1B0D35" />
+    <link rel="canonical" href="https://sellarisapp.com/developers/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="../pages.css" />
+  </head>
+  <body>
+<!--top-->
+    <div class="band"><div class="wrap"><h1>Connect your software</h1><p>Read free rooms, make bookings, and hear when a guest arrives or leaves. Or read items, sales and customers.</p></div></div>
+    <main id="main" class="read">
+      <h2>Get a key</h2>
+      <p>The business owner opens Sellaris, then Settings, then Other software, and makes a key for you. The key only opens what the owner ticks. Keep it on your server. Never put it in a web page or a phone app.</p>
+      <pre><code>curl %API%/business \
+  -H "Authorization: Bearer sell_..."</code></pre>
+      <p>Everything is JSON. Amounts are in naira. Days look like <code>2027-01-31</code> and are in Lagos time. You can make 120 requests a minute with each key.</p>
+      <h2>Room bookings</h2>
+      <h3>Which rooms are free</h3>
+      <pre><code>GET /availability?arrive=2027-01-10&amp;leave=2027-01-12
+
+{ "arrive": "2027-01-10", "leave": "2027-01-12",
+  "data": [ { "room_type_id": "…", "name": "Standard",
+              "price_per_night": 20000, "sleeps": 2, "free": 3 } ] }</code></pre>
+      <p><code>free</code> counts rooms open for every night asked. <code>GET /room-types</code> adds descriptions and pictures.</p>
+      <h3>Make a booking</h3>
+      <pre><code>POST /bookings
+{ "reference": "TP-10442", "room_type_id": "…",
+  "arrive": "2027-01-10", "leave": "2027-01-12",
+  "name": "Ada Obi", "phone": "08030000001", "guests": 2 }</code></pre>
+      <p>You get back <code>201</code> and the booking, with its <code>id</code>. <code>reference</code> is your own number. If you send the same one again you get the first booking back with <code>200</code>, so it is safe to retry. If the last room has just gone you get <code>422</code> and a sentence you can show the guest.</p>
+      <h3>Look up or cancel</h3>
+      <pre><code>GET  /bookings?reference=TP-10442
+GET  /bookings/{id}
+POST /bookings/{id}/cancel</code></pre>
+      <p>You only see bookings that came through a key. Once a guest has arrived, only the hotel can change the booking, and you get <code>409</code>.</p>
+      <h2>Items, sales and customers</h2>
+      <div class="wide"><table><thead><tr><th>Request</th><th>What you get</th></tr></thead><tbody>
+        <tr><td><code>GET /items</code></td><td>Names, prices, codes, and stock in each store</td></tr>
+        <tr><td><code>GET /orders?from=…&amp;to=…</code></td><td>Sales closed on those days, with lines and payments. Today if you leave out the days</td></tr>
+        <tr><td><code>GET /customers?phone=…</code></td><td>Customers, or the one with that number</td></tr>
+        <tr><td><code>POST /customers</code></td><td>Adds a customer. Send <code>name</code>, <code>phone</code> and, if you have it, <code>email</code>. A number already there returns that customer</td></tr></tbody></table></div>
+      <p>Add an <code>id</code> to the address to get one. Lists come 100 at a time. While <code>more</code> is true, ask for <code>page=2</code> and so on.</p>
+      <h2>Get told when something changes</h2>
+      <p>Give the owner a web address and Sellaris will POST to it, usually within a minute.</p>
+      <div class="wide"><table><thead><tr><th>Event</th><th>When</th></tr></thead><tbody>
+        <tr><td><code>booking.created</code></td><td>Any booking, including walk-ins at the desk. Compare <code>source</code>: <code>staff</code>, <code>online</code> or <code>partner</code></td></tr>
+        <tr><td><code>booking.changed</code></td><td>New dates or room</td></tr><tr><td><code>booking.checked_in</code>, <code>booking.checked_out</code></td><td>The guest arrived or left</td></tr><tr><td><code>booking.cancelled</code>, <code>booking.no_show</code></td><td>The room is free again</td></tr>
+        <tr><td><code>availability.changed</code></td><td>A room was added, removed, or taken out of use</td></tr><tr><td><code>sale.closed</code></td><td>A sale was finished. Needs the sales right</td></tr></tbody></table></div>
+      <pre><code>{ "id": "…", "event": "booking.checked_out", "at": "…",
+  "data": { "id": "…", "room_type_id": "…", "arrive": "…",
+            "leave": "…", "status": "checked_out", "source": "staff" } }</code></pre>
+      <p>After any booking event, ask <code>/availability</code> again for those days. Guest names and numbers are only sent for bookings that came through a key.</p>
+      <p>Answer with any <code>2xx</code> within 10 seconds. If you do not, we try 5 more times over the next day. An event can arrive twice or out of order, so use its <code>id</code>.</p>
+      <h3>Check that it came from us</h3>
+      <p>Each message has a header <code>Sellaris-Signature: t=…,v1=…</code>. Join <code>t</code>, a full stop and the exact body you received. Sign that with the checking code the owner gave you.</p>
+      <pre><code>const [t, v1] = header.split(',').map((p) => p.split('=')[1])
+const mine = crypto.createHmac('sha256', code)
+  .update(`${t}.${rawBody}`).digest('hex')
+const ok = v1.length === mine.length
+  &amp;&amp; crypto.timingSafeEqual(Buffer.from(mine), Buffer.from(v1))
+  &amp;&amp; Math.abs(Date.now() / 1000 - Number(t)) &lt; 300</code></pre>
+      <h2>When something is wrong</h2>
+      <p>You get a plain sentence in <code>error</code>, and one of these:</p>
+      <div class="wide"><table><tbody><tr><td><code>401</code></td><td>The key is wrong or was ended</td></tr><tr><td><code>403</code></td><td>The key may not do this, or the business is paused</td></tr><tr><td><code>404</code></td><td>Not found</td></tr><tr><td><code>409</code></td><td>Too late to change</td></tr><tr><td><code>422</code></td><td>Something you sent cannot be used</td></tr><tr><td><code>429</code></td><td>Too many requests. Wait a minute</td></tr></tbody></table></div>
+      <p>Stuck? <a href="/contact/?about=partner">Write to us</a>.</p>
+    </main>
+<!--bottom-->
+  </body>
+</html>

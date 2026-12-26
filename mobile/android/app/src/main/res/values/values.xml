@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sellaris</string>
+    <color name="purple">#6A3CB5</color>
+    <color name="night">#1B0D35</color>
+    <!-- Tells Android that this app and v.sellarisapp.com belong together, so no address bar shows. -->
+    <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://v.sellarisapp.com\" } }]</string>
+    <style name="Launch" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:statusBarColor">@color/night</item>
+        <item name="android:navigationBarColor">@color/night</item>
+    </style>
+</resources>

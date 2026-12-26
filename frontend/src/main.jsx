@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import { supabase } from '@/lib/supabase'
+import { startLanguage } from '@/i18n'
+import '@/lib/app'
 
 // Emailed links (confirm email, reset password) carry their result after the #,
 // which is also where our page addresses live. Let sign-in read it first, then
@@ -24,7 +26,7 @@ async function readEmailLink() {
   window.history.replaceState(null, '', window.location.pathname + next)
 }
 
-readEmailLink().catch(() => {}).finally(() => {
+Promise.allSettled([readEmailLink(), startLanguage()]).then(() => {
   createRoot(document.getElementById('root')).render(
     <StrictMode>
       <App />
