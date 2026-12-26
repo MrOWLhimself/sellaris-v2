@@ -5,6 +5,8 @@ import { naira } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Logo } from '@/components/ui/Logo'
+import { Shop } from '@/pages/public/Shop'
+import { brandColours } from '@/lib/colour'
 import { ErrorText, Field, Modal, Muted, useLoad, useSave } from '@/components/ui/Kit'
 
 const readSaved = (k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }
@@ -36,6 +38,7 @@ export default function PublicMenu() {
     setCart(basket.some(same) ? basket.map((c) => (same(c) ? { ...c, qty: c.qty + line.qty } : c)) : [...basket, line]); setChoosing(null)
   }
   const choose = (i) => (i.variants.length || i.groups.length ? setChoosing(i) : add({ item_id: i.id, name: i.name, price: Number(i.price), qty: 1, options: [], extras: [] }))
+  if (shop.brand && !table) return <><Shop {...{ shop, slug, groups, count, sum }} onChoose={choose} onBasket={() => setCheckout(true)} /><div style={brandColours(shop.brand.colour)}>{choosing && <Choose item={choosing} onClose={() => setChoosing(null)} onAdd={add} />}{checkout && <Checkout {...{ shop, slug, table, basket, setCart, sum }} onClose={() => setCheckout(false)} />}</div></>
   return (
     <PublicFrame>
       <header className="mb-8">
@@ -100,24 +103,28 @@ function Checkout({ shop, slug, table, basket, setCart, sum, onClose }) {
   const [f, setF] = useState(() => ({ name: '', phone: '', address: '', ...readSaved('sellaris-me'), note: '', kind: kinds[0] }))
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const fee = f.kind === 'delivery' ? Number(shop.delivery_fee || 0) : 0
-  const total = Math.round((sum + fee) * (1 + Number(shop.vat_rate))); const vat = total - sum - fee
+  const [code, setCode] = useState(''); const [offer, setOffer] = useState(null); const check = useSave()
+  const off = offer ? Math.round(Math.min(sum + fee, offer.type === 'percent' ? (sum + fee) * offer.value / 100 : offer.value) * 100) / 100 : 0
+  const total = Math.round((sum + fee - off) * (1 + Number(shop.vat_rate))); const vat = total - sum - fee + off
+  const applyCode = () => check.save(async () => { const v = await rpc('shop_code', { p_slug: slug, p_code: code, p_phone: f.phone, p_subtotal: sum + fee }); setOffer({ ...v, value: Number(v.value) }) }).then((ok) => { if (!ok) setOffer(null) })
   const setQty = (i, q) => { const next = q < 1 ? basket.filter((_, j) => j !== i) : basket.map((c, j) => (j === i ? { ...c, qty: q } : c)); setCart(next); if (!next.length) onClose() }
   async function submit(e) {
     e.preventDefault()
-    if (await save(() => rpc('place_online_order', { p_slug: slug, p_key: key, p_order: { kind: f.kind, name: f.name, phone: f.phone, address: f.address, table_label: table, note: f.note, items: basket.map(({ item_id, qty, options, note }) => ({ item_id, qty, options, note })) } }))) {
+    if (await save(() => rpc('place_online_order', { p_slug: slug, p_key: key, p_order: { kind: f.kind, name: f.name, phone: f.phone, address: f.address, table_label: table, note: f.note, code: offer?.code || null, items: basket.map(({ item_id, qty, options, note }) => ({ item_id, qty, options, note })) } }))) {
       keep('sellaris-me', { name: f.name, phone: f.phone, address: f.address }); setCart([]); navigate(`/order/${key}`)
     }
   }
   return (
     <Modal title="Your order" onClose={onClose}>
       <ul className="divide-y divide-[var(--line)] mb-4">{basket.map((c, i) => <li key={i} className="py-3 flex items-center justify-between gap-3 text-[14px]"><span className="min-w-0">{c.name}{c.extras?.length > 0 && <Muted className="block">{c.extras.join(', ')}</Muted>}{c.note && <Muted className="block">“{c.note}”</Muted>}<span className="block text-[13px]">{naira(c.price * c.qty)}</span></span><Stepper qty={c.qty} name={c.name} onChange={(q) => setQty(i, q)} /></li>)}</ul>
-      <div className="text-[13.5px] grid gap-1 mb-5">{fee > 0 && <div className="flex justify-between"><span>Delivery</span>{naira(fee)}</div>}{vat > 0 && <div className="flex justify-between"><span>VAT</span>{naira(vat)}</div>}<div className="flex justify-between font-medium text-[16px]"><span>Total</span>{naira(total)}</div></div>
+      <div className="text-[13.5px] grid gap-1 mb-5">{fee > 0 && <div className="flex justify-between"><span>Delivery</span>{naira(fee)}</div>}{off > 0 && <div className="flex justify-between text-[var(--success)]"><span>Code {offer.code}</span>-{naira(off)}</div>}{vat > 0 && <div className="flex justify-between"><span>VAT</span>{naira(vat)}</div>}<div className="flex justify-between font-medium text-[16px]"><span>Total</span>{naira(total)}</div></div>
       <form onSubmit={submit} className="grid gap-4">
         {kinds.length > 1 && <fieldset className="flex gap-2"><legend className="sr-only">How do you want it?</legend>{kinds.map((k) => <label key={k} className={`flex-1 text-center py-2.5 rounded-[var(--radius)] border text-[14px] cursor-pointer capitalize focus-within:outline-2 focus-within:outline-[var(--violet)] ${f.kind === k ? 'border-[var(--violet)] bg-[var(--surface-3)] font-medium' : 'border-[var(--line-strong)]'}`}><input type="radio" name="kind" className="sr-only" checked={f.kind === k} onChange={() => setF({ ...f, kind: k })} />{k}</label>)}</fieldset>}
         <Field label="Your name"><Input value={f.name} onChange={on('name')} autoComplete="name" minLength={2} maxLength={60} required /></Field>
         <Field label={f.kind === 'table' ? 'Phone number, if you like' : 'Phone number'}><Input type="tel" value={f.phone} onChange={on('phone')} autoComplete="tel" required={f.kind !== 'table'} placeholder="0803 000 0000" /></Field>
         {f.kind === 'delivery' && <Field label="Delivery address"><Input value={f.address} onChange={on('address')} autoComplete="street-address" minLength={5} maxLength={300} required /></Field>}
         <Field label="Anything else?"><Input value={f.note} onChange={on('note')} maxLength={300} placeholder="Optional" /></Field>
+        {shop.codes && <div><div className="flex items-end gap-2"><Field label="Offer code" className="flex-1"><Input value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setOffer(null) }} placeholder="If you have one" autoComplete="off" /></Field><Button type="button" className="h-11" disabled={check.busy || !code.trim()} onClick={applyCode}>{offer ? 'Added' : 'Use code'}</Button></div><div className="mt-1.5"><ErrorText>{check.error}</ErrorText></div></div>}
         <ErrorText>{error}</ErrorText>
         <Button type="submit" variant="primary" size="lg" disabled={busy || !f.kind}>{busy ? 'Sending…' : 'Send order'}</Button>
         <Muted className="text-center">{shop.name} will confirm your order. {shop.pay_online ? 'You can pay online or when you get it.' : 'You pay them directly.'}</Muted>

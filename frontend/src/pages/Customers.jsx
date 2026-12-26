@@ -10,22 +10,24 @@ import { Input, Select } from '@/components/ui/Input'
 import { PayLink } from '@/components/PayLink'
 import { Badge } from '@/components/ui/Badge'
 import { DataTable, ErrorText, Field, Heading, Loading, Modal, Muted, PageIntro, SaveBar, useLoad, useSave } from '@/components/ui/Kit'
+import { off } from '@/pages/customers/Offers'
 import { ReceiptSheet, STATUS } from '@/components/ReceiptSheet'
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 export default function Customers() {
   const { staff } = useAuth()
   const [search, setSearch] = useState('')
   const [archived, setArchived] = useState(false)
   const [editing, setEditing] = useState(null)
   const { data, error, loading, reload } = useLoad(() => getAll(() => {
-    const q = supabase.from('customers').select('id, name, phone, email, loyalty_points, archived_at').eq('tenant_id', staff.tenant_id)
+    const q = supabase.from('customers').select('id, name, phone, email, loyalty_points, archived_at, birthday, no_promos').eq('tenant_id', staff.tenant_id)
     return (archived ? q.not('archived_at', 'is', null) : q.is('archived_at', null)).order('name').order('id')
   }), [staff.tenant_id, archived])
   const q = search.trim().toLowerCase()
   const rows = (data || []).filter((c) => !q || `${c.name} ${c.phone || ''} ${c.email || ''}`.toLowerCase().includes(q))
   return (
     <div>
-      <PageIntro title="Customers" action={<Button variant="primary" onClick={() => setEditing({})}>Add customer</Button>}>
+      <PageIntro action={<Button variant="primary" onClick={() => setEditing({})}>Add customer</Button>}>
         Points are added by themselves once a sale is paid. Open a customer to see what they bought.
       </PageIntro>
       <div className="flex flex-wrap gap-3 items-center mb-4">
@@ -45,14 +47,15 @@ export default function Customers() {
 function CustomerForm({ customer, onClose, onDone }) {
   const { staff } = useAuth()
   const { busy, error, save } = useSave()
-  const [f, setF] = useState({ name: customer.name || '', phone: customer.phone || '', email: customer.email || '' })
+  const [f, setF] = useState({ name: customer.name || '', phone: customer.phone || '', email: customer.email || '', month: customer.birthday?.slice(0, 2) || '', day: customer.birthday?.slice(3) || '', no_promos: !!customer.no_promos })
   const [openId, setOpenId] = useState(null)
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const { data: orders } = useLoad(async () => (customer.id
     ? get(supabase.from('orders').select('id, receipt_no, status, opened_at, order_items(qty, unit_price)').eq('customer_id', customer.id).neq('status', 'merged').order('opened_at', { ascending: false }).limit(20)) : []), [customer.id])
+  const { data: offers } = useLoad(() => (customer.id ? rpc('customer_offers', { p_customer_id: customer.id }) : []), [customer.id])
   async function submit(e) {
     e.preventDefault()
-    const row = { name: f.name.trim(), phone: f.phone.trim() || null, email: f.email.trim() || null }
+    const row = { name: f.name.trim(), phone: f.phone.trim() || null, email: f.email.trim() || null, birthday: f.month && f.day ? `${f.month}-${f.day}` : null, no_promos: f.no_promos }
     if (await save(async () => {
       if (row.phone) {
         const same = await get(supabase.from('customers').select('id, name').eq('tenant_id', staff.tenant_id).eq('phone', row.phone).is('archived_at', null).limit(2))
@@ -71,7 +74,11 @@ function CustomerForm({ customer, onClose, onDone }) {
         <div className="grid grid-cols-2 gap-4">
           <Field label="Phone"><Input type="tel" value={f.phone} onChange={on('phone')} /></Field>
           <Field label="Email"><Input type="email" value={f.email} onChange={on('email')} /></Field>
+          <Field label="Birthday month"><Select value={f.month} onChange={(e) => setF({ ...f, month: e.target.value, day: e.target.value ? f.day || '01' : '' })}><option value="">Not known</option>{MONTHS.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}</Select></Field>
+          <Field label="Day"><Select value={f.day} disabled={!f.month} onChange={on('day')}>{!f.month && <option value="">—</option>}{f.month && Array.from({ length: new Date(2024, Number(f.month), 0).getDate() }, (_, i) => <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>)}</Select></Field>
         </div>
+        {customer.id && <label className="text-[13px] flex gap-2 items-center"><input type="checkbox" checked={f.no_promos} onChange={(e) => setF({ ...f, no_promos: e.target.checked })} className="w-4 h-4 accent-[var(--violet)]" />Do not send them offers</label>}
+        {offers?.length > 0 && <p className="text-[13.5px] p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">Theirs to use: {offers.map((o) => `${o.code}, ${off(o)}${o.ends_on ? ` until ${fmtDate(o.ends_on)}` : ''}`).join('; ')}</p>}
         <ErrorText>{error}</ErrorText>
         <SaveBar busy={busy} onCancel={onClose} />
       </form>

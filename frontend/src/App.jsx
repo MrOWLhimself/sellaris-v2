@@ -39,6 +39,12 @@ import Entries from '@/pages/finance/Entries'
 import Bank from '@/pages/finance/Bank'
 import Reports, { ByCategory, ByDay, ByEmployee, ByItem, ByPaymentType, ByStore, Discounts, Vat } from '@/pages/finance/Reports'
 import Customers from '@/pages/Customers'
+import CustomersShell from '@/pages/customers/CustomersShell'
+import GiftCards from '@/pages/customers/GiftCards'
+import Offers from '@/pages/customers/Offers'
+import Messages from '@/pages/customers/Messages'
+import { GiftPage, StopPage } from '@/pages/public/Gift'
+import ShopSettings from '@/pages/settings/ShopSettings'
 import Shifts from '@/pages/shifts/Shifts'
 import PublicMenu from '@/pages/PublicMenu'
 import Signup from '@/pages/Signup'
@@ -105,6 +111,9 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/display" element={<CustomerDisplay />} />
           <Route path="/menu/:slug" element={<PublicMenu />} />
+          <Route path="/shop/:slug" element={<PublicMenu />} />
+          <Route path="/gift/:token" element={<GiftPage />} />
+          <Route path="/stop/:token" element={<StopPage />} />
           <Route path="/order/:id" element={<OrderStatus />} />
           <Route path="/paid" element={<Paid />} />
           <Route path="/quote/:token" element={<QuotePage />} />
@@ -183,7 +192,12 @@ export default function App() {
               <Route path="entries" element={<RequirePermission any={['finance']}><Entries /></RequirePermission>} />
               <Route path="bank" element={<RequirePermission any={['finance']}><Bank /></RequirePermission>} />
             </Route>
-            <Route path="/customers" element={<RequirePermission any={['sales']}><Customers /></RequirePermission>} />
+            <Route path="/customers" element={<RequirePermission any={['sales']}><CustomersShell /></RequirePermission>}>
+              <Route index element={<Customers />} />
+              <Route path="gift-cards" element={<GiftCards />} />
+              <Route path="offers" element={<Offers />} />
+              <Route path="messages" element={<RequirePermission any={['settings']}><Messages /></RequirePermission>} />
+            </Route>
             <Route path="/shifts" element={<RequirePermission any={['shifts']}><Shifts /></RequirePermission>} />
             <Route path="/staff" element={<RequirePermission any={['staff', 'payroll']}><StaffShell /></RequirePermission>}>
               <Route index element={<Employees />} />
@@ -206,6 +220,7 @@ export default function App() {
               <Route path="approvals" element={<ApprovalRules />} />
               <Route path="alerts" element={<Alerts />} />
               <Route path="online" element={<OnlineSettings />} />
+              <Route path="shop" element={<ShopSettings />} />
               <Route path="tables" element={<Tables />} />
               <Route path="service" element={<ServiceSettings />} />
               <Route path="tools" element={<Tools />} />

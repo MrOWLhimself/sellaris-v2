@@ -97,7 +97,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
   const owing = open || r.status === 'on_account'
   const live = r.payments.filter((p) => p.status !== 'rejected')
   const left = r.total - live.reduce((s, p) => s + Number(p.amount), 0)
-  const payWith = wallet > 0 ? [...methods, 'wallet'] : methods; const refundWith = customerId ? [...methods, 'wallet'] : methods
+  const payWith = [...methods, ...(wallet > 0 ? ['wallet'] : []), ...(hasTool(staff, 'gift_cards') ? ['gift card'] : [])]; const refundWith = customerId ? [...methods, 'wallet'] : methods
   const [label, tone] = STATUS[r.status] || [r.status, 'neutral']
 
   return (
@@ -164,7 +164,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
       )}
       {action === 'pay' && <PayForm {...{ methods: payWith, left, busy, bank, wallet }} onCancel={() => setAction(null)} onSave={(m, a, ref) => run(() => rpc('take_payment', { p_order_id: r.id, p_method: m, p_amount: a, p_reference: ref || null }), 'Payment recorded.')} />}
       {action === 'link' && <PayLink kind="order" id={r.id} phone={r.customer?.phone} business={staff.businessName} onPaid={() => refresh().then((n) => onChanged?.(n))} onClose={() => setAction(null)} />}
-      {action === 'discount' && <DiscountForm {...{ r, busy }} onCancel={() => setAction(null)} onSave={(t, v, why) => (v > 0 ? ask('discount', { type: t, value: v, reason: why }, why, 'Discount applied.') : run(() => rpc('discount_order', { p_order_id: r.id, p_type: t, p_value: v, p_reason: why }), 'Discount removed.'))} />}
+      {action === 'discount' && <DiscountForm {...{ r, busy }} onCancel={() => setAction(null)} onCode={(c) => run(() => rpc('use_voucher', { p_order_id: r.id, p_code: c }), 'Code used.')} onSave={(t, v, why) => (v > 0 ? ask('discount', { type: t, value: v, reason: why }, why, 'Discount applied.') : run(() => rpc('discount_order', { p_order_id: r.id, p_type: t, p_value: v, p_reason: why }), 'Discount removed.'))} />}
       {action === 'rename' && <RenameForm {...{ r, busy }} onCancel={() => setAction(null)} onSave={(name) => run(() => rpc('rename_ticket', { p_order_id: r.id, p_label: name }), 'Renamed.')} />}
       {action === 'move' && <MoveForm {...{ r, busy, setError }} onCancel={() => setAction(null)} onSave={(lines, to, name) => run(() => rpc('move_order_lines', { p_order_id: r.id, p_lines: lines, p_to_order_id: to, p_label: name }), 'Items moved.')} />}
       {action === 'void' && <VoidForm direct={isFinance} {...{ r, busy, setError }} onCancel={() => setAction(null)} onSave={(lines, why, restock) => ask('void', { lines, reason: why, restock }, why, 'Voided.')} />}
@@ -182,13 +182,24 @@ const Sum = ({ label, value, strong }) => (
   </div>
 )
 // What the cashier needs for each way of paying: the bank account, the terminal's reference, the wallet balance.
-export function PayExtras({ method, bank, wallet, reference, onReference }) {
+export function PayExtras({ method, bank, wallet, reference, onReference, onBalance }) {
+  if (method === 'gift card') return <GiftCode {...{ reference, onReference, onBalance }} />
   if (method === 'transfer') return (
     <div className="mt-3 text-[13px]">{bank?.number && <p className="mb-3 p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">Ask them to send to <span className="font-medium">{bank.number}</span>, {bank.bank}, {bank.name}</p>}
       <Field label="Sender or reference"><Input value={reference} maxLength={80} onChange={(e) => onReference(e.target.value)} placeholder="Optional, helps you find it in the bank" /></Field></div>)
   if (['card', 'pos'].includes(method)) return <Field label="Reference on the terminal slip" className="mt-3"><Input value={reference} maxLength={80} onChange={(e) => onReference(e.target.value)} placeholder="Optional" /></Field>
   if (method === 'wallet') return <Muted className="block mt-2">They have {naira(wallet)} in their wallet.</Muted>
   return null
+}
+function GiftCode({ reference, onReference, onBalance }) {
+  const { staff } = useAuth()
+  const { busy, error, save } = useSave()
+  const [left, setLeft] = useState(null)
+  const check = () => save(async () => { const g = await rpc('gift_card_find', { p_tenant_id: staff.tenant_id, p_code: reference }); setLeft(Number(g.left)); onBalance?.(Number(g.left)) })
+  return (
+    <div className="mt-3"><div className="flex items-end gap-2"><Field label="Gift card code" className="flex-1"><Input value={reference} maxLength={30} autoComplete="off" autoCapitalize="characters" onChange={(e) => { onReference(e.target.value); setLeft(null) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); check() } }} required /></Field><Button type="button" className="h-11" disabled={busy || !reference.trim()} onClick={check}>{busy ? 'Checking…' : 'Check'}</Button></div>
+      {left !== null && <Muted className="block mt-1.5">This card has {naira(left)} left.</Muted>}<div className="mt-1.5"><ErrorText>{error}</ErrorText></div></div>
+  )
 }
 const submit = (fn) => (e) => { e.preventDefault(); fn() }
 const box = 'mt-3 p-4 bg-[var(--surface-2)] rounded-[var(--radius)]'
@@ -203,22 +214,25 @@ function PayForm({ methods, left, busy, bank, wallet, onSave, onCancel }) {
         <Field label="Paid by"><Select value={method} onChange={(e) => { setMethod(e.target.value); if (e.target.value === 'wallet') setAmount(String(Math.min(left, wallet))) }} className="capitalize">{methods.map((m) => <option key={m}>{m}</option>)}</Select></Field>
         <Field label="Amount" hint={`${naira(left)} left to pay`}><Input type="number" step="any" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} required /></Field>
       </div>
-      <PayExtras {...{ method, bank, wallet }} reference={ref} onReference={setRef} />
+      <PayExtras {...{ method, bank, wallet }} reference={ref} onReference={setRef} onBalance={(n) => setAmount(String(Math.min(left, n)))} />
       <SaveBar busy={busy} label="Record payment" onCancel={onCancel} />
     </form>
   )
 }
-function DiscountForm({ r, busy, onSave, onCancel }) {
+function DiscountForm({ r, busy, onSave, onCode, onCancel }) {
+  const [code, setCode] = useState('')
   const [type, setType] = useState('percent')
   const [value, setValue] = useState('')
   const [why, setWhy] = useState('')
   return (
-    <form className={box} onSubmit={submit(() => onSave(type, Number(value), why))}>
+    <form className={box} onSubmit={submit(() => (code.trim() ? onCode(code) : onSave(type, Number(value), why)))}>
+      {!(r.discount > 0) && <Field label="Offer code" className="mb-3"><Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="If the customer has one" autoComplete="off" /></Field>}
+      {!code.trim() && <>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Type"><Select value={type} onChange={(e) => setType(e.target.value)}><option value="percent">Percent</option><option value="flat">Naira</option></Select></Field>
         <Field label={type === 'percent' ? 'Percent off' : 'Naira off'}><Input type="number" step="any" min="0" value={value} onChange={(e) => setValue(e.target.value)} required /></Field>
       </div>
-      <Field label="Reason" className="mt-3"><Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Optional" /></Field>
+      <Field label="Reason" className="mt-3"><Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Optional" /></Field></>}
       {r.discount > 0 && <button type="button" onClick={() => onSave('flat', 0, '')} className="text-[13px] text-[var(--danger)] mt-3">Remove the current discount</button>}
       <SaveBar busy={busy} label="Apply discount" onCancel={onCancel} />
     </form>

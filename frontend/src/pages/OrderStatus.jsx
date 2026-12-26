@@ -37,7 +37,7 @@ export default function OrderStatus() {
       {o.delivery && <p className="mb-5"><Link to={`/track/${o.delivery}`} className="text-[14px] font-semibold text-[var(--violet)]">Follow your delivery</Link></p>}
       {params.get('paid') && <GoodText>Your payment was received.</GoodText>}
       <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)] text-[14px] mb-4">{o.lines.map((l, i) => <li key={i} className="py-2.5 flex justify-between gap-3"><span>{l.qty} × {l.name}{l.modifiers?.length > 0 && <Muted className="block">{l.modifiers.map((m) => m.name).join(', ')}</Muted>}</span>{naira(l.qty * l.price)}</li>)}</ul>
-      <div className="text-[13.5px] grid gap-1 mb-6">{Number(o.vat) > 0 && <div className="flex justify-between"><span>VAT</span>{naira(o.vat)}</div>}<div className="flex justify-between font-medium text-[16px]"><span>Total</span>{naira(o.total)}</div>{Number(o.paid) > 0 && <div className="flex justify-between"><span>Paid</span>{naira(o.paid)}</div>}</div>
+      <div className="text-[13.5px] grid gap-1 mb-6">{Number(o.discount) > 0 && <div className="flex justify-between"><span>Offer</span>-{naira(o.discount)}</div>}{Number(o.vat) > 0 && <div className="flex justify-between"><span>VAT</span>{naira(o.vat)}</div>}<div className="flex justify-between font-medium text-[16px]"><span>Total</span>{naira(o.total)}</div>{Number(o.paid) > 0 && <div className="flex justify-between"><span>Paid</span>{naira(o.paid)}</div>}</div>
       <ErrorText>{error}</ErrorText>
       {o.status === 'declined' && Number(o.paid) > 0 && <p className="text-[13.5px] mb-4">You paid {naira(o.paid)}. {o.business} owes this back to you{o.phone ? `. Call them on ${o.phone}` : ''}.</p>}
       {left > 0 && !closed && <>

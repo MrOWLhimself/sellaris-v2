@@ -35,5 +35,5 @@ export function floorDay(d) {
 }
 export const minutesSince = (t, now = Date.now()) => Math.max(0, Math.floor((now - new Date(t)) / 60000))
 export const linesText = (lines) => lines.map((l) => `${Number(l.qty)} × ${l.name}`).join(', ')
-export const METHOD_NAME = { cash: 'Cash', transfer: 'Transfer', card: 'POS machine', pos: 'POS machine', online: 'Paid online', wallet: 'Wallet', loyalty: 'Points' }
+export const METHOD_NAME = { cash: 'Cash', transfer: 'Transfer', card: 'POS machine', pos: 'POS machine', online: 'Paid online', wallet: 'Wallet', loyalty: 'Points', 'gift card': 'Gift card' }
 export const methodName = (m) => METHOD_NAME[m] || m[0].toUpperCase() + m.slice(1)

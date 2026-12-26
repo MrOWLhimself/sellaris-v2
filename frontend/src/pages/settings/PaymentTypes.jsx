@@ -21,7 +21,7 @@ export default function PaymentTypes() {
     e.preventDefault()
     const v = name.trim().toLowerCase()
     if (!v || types.includes(v)) return
-    if (['loyalty', 'wallet', 'online'].includes(v)) { setError('Sellaris adds that one by itself. Choose another name.'); return }
+    if (['loyalty', 'wallet', 'online', 'gift card'].includes(v)) { setError('Sellaris adds that one by itself. Choose another name.'); return }
     if (await act(() => updateRow('tenants', staff.tenant_id, { payment_types: [...types, v] }))) setName('')
   }
   return (

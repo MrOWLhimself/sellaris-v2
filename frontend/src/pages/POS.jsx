@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { Input, Select } from '@/components/ui/Input'
-import { ErrorText, Field, Modal, Muted } from '@/components/ui/Kit'
+import { ErrorText, Field, Modal, Muted, useSave } from '@/components/ui/Kit'
 import { ItemOptions } from '@/components/pos/ItemOptions'
 import { PayDialog } from '@/components/pos/PayDialog'
 import { PrintButtons, ReceiptSheet } from '@/components/ReceiptSheet'
@@ -12,6 +12,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { get, getAll, getSettings, rpc } from '@/lib/api'
 import { can } from '@/lib/permissions'
+import { hasTool } from '@/lib/tools'
 import { naira } from '@/lib/format'
 import { readWeightBarcode, saleTotals } from '@/lib/money'
 import { buildMenu } from '@/lib/menu'
@@ -416,7 +417,7 @@ export default function POS() {
 
             <div className="pt-4 mt-2">
               <Row label={ticket ? 'New items' : 'Subtotal'} value={naira(totals.subtotal)} />
-              {!ticket && cart.length > 0 && (isFinance || limit > 0) && (
+              {!ticket && cart.length > 0 && online && (
                 <Row label={<button onClick={() => setDialog('discount')} className="text-[var(--violet)]">{discount ? `Discount${discount.type === 'percent' ? ` ${discount.value}%` : ''}, change` : '+ Add discount'}</button>} value={discount ? `-${naira(totals.discount)}` : ''} />
               )}
               <Row label={`VAT (${(till.vatRate * 100).toFixed(1)}%)`} value={naira(totals.vat)} />
@@ -463,8 +464,8 @@ export default function POS() {
 
       {dialog === 'options' && choosing && <ItemOptions item={choosing} soldOut={soldOut} onClose={() => setDialog(null)} onAdd={(line) => { setDialog(null); addLine(line) }} />}
       {dialog === 'scan' && <Scanner onCode={applyCode} onClose={() => setDialog(null)} />}
-      {dialog === 'pay' && <PayDialog total={totals.total} methods={till.paymentTypes} bank={settings.bank_transfer} customer={customer} pointValue={Number(settings.loyalty_point_value ?? 1)} online={online} busy={saving} error={saleError} onClose={() => setDialog(null)} onPay={save} />}
-      {dialog === 'discount' && <DiscountDialog {...{ discount, isFinance, limit }} subtotal={totals.subtotal} onClose={() => setDialog(null)} onSave={(d) => { changed(); setDiscount(d); setDialog(null) }} />}
+      {dialog === 'pay' && <PayDialog giftCards={hasTool(staff, 'gift_cards')} total={totals.total} methods={till.paymentTypes} bank={settings.bank_transfer} customer={customer} pointValue={Number(settings.loyalty_point_value ?? 1)} online={online} busy={saving} error={saleError} onClose={() => setDialog(null)} onPay={save} />}
+      {dialog === 'discount' && <DiscountDialog {...{ discount, isFinance, limit, customer }} subtotal={totals.subtotal} onClose={() => setDialog(null)} onSave={(d) => { changed(); setDiscount(d); setDialog(null) }} />}
       {dialog === 'tickets' && <Tickets tenantId={staff.tenant_id} branchId={activeBranchId} onClose={() => setDialog(null)} onView={(id) => { setDialog(null); setOpenReceipt(id) }}
         onAdd={(t) => { if (done) resetOrder(); changed(); setDiscount(null); setTicket({ id: t.id, label: t.table_label || `receipt ${t.receipt_no}` }); setDialog(null) }} />}
       {dialog === 'tables' && <Tables tables={till.tables} tenantId={staff.tenant_id} branchId={activeBranchId} onClose={() => setDialog(null)} onView={(id) => { setDialog(null); setOpenReceipt(id) }}
@@ -501,26 +502,31 @@ function DonePanel({ done, hasTables, onNew, onOpen, openDrawer }) {
   )
 }
 
-function DiscountDialog({ discount, isFinance, limit, subtotal, onSave, onClose }) {
+function DiscountDialog({ discount, customer, isFinance, limit, subtotal, onSave, onClose }) {
+  const { staff } = useAuth()
   const [type, setType] = useState(discount?.type || 'percent')
-  const [value, setValue] = useState(discount?.value || '')
+  const [value, setValue] = useState(discount?.code ? '' : discount?.value || '')
+  const [code, setCode] = useState(discount?.code || '')
+  const { busy, error, save } = useSave()
   const [reason, setReason] = useState(discount?.reason || '')
   const pct = type === 'percent' ? Number(value) : subtotal > 0 ? (Number(value) / subtotal) * 100 : 0
   const over = !isFinance && pct > limit + 0.005
   const bad = pct > 100 || pct < 0
   return (
     <Modal title="Discount" onClose={onClose}>
-      <form onSubmit={(e) => { e.preventDefault(); onSave(Number(value) > 0 ? { type, value: Number(value), reason } : null) }}>
-        <div className="grid grid-cols-2 gap-3 mb-3">
+      <form onSubmit={async (e) => { e.preventDefault(); if (code.trim()) { let v; if (await save(async () => { v = await rpc('check_voucher', { p_tenant_id: staff.tenant_id, p_code: code, p_customer_id: customer?.id || null, p_subtotal: subtotal }) })) onSave({ ...v, value: Number(v.value) }); return } onSave(Number(value) > 0 ? { type, value: Number(value), reason } : null) }}>
+        <Field label="Offer code" className="mb-4"><Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="If the customer has one" autoComplete="off" /></Field>
+        <ErrorText>{error}</ErrorText>
+        {!code.trim() && (isFinance || limit > 0) && <><div className="grid grid-cols-2 gap-3 mb-3">
           <Field label="Type"><Select value={type} onChange={(e) => setType(e.target.value)}><option value="percent">Percent</option><option value="flat">Naira</option></Select></Field>
           <Field label={type === 'percent' ? 'Percent off' : 'Naira off'}><Input type="number" min="0" step="any" value={value} onChange={(e) => setValue(e.target.value)} /></Field>
         </div>
         <Field label="Reason"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Optional" /></Field>
         {over && <p className="text-[13px] text-[var(--danger)] mt-3">You can give up to {limit}% off. Ask a manager for more.</p>}
-        {bad && <p className="text-[13px] text-[var(--danger)] mt-3">The discount is more than the sale.</p>}
+        {bad && <p className="text-[13px] text-[var(--danger)] mt-3">The discount is more than the sale.</p>}</>}
         <div className="flex justify-end gap-2 mt-5">
           {discount && <Button type="button" variant="ghost" onClick={() => onSave(null)}>Remove discount</Button>}
-          <Button type="submit" variant="primary" disabled={over || bad}>Apply</Button>
+          <Button type="submit" variant="primary" disabled={busy || (!code.trim() && (over || bad))}>{busy ? 'Checking…' : 'Apply'}</Button>
         </div>
       </form>
     </Modal>
