@@ -1,5 +1,6 @@
 import Papa from 'papaparse'
 import { supabase } from '@/lib/supabase'
+import { guessStation } from '@/lib/floor'
 
 // Export/import for items. The import side is deliberately tolerant
 // of a REAL Loyverse export file (bracketed per-store columns like
@@ -109,7 +110,7 @@ export async function importItems(tenantId, parsedRows) {
   if (neededCatNames.length > 0) {
     const { data: created, error } = await supabase
       .from('categories')
-      .insert(neededCatNames.map((name) => ({ tenant_id: tenantId, name })))
+      .insert(neededCatNames.map((name) => ({ tenant_id: tenantId, name, station: guessStation(name) })))
       .select('id, name')
     if (error) throw error
     for (const c of created) catMap.set(c.name.toLowerCase(), c.id)

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { guessStation } from '@/lib/floor'
 import { useAuth } from '@/context/AuthContext'
 import { get, rpc, updateRow } from '@/lib/api'
 import { Button } from '@/components/ui/Button'
@@ -64,7 +65,7 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
       await checkCodes()
       let category_id = f.category_id || null
       if (category_id === 'new') {
-        const c = await get(supabase.from('categories').insert({ tenant_id: staff.tenant_id, name: newCategory.trim() }).select('id, name').single())
+        const c = await get(supabase.from('categories').insert({ tenant_id: staff.tenant_id, name: newCategory.trim(), station: guessStation(newCategory) }).select('id, name').single())
         category_id = c.id; setF((x) => ({ ...x, category_id })); onCategory(c)
       }
       let image_url = f.image_url

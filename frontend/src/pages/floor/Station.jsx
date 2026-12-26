@@ -54,10 +54,11 @@ export default function Station() {
     </div>
   )
   if (loading) return <Loading />
-  const tickets = (data?.tickets || []).map((t) => ({ ...t, key: t.order_id + t.sent_at, lines: t.lines.map((l) => ({ ...l, status: moved[l.id] || l.status })) }))
+  // Drinks and food for one table are separate jobs, so on "Everything" each gets its own card.
+  const tickets = (data?.tickets || []).flatMap((t) => ['kitchen', 'bar'].map((place) => ({ ...t, place, key: t.order_id + t.sent_at + place, lines: t.lines.filter((l) => (l.station === 'kitchen' ? 'kitchen' : 'bar') === place).map((l) => ({ ...l, status: moved[l.id] || l.status })) })).filter((t) => t.lines.length))
   const making = tickets.map((t) => ({ ...t, todo: t.lines.filter((l) => ['sent_to_bar', 'preparing'].includes(l.status)) })).filter((t) => t.todo.length)
   const waiting = tickets.map((t) => ({ ...t, todo: t.lines.filter((l) => l.status === 'ready') })).filter((t) => t.todo.length)
-  const redAfter = (t) => Number(t.todo.some((l) => l.station === 'kitchen') ? data.red.kitchen : data.red.bar) || 15
+  const redAfter = (t) => Number(data.red[t.place]) || 15
   const fresh = making.filter((t) => t.todo.some((l) => l.status === 'sent_to_bar')).length
 
   return (
@@ -78,12 +79,13 @@ export default function Station() {
 
       <div className="grid gap-3 md:gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] items-start">
         {making.map((t) => {
-          const mins = minutesSince(t.sent_at, now); const red = redAfter(t); const isNew = t.todo.some((l) => l.status === 'sent_to_bar')
+          const mins = minutesSince(t.sent_at, now); const red = redAfter(t); const waitingToStart = t.todo.filter((l) => l.status === 'sent_to_bar'); const isNew = waitingToStart.length > 0
+          const cook = t.place === 'kitchen' && isNew // food is started, then ready. Drinks are only ever ready.
           const band = mins >= red ? 'bg-[#B3252D] text-white' : mins >= red / 2 ? 'bg-[#F2B632] text-[#2A1D00]' : 'bg-[var(--surface-3)] text-[var(--ink-text)]'
           return (
-            <article key={t.key} aria-label={`Order for ${t.label}`} className={`rounded-[var(--radius-lg)] overflow-hidden bg-[var(--surface)] border-2 ${isNew ? 'border-[var(--violet)]' : 'border-[var(--line-strong)]'}`}>
+            <article key={t.key} aria-label={`${NAMES[t.place]} order for ${t.label}`} className={`rounded-[var(--radius-lg)] overflow-hidden bg-[var(--surface)] border-2 ${isNew ? 'border-[var(--violet)]' : 'border-[var(--line-strong)]'}`}>
               <header className={`${band} px-4 py-3 flex justify-between items-start gap-3`}>
-                <div className="min-w-0"><h2 className="text-[24px] leading-tight font-semibold break-words">{t.label}</h2><p className="text-[14px]">{[t.server, t.order_type === 'takeaway' && 'Takeaway', t.order_type === 'delivery' && 'Delivery'].filter(Boolean).join(', ')}</p></div>
+                <div className="min-w-0"><h2 className="text-[24px] leading-tight font-semibold break-words">{t.label}</h2><p className="text-[14px]">{[station === 'all' && NAMES[t.place], t.server, t.order_type === 'takeaway' && 'Takeaway', t.order_type === 'delivery' && 'Delivery'].filter(Boolean).join(', ')}</p></div>
                 <p className="text-right whitespace-nowrap"><span className="text-[24px] leading-tight font-semibold tabular-nums">{mins}</span> <span className="text-[14px]">min</span></p>
               </header>
               <ul className="px-4 py-2 divide-y divide-[var(--line)]">{t.todo.map((l) => (
@@ -92,12 +94,14 @@ export default function Station() {
                     {l.modifiers?.length > 0 && <span className="block text-[16px] font-normal">{l.modifiers.map((m) => m.name).join(', ')}</span>}
                     {l.note && <span className="block text-[16px] text-[#B3252D]">{l.note}</span>}
                   </div>
-                  {t.todo.length > 1 && <button className="shrink-0 h-11 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px]" onClick={() => move(t, [l], 'ready')} aria-label={`${l.name} for ${t.label} is ready`}>Ready</button>}
+                  {t.todo.length > 1 && !cook && <button className="shrink-0 h-11 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px]" onClick={() => move(t, [l], 'ready')} aria-label={`${l.name} for ${t.label} is ready`}>Ready</button>}
                 </li>
               ))}</ul>
               <div className="flex gap-2 p-3 pt-1">
-                {isNew && <Button className="flex-1 h-14 text-[17px]" onClick={() => move(t, t.todo.filter((l) => l.status === 'sent_to_bar'), 'preparing')}>Got it</Button>}
-                <Button variant="primary" className="flex-1 h-14 text-[17px]" onClick={() => move(t, t.todo, 'ready')}>{t.todo.length > 1 ? 'All ready' : 'Ready'}</Button>
+                {cook ? <Button variant="primary" className="flex-1 h-14 text-[17px]" onClick={() => move(t, waitingToStart, 'preparing')}>Start preparing</Button> : <>
+                  {isNew && on && sound.on && <Button className="h-14 text-[15px]" onClick={() => move(t, waitingToStart, 'preparing')}>Stop sound</Button>}
+                  <Button variant="primary" className="flex-1 h-14 text-[17px]" onClick={() => move(t, t.todo, 'ready')}>{t.todo.length > 1 ? 'All ready' : 'Ready'}</Button>
+                </>}
               </div>
             </article>
           )

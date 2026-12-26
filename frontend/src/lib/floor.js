@@ -33,6 +33,9 @@ export function floorDay(d) {
   const from = new Date(`${d}T06:00:00+01:00`)
   return { p_from: from.toISOString(), p_to: new Date(from.getTime() + 86400000).toISOString() }
 }
+// A first guess for a new category, so food does not land at the bar. People can change it.
+const FOOD = /food|kitchen|meal|rice|soup|swallow|grill|suya|chop|snack|starter|main|dessert|breakfast|lunch|dinner|pasta|pizza|burger|shawarma|chicken|fish|meat|salad|side|protein|noodle|pastr|dish/i
+export const guessStation = (name) => (FOOD.test(name || '') ? 'kitchen' : 'bar')
 export const minutesSince = (t, now = Date.now()) => Math.max(0, Math.floor((now - new Date(t)) / 60000))
 export const linesText = (lines) => lines.map((l) => `${Number(l.qty)} × ${l.name}`).join(', ')
 export const METHOD_NAME = { cash: 'Cash', transfer: 'Transfer', card: 'POS machine', pos: 'POS machine', online: 'Paid online', wallet: 'Wallet', loyalty: 'Points', 'gift card': 'Gift card' }

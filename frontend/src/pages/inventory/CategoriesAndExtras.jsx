@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { guessStation } from '@/lib/floor'
 import { useAuth } from '@/context/AuthContext'
 import { get, updateRow } from '@/lib/api'
 import { naira } from '@/lib/format'
@@ -45,10 +46,10 @@ export default function CategoriesAndExtras() {
 function CategoryForm({ category, next, onClose, onDone }) {
   const { staff } = useAuth()
   const { busy, error, save } = useSave()
-  const [f, setF] = useState({ name: category.name || '', station: category.station || 'bar', sort_order: category.sort_order ?? next })
+  const [f, setF] = useState({ name: category.name || '', station: category.station || '', sort_order: category.sort_order ?? next })
   async function submit(e) {
     e.preventDefault()
-    const row = { name: f.name.trim(), station: f.station, sort_order: Number(f.sort_order) || 0 }
+    const row = { name: f.name.trim(), station: f.station || guessStation(f.name), sort_order: Number(f.sort_order) || 0 }
     if (await save(() => (category.id ? updateRow('categories', category.id, row) : get(supabase.from('categories').insert({ ...row, tenant_id: staff.tenant_id }))))) onDone()
   }
   async function remove() {
@@ -62,7 +63,7 @@ function CategoryForm({ category, next, onClose, onDone }) {
     <Modal title={category.id ? 'Edit category' : 'Add category'} onClose={onClose}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></Field>
-        <Field label="Send its orders to"><Select value={f.station} onChange={(e) => setF({ ...f, station: e.target.value })}>{Object.entries(STATIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+        <Field label="Send its orders to"><Select value={f.station || guessStation(f.name)} onChange={(e) => setF({ ...f, station: e.target.value })}>{Object.entries(STATIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
         <Field label="Position on the till" hint="1 comes first"><Input type="number" min="0" value={f.sort_order} onChange={(e) => setF({ ...f, sort_order: e.target.value })} /></Field>
         <ErrorText>{error}</ErrorText>
         <SaveBar busy={busy} onCancel={onClose} />
