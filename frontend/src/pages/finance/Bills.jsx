@@ -34,7 +34,7 @@ function BillForm({ bill, left, onClose, onDone }) {
   const [d, setD] = useState({ no: bill.bill_no || '', due: bill.due_date || '' })
   const [p, setP] = useState({ amount: left, method: 'transfer', day: today(), note: '' })
   const details = async (e) => { e.preventDefault(); if (await save(() => rpc('set_bill_details', { p_grn_id: bill.id, p_bill_no: d.no, p_due: d.due || null }))) onDone() }
-  const pay = async (e) => { e.preventDefault(); if (await save(() => rpc('pay_supplier_bill', { p_grn_id: bill.id, p_amount: Number(p.amount), p_method: p.method, p_paid_on: p.day, p_note: p.note }))) onDone() }
+  const pay = async (e) => { e.preventDefault(); if (await save((p_key) => rpc('pay_supplier_bill', { p_grn_id: bill.id, p_amount: Number(p.amount), p_method: p.method, p_paid_on: p.day, p_note: p.note, p_key }))) onDone() }
   return (
     <Modal title={`${bill.supplier}, ${naira(bill.amount)}`} onClose={onClose}>
       <ErrorText>{error}</ErrorText>

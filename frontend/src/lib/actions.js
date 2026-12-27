@@ -3,8 +3,8 @@ import { supabase } from '@/lib/supabase'
 
 // Sensitive actions go through here. The database either does it now or sends it for approval.
 // Returns true when it was done, false when it is waiting.
-export async function submitAction(staff, kind, payload, note) {
-  const r = await rpc('submit_action', { p_tenant_id: staff.tenant_id, p_kind: kind, p_payload: payload, p_note: note || null })
+export async function submitAction(staff, kind, payload, note, key) {
+  const r = await rpc('submit_action', { p_tenant_id: staff.tenant_id, p_kind: kind, p_payload: payload, p_note: note || null, p_key: key || crypto.randomUUID() })
   return !!r.done
 }
 export const WAITING = 'Sent for approval. You can follow it in Approvals.'

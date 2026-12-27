@@ -57,7 +57,7 @@ function MoveForm({ onClose, onDone }) {
   async function submit(e) {
     e.preventDefault()
     const n = Number(f.amount)
-    if (await save(() => rpc('post_journal', { p_tenant_id: staff.tenant_id, p_day: f.day, p_memo: f.note.trim() ? `${label}: ${f.note.trim()}` : label, p_lines: [{ code: code(dr), debit: n }, { code: code(cr), credit: n }] }))) onDone()
+    if (await save((p_key) => rpc('post_journal', { p_tenant_id: staff.tenant_id, p_day: f.day, p_memo: f.note.trim() ? `${label}: ${f.note.trim()}` : label, p_lines: [{ code: code(dr), debit: n }, { code: code(cr), credit: n }], p_key }))) onDone()
   }
   return (
     <Modal title="Record a move" onClose={onClose}>
@@ -85,7 +85,7 @@ function JournalForm({ accounts, onClose, onDone }) {
   async function submit(e) {
     e.preventDefault()
     const p_lines = lines.filter((l) => l.code && (Number(l.debit) || Number(l.credit))).map((l) => ({ code: l.code, debit: Number(l.debit) || 0, credit: Number(l.credit) || 0 }))
-    if (await save(() => rpc('post_journal', { p_tenant_id: staff.tenant_id, p_day: day, p_memo: memo, p_lines }))) onDone()
+    if (await save((p_key) => rpc('post_journal', { p_tenant_id: staff.tenant_id, p_day: day, p_memo: memo, p_lines, p_key }))) onDone()
   }
   return (
     <Modal title="Accountant’s entry" onClose={onClose} wide>

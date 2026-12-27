@@ -5,7 +5,7 @@ import { useBranch } from '@/context/BranchContext'
 import { naira } from '@/lib/format'
 import { rpc } from '@/lib/api'
 import { Link } from 'react-router-dom'
-import { can } from '@/lib/permissions'
+import { can, isOwner } from '@/lib/permissions'
 import { Stage } from '@/components/ui/Kit'
 import { Button } from '@/components/ui/Button'
 import { Input, Label, Select } from '@/components/ui/Input'
@@ -18,6 +18,13 @@ function TableCash({ staff, branchId }) {
   const [out, setOut] = useState(0)
   useEffect(() => { if (staff.floor?.on) rpc('floor_payments', { p_tenant_id: staff.tenant_id, p_branch_id: branchId }).then((rows) => setOut(rows.filter((p) => p.method === 'cash').reduce((s, p) => s + Number(p.amount), 0))).catch(() => {}) }, [staff, branchId])
   return out > 0 ? <p className="text-[14px] p-3 mb-3 rounded-[var(--radius)] bg-[var(--warning-bg)]">Waitresses still hold {naira(out)} cash. <Link to="/closing" className="underline">Collect it in Closing</Link> before you count.</p> : null
+}
+
+// Cash taken while nobody had a shift open is in no one's count.
+function LooseCash({ staff }) {
+  const [rows, setRows] = useState([])
+  useEffect(() => { rpc('loose_cash', { p_tenant_id: staff.tenant_id }).then(setRows).catch(() => {}) }, [staff])
+  return rows.map((r) => <p key={r.branch} className="text-[14px] p-3 mb-6 rounded-[var(--radius)] bg-[var(--warning-bg)]">{naira(r.amount)} cash moved at {r.branch} in the last 14 days while no shift was open, so no count includes it. Ask staff to start a shift before they sell.</p>)
 }
 
 export default function Shifts() {
@@ -130,6 +137,8 @@ export default function Shifts() {
       <Stage title="Shifts" note="Count the drawer when you start and when you finish." />
       {error && <p className="text-[14px] text-[var(--danger)] mb-4">{error}</p>}
 
+      {isFinance && <LooseCash staff={staff} />}
+
       {!myOpenShift ? (
         <form onSubmit={openShift} className="panel p-5 md:p-6 mb-8 max-w-[380px]">
           <h2 className="font-display text-[19px] font-semibold mb-3">Start your shift</h2>
@@ -176,7 +185,8 @@ export default function Shifts() {
                 </Select>
                 <Input type="number" min="0" placeholder="Amount" value={movementAmount} onChange={(e) => setMovementAmount(e.target.value)} className="w-28" />
               </div>
-              <Input value={movementReason} onChange={(e) => setMovementReason(e.target.value)} placeholder="Reason (optional)" className="mb-2" />
+              <Input value={movementReason} onChange={(e) => setMovementReason(e.target.value)} placeholder="What is it for?" required className="mb-2" />
+              <p className="text-[13px] text-[var(--ink-text-muted)] mb-2">Paying for something from the drawer? Record it here and also in Expenses.</p>
               <div className="flex gap-2">
                 <Button type="submit" variant="secondary" size="sm" disabled={saving}>{saving ? '…' : 'Record'}</Button>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setShowMovementForm(false)}>Cancel</Button>
@@ -221,9 +231,9 @@ export default function Shifts() {
                 <div className="text-[13px] text-[var(--ink-text-muted)] mb-2">
                   Expected {naira(s.closing_cash_expected)}, counted {naira(s.closing_cash_actual)}
                 </div>
-                {isFinance
+                {isFinance && (s.staff_id !== staff.id || isOwner(staff))
                   ? <Button size="sm" variant="primary" onClick={() => approveShift(s.id)}>Approve</Button>
-                  : <p className="text-[13px] text-[var(--ink-text-muted)]">Waiting for a manager to approve.</p>}
+                  : <p className="text-[13px] text-[var(--ink-text-muted)]">{s.staff_id === staff.id && isFinance ? 'Someone else must approve your own shift.' : 'Waiting for a manager to approve.'}</p>}
               </div>
             ))}
           </div>

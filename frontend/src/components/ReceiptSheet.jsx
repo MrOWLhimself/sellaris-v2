@@ -71,14 +71,14 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
   }, [orderId])
 
   async function run(fn, message) {
-    const ok = await save(async () => { await fn(); const next = await refresh(); onChanged?.(next) })
+    const ok = await save(async (key) => { await fn(key); const next = await refresh(); onChanged?.(next) })
     if (ok) { setAction(null); setDone(message) }
     return ok
   }
   // Refunds, voids and discounts may need someone's yes first.
   async function ask(kind, payload, note, message) {
     let now
-    if (await run(async () => { now = await submitAction(staff, kind, { order_id: r.id, ...payload }, note) }, message) && !now) setDone(WAITING)
+    if (await run(async (key) => { now = await submitAction(staff, kind, { order_id: r.id, ...payload }, note, key) }, message) && !now) setDone(WAITING)
   }
   async function decide(p, status) {
     if (status === 'rejected' && !window.confirm(`Reject this ${naira(p.amount)} payment? It becomes a debt for the staff member who opened the ticket.`)) return
@@ -162,7 +162,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
           </div>
         </>
       )}
-      {action === 'pay' && <PayForm {...{ methods: payWith, left, busy, bank, wallet }} onCancel={() => setAction(null)} onSave={(m, a, ref) => run(() => rpc('take_payment', { p_order_id: r.id, p_method: m, p_amount: a, p_reference: ref || null }), 'Payment recorded.')} />}
+      {action === 'pay' && <PayForm {...{ methods: payWith, left, busy, bank, wallet }} onCancel={() => setAction(null)} onSave={(m, a, ref) => run((p_key) => rpc('take_payment', { p_order_id: r.id, p_method: m, p_amount: a, p_reference: ref || null, p_key }), 'Payment recorded.')} />}
       {action === 'link' && <PayLink kind="order" id={r.id} phone={r.customer?.phone} business={staff.businessName} onPaid={() => refresh().then((n) => onChanged?.(n))} onClose={() => setAction(null)} />}
       {action === 'discount' && <DiscountForm {...{ r, busy }} onCancel={() => setAction(null)} onCode={(c) => run(() => rpc('use_voucher', { p_order_id: r.id, p_code: c }), 'Code used.')} onSave={(t, v, why) => (v > 0 ? ask('discount', { type: t, value: v, reason: why }, why, 'Discount applied.') : run(() => rpc('discount_order', { p_order_id: r.id, p_type: t, p_value: v, p_reason: why }), 'Discount removed.'))} />}
       {action === 'rename' && <RenameForm {...{ r, busy }} onCancel={() => setAction(null)} onSave={(name) => run(() => rpc('rename_ticket', { p_order_id: r.id, p_label: name }), 'Renamed.')} />}

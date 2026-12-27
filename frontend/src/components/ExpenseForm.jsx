@@ -30,7 +30,7 @@ export function ExpenseForm({ preset, onClose, onDone }) {
   async function submit(e) {
     e.preventDefault()
     let done
-    if (await save(async () => {
+    if (await save(async (key) => {
       let category = f.category_id || categories[0]?.id || null
       if (category === 'new') {
         category = (await get(supabase.from('expense_categories').insert({ tenant_id: staff.tenant_id, name: newCategory.trim() }).select('id').single())).id
@@ -40,7 +40,7 @@ export function ExpenseForm({ preset, onClose, onDone }) {
       done = await submitAction(staff, 'expense', {
         category_id: category, supplier_id: f.supplier_id || null, amount: Number(f.amount), expense_date: f.expense_date, method: f.method, description: f.description, branch_id: activeBranchId, receipt_path,
         ...(f.own ? { own_money: true } : {}), ...(preset?.recurring_id ? { recurring_id: preset.recurring_id, due: preset.due } : {}),
-      }, f.note)
+      }, f.note, key)
     })) onDone(done)
   }
   return (

@@ -55,7 +55,7 @@ function Batch({ b, onClose, onDone }) {
   async function writeOff() {
     if (!window.confirm(`Take ${num(b.qty)} ${b.item} out of stock as expired?`)) return
     let now
-    if (await save(async () => { now = await submitAction(staff, 'stock', { branch_id: b.branch_id, reason: 'expired', note: b.batch_no ? `Batch ${b.batch_no}` : null, lines: [{ item_id: b.item_id, qty: -Number(b.qty) }] }, null) })) onDone(now ? 'Written off. The loss shows in your accounts.' : WAITING)
+    if (await save(async (key) => { now = await submitAction(staff, 'stock', { branch_id: b.branch_id, reason: 'expired', note: b.batch_no ? `Batch ${b.batch_no}` : null, lines: [{ item_id: b.item_id, qty: -Number(b.qty) }] }, null, key) })) onDone(now ? 'Written off. The loss shows in your accounts.' : WAITING)
   }
   return (
     <Modal title={b.item} onClose={onClose}>

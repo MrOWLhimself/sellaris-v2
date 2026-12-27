@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { stockable } from '@/lib/api'
 import { submitAction, WAITING } from '@/lib/actions'
@@ -57,6 +57,7 @@ export default function StockAdjustments() {
   function updateLine(i, field, value) {
     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)))
   }
+  const key = useRef(crypto.randomUUID()) // goes with every retry, so stock never moves twice
   function addLine() { setLines((prev) => [...prev, { itemId: '', qty: '' }]) }
   function removeLine(i) { setLines((prev) => prev.filter((_, idx) => idx !== i)) }
 
@@ -75,7 +76,8 @@ export default function StockAdjustments() {
 
     let done
     try {
-      done = await submitAction(staff, 'stock', { branch_id: branchId, reason, note: notes, lines: validLines.map((l) => ({ item_id: l.itemId, qty: isPositiveReason ? Number(l.qty) : -Number(l.qty) })) }, notes)
+      done = await submitAction(staff, 'stock', { branch_id: branchId, reason, note: notes, lines: validLines.map((l) => ({ item_id: l.itemId, qty: isPositiveReason ? Number(l.qty) : -Number(l.qty) })) }, notes, key.current)
+      key.current = crypto.randomUUID()
     } catch (err) { setError(err.message); setSaving(false); return }
     setSaving(false)
     setSaid(done ? null : WAITING)

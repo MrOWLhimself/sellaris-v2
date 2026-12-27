@@ -7,4 +7,6 @@ export function can(staff, permission) {
   return staff.permissions?.[permission] === true
 }
 
+export const isOwner = (staff) => ['owner', 'administrator'].includes((staff?.roleName || staff?.role || '').toLowerCase())
+
 export const canAny = (staff, permissions) => permissions.some((p) => can(staff, p))

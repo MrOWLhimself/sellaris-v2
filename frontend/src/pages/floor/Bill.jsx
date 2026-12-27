@@ -74,7 +74,7 @@ function Remove({ r, staff, onClose, onDone }) {
   const [picked, setPicked] = useState({})
   const [why, setWhy] = useState('')
   const lines = r.lines.filter((l) => picked[l.id]).map((l) => ({ id: l.id, qty: Number(l.qty) }))
-  async function submit(e) { e.preventDefault(); if (await save(() => submitAction(staff, 'void', { order_id: r.id, lines, reason: why.trim(), restock: r.lines.filter((l) => picked[l.id]).every((l) => l.status === 'sent_to_bar') }, why.trim()))) onDone() }
+  async function submit(e) { e.preventDefault(); if (await save((key) => submitAction(staff, 'void', { order_id: r.id, lines, reason: why.trim(), restock: r.lines.filter((l) => picked[l.id]).every((l) => l.status === 'sent_to_bar') }, why.trim(), key))) onDone() }
   return (
     <Modal title="Remove items" onClose={onClose}><form onSubmit={submit}>
       <ul className="divide-y divide-[var(--line)] mb-3">{r.lines.map((l) => <li key={l.id}><label className="flex items-center gap-3 py-3 text-[16px]"><input type="checkbox" className="w-5 h-5 accent-[var(--violet)]" checked={!!picked[l.id]} onChange={(e) => setPicked({ ...picked, [l.id]: e.target.checked })} />{Number(l.qty)} × {l.name}</label></li>)}</ul>

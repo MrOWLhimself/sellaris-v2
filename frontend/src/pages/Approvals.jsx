@@ -93,7 +93,7 @@ export function PurchaseForm({ start, onClose, onDone }) {
     const good = goodLines(lines)
     if (!good.length) { setError('Add at least one item and how many.'); return }
     let done
-    if (await save(async () => { done = await submitAction(staff, 'purchase', { branch_id: data.store, supplier_id: supplier || null, note, lines: good }, note) })) onDone(done)
+    if (await save(async (key) => { done = await submitAction(staff, 'purchase', { branch_id: data.store, supplier_id: supplier || null, note, lines: good }, note, key) })) onDone(done)
   }
   return (
     <Modal title={direct ? 'New purchase order' : 'Ask to buy stock'} onClose={onClose} wide>

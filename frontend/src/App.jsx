@@ -36,6 +36,7 @@ import Expenses from '@/pages/finance/Expenses'
 import Bills from '@/pages/finance/Bills'
 import Accounts from '@/pages/finance/Accounts'
 import Entries from '@/pages/finance/Entries'
+import Changes from '@/pages/finance/Changes'
 import Bank from '@/pages/finance/Bank'
 import Reports, { ByCategory, ByDay, ByEmployee, ByItem, ByPaymentType, ByStore, Discounts, Vat } from '@/pages/finance/Reports'
 import Customers from '@/pages/Customers'
@@ -196,6 +197,7 @@ export default function App() {
               <Route path="budget" element={<RequirePermission any={['finance']}><Budget /></RequirePermission>} />
               <Route path="equipment" element={<RequirePermission any={['finance']}><Equipment /></RequirePermission>} />
               <Route path="accounts" element={<RequirePermission any={['finance']}><Accounts /></RequirePermission>} />
+              <Route path="changes" element={<RequirePermission any={['finance']}><Changes /></RequirePermission>} />
               <Route path="entries" element={<RequirePermission any={['finance']}><Entries /></RequirePermission>} />
               <Route path="bank" element={<RequirePermission any={['finance']}><Bank /></RequirePermission>} />
             </Route>

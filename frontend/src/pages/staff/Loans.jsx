@@ -37,7 +37,7 @@ function LoanForm({ employees, onClose, onDone }) {
   const { busy, error, save } = useSave()
   const [f, setF] = useState({ e: employees[0].id, amount: '', monthly: '', day: today(), method: 'transfer', note: '' })
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
-  const submit = async (e) => { e.preventDefault(); if (await save(() => rpc('give_staff_loan', { p_employee_id: f.e, p_amount: Number(f.amount), p_monthly: Number(f.monthly), p_issued: f.day, p_method: f.method, p_note: f.note }))) onDone() }
+  const submit = async (e) => { e.preventDefault(); if (await save((p_key) => rpc('give_staff_loan', { p_employee_id: f.e, p_amount: Number(f.amount), p_monthly: Number(f.monthly), p_issued: f.day, p_method: f.method, p_note: f.note, p_key }))) onDone() }
   return (
     <Modal title="Give a loan" onClose={onClose}>
       <form onSubmit={submit} className="grid grid-cols-2 gap-4">
@@ -56,7 +56,7 @@ function RepayForm({ loan, onClose, onDone }) {
   const { busy, error, save } = useSave()
   const [amount, setAmount] = useState(loan.balance)
   const [method, setMethod] = useState('cash')
-  const submit = async (e) => { e.preventDefault(); if (await save(() => rpc('repay_staff_loan', { p_loan_id: loan.id, p_amount: Number(amount), p_method: method }))) onDone() }
+  const submit = async (e) => { e.preventDefault(); if (await save((p_key) => rpc('repay_staff_loan', { p_loan_id: loan.id, p_amount: Number(amount), p_method: method, p_key }))) onDone() }
   return (
     <Modal title={`${loan.employee} owes ${naira(loan.balance)}`} onClose={onClose}>
       <form onSubmit={submit} className="grid grid-cols-2 gap-4">

@@ -14,6 +14,7 @@ const tabs = [
   { to: '/finance/accounts', label: 'Accounts' },
   { to: '/finance/entries', label: 'Other money moves' },
   { to: '/finance/bank', label: 'Bank check' },
+  { to: '/finance/changes', label: 'Changes' },
 ]
 
 export default function FinanceShell() {

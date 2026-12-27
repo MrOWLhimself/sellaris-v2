@@ -19,7 +19,7 @@ export function CollectPayment({ r, left, home, business, onClose, onDone }) {
   const bank = home.bank; const code = `R${r.receipt_no}`; const slip = ['card', 'pos'].includes(how)
   async function submit(e) {
     e.preventDefault()
-    if (await save(() => rpc('floor_pay', { p_order_id: r.id, p_method: how, p_amount: Number(amount), p_reference: ref || null, p_device: deviceKey() }))) onDone(how === 'cash' ? `Take ${naira(amount)} to the cashier now.` : 'Recorded. The cashier has been told to check it.')
+    if (await save((p_key) => rpc('floor_pay', { p_order_id: r.id, p_method: how, p_amount: Number(amount), p_reference: ref || null, p_device: deviceKey(), p_key }))) onDone(how === 'cash' ? `Take ${naira(amount)} to the cashier now.` : 'Recorded. The cashier has been told to check it.')
   }
   if (!how) return (
     <Modal title={`Collect ${naira(left)}`} onClose={onClose}>

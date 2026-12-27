@@ -176,9 +176,11 @@ export function useLoad(fn, deps) {
 export function useSave() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  // The same code goes with every retry, so money is never recorded twice when the reply gets lost.
+  const key = useRef(crypto.randomUUID())
   async function save(fn) {
     setBusy(true); setError(null)
-    try { await fn(); return true } catch (e) { setError(e.message); return false } finally { setBusy(false) }
+    try { await fn(key.current); key.current = crypto.randomUUID(); return true } catch (e) { setError(e.message); return false } finally { setBusy(false) }
   }
   return { busy, error, setError, save }
 }
