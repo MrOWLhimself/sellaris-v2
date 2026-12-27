@@ -26,13 +26,13 @@ export function HotelBook() {
   const submit = async (e) => { e.preventDefault(); if (await save(() => rpc('hotel_book', { p_slug: slug, p: { ...f, guests: Number(f.guests), type_id: pick.id, arrive: from, leave: to }, p_key: key }))) navigate(`/room/${key}`); else reload() }
   return (
     <PublicFrame>
-      <header className="mb-6"><h1 className="font-display text-[30px] font-semibold leading-tight">{shop.name}</h1>{shop.store?.address && <Muted className="block mt-1">{shop.store.address}</Muted>}{shop.message && <p className="text-[13.5px] mt-3 p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">{shop.message}</p>}</header>
+      <header className="mb-6"><h1 className="font-display text-[30px] font-semibold leading-tight">{shop.name}</h1>{shop.store?.address && <Muted className="block mt-1">{shop.store.address}</Muted>}{shop.message && <p className="text-[14.5px] mt-3 p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">{shop.message}</p>}</header>
       <div className="grid grid-cols-2 gap-3 mb-6"><Field label="Arrive"><Input type="date" min={today()} value={from} onChange={(e) => { const v = e.target.value; if (!v) return; setFrom(v); if (v >= to) setTo(addDays(v, 1)) }} /></Field><Field label="Leave"><Input type="date" min={addDays(from, 1)} value={to} onChange={(e) => e.target.value > from && setTo(e.target.value)} /></Field></div>
       <ErrorText>{error}</ErrorText>
       <div className="grid gap-4" aria-live="polite">{shop.types.map((t) => (
         <article key={t.id} className="panel overflow-hidden">{t.image_url && <img src={t.image_url} alt={`${t.name} room`} className="w-full aspect-[16/9] object-cover" />}
-          <div className="p-5"><div className="flex justify-between gap-3"><h2 className="text-[18px] font-semibold">{t.name}</h2><span className="text-right text-[15px] font-semibold">{naira(t.price)}<Muted className="block font-normal">a night</Muted></span></div>
-            <p className="text-[13.5px] text-[var(--ink-text-muted)] mb-4">{t.description ? `${t.description}. ` : ''}Sleeps {t.sleeps}.{t.free > 0 && t.free <= 2 && <span className="text-[var(--warning)] font-medium"> Only {t.free} left for these days.</span>}</p>
+          <div className="p-5"><div className="flex justify-between gap-3"><h2 className="font-display text-[18px] font-semibold">{t.name}</h2><span className="text-right text-[15px] font-semibold">{naira(t.price)}<Muted className="block font-normal">a night</Muted></span></div>
+            <p className="text-[14.5px] text-[var(--ink-text-muted)] mb-4">{t.description ? `${t.description}. ` : ''}Sleeps {t.sleeps}.{t.free > 0 && t.free <= 2 && <span className="text-[var(--warning)] font-medium"> Only {t.free} left for these days.</span>}</p>
             {t.free > 0 ? <Button variant="primary" className="w-full" onClick={() => { setError(null); setPick(t) }}>Book, {naira(cost(t))} for {n === 1 ? '1 night' : `${n} nights`}</Button> : <Muted>Not free for these days.</Muted>}</div></article>))}
         {!shop.types.length && <Muted>No rooms are listed yet.</Muted>}</div>
       <Muted className="block mt-6">Check in from {time(shop.check_in)}. Check out by {time(shop.check_out)}.{Number(shop.vat_rate) > 0 && ' Totals include VAT.'}</Muted>

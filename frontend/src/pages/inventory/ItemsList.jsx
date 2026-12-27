@@ -90,7 +90,7 @@ export default function ItemsList() {
     }
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading items…</p>
+  if (loading) return <p className="text-[14px] text-[var(--ink-text-muted)]">Loading items…</p>
 
   const q = search.trim().toLowerCase()
   const shown = rows.filter((r) => !!r.archived_at === archived && (!q || `${r.name} ${r.sku || ''} ${r.barcode || ''} ${r.categoryName}`.toLowerCase().includes(q)))
@@ -102,7 +102,7 @@ export default function ItemsList() {
   return (
     <div>
       <div className="flex flex-wrap justify-between items-center mb-4 gap-3">
-        <p className="text-[13px] text-[var(--ink-text-muted)] max-w-[520px]">
+        <p className="text-[14px] text-[var(--ink-text-muted)] max-w-[520px]">
           Tap an item to change it. Cost is worked out from what you pay in purchase orders.
         </p>
         <div className="flex gap-2 shrink-0">
@@ -115,13 +115,13 @@ export default function ItemsList() {
         </div>
       </div>
 
-      {importError && <p className="text-[13px] text-[var(--danger)] mb-4">{importError}</p>}
+      {importError && <p className="text-[14px] text-[var(--danger)] mb-4">{importError}</p>}
       {importResult !== null && (
-        <p className="text-[13px] text-[var(--success)] mb-4">Imported {importResult} item{importResult === 1 ? '' : 's'}.</p>
+        <p className="text-[14px] text-[var(--success)] mb-4">Imported {importResult} item{importResult === 1 ? '' : 's'}.</p>
       )}
 
       {importPreview && (
-        <div className="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] p-5 mb-6">
+        <div className="panel p-5 md:p-6 mb-6">
           <div className="flex justify-between items-center mb-3">
             <h3 className="text-[14px] font-medium">{importPreview.length} items to import</h3>
             <div className="flex gap-2">
@@ -131,16 +131,16 @@ export default function ItemsList() {
               </Button>
             </div>
           </div>
-          <p className="text-[12px] text-[var(--ink-text-muted)] mb-3">
+          <p className="text-[13px] text-[var(--ink-text-muted)] mb-3">
             New categories will be created automatically. Cost isn't imported: items start at
             ₦0 and build up via real purchases, same as items added by hand.
           </p>
           <div className="max-h-64 overflow-auto bg-[var(--surface-3)] rounded-[var(--radius)]">
-            <div className="grid grid-cols-4 px-3 py-2 text-[12px] text-[var(--ink-text-muted)] border-b border-[var(--line)] sticky top-0 bg-[var(--surface-3)]">
+            <div className="grid grid-cols-4 px-3 py-2 text-[13px] text-[var(--ink-text-muted)] border-b border-[var(--line)] sticky top-0 bg-[var(--surface-3)]">
               <span>Name</span><span>Category</span><span className="text-right">Price</span><span>SKU</span>
             </div>
             {importPreview.slice(0, 200).map((r, i) => (
-              <div key={i} className="grid grid-cols-4 px-3 py-1.5 text-[12.5px] border-b border-[var(--line)] last:border-0">
+              <div key={i} className="grid grid-cols-4 px-3 py-1.5 text-[13.5px] border-b border-[var(--line)] last:border-0">
                 <span className="truncate">{r.name}</span>
                 <span className="truncate text-[var(--ink-text-muted)]">{r.category || '—'}</span>
                 <span className="text-right tabular-nums">{naira(r.price)}</span>
@@ -153,7 +153,7 @@ export default function ItemsList() {
 
       <div className="flex flex-wrap gap-3 items-center mb-4">
         <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, SKU, barcode or category" aria-label="Search items" className="max-w-[320px]" />
-        <label className="text-[13px] flex gap-2 items-center"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="w-4 h-4 accent-[var(--violet)]" />Show removed</label>
+        <label className="text-[14px] flex gap-2 items-center"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="w-4 h-4 accent-[var(--violet)]" />Show removed</label>
       </div>
       <ErrorText>{error}</ErrorText>
       <DataTable rows={shown} onRow={archived ? undefined : open} empty={q ? 'No item matches.' : archived ? 'No removed items.' : 'No items yet. Add one, or import a file from Loyverse.'} columns={[

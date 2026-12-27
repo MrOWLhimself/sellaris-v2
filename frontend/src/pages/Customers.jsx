@@ -32,7 +32,7 @@ export default function Customers() {
       </PageIntro>
       <div className="flex flex-wrap gap-3 items-center mb-4">
         <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, phone or email" aria-label="Search customers" className="max-w-[320px]" />
-        <label className="text-[13px] flex gap-2 items-center"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="w-4 h-4 accent-[var(--violet)]" />Show removed</label>
+        <label className="text-[14px] flex gap-2 items-center"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="w-4 h-4 accent-[var(--violet)]" />Show removed</label>
       </div>
       <ErrorText>{error}</ErrorText>
       {loading ? <Loading /> : <DataTable rows={rows} onRow={setEditing} empty={q ? 'No customer matches.' : archived ? 'No removed customers.' : 'No customers yet.'} columns={[
@@ -77,14 +77,14 @@ function CustomerForm({ customer, onClose, onDone }) {
           <Field label="Birthday month"><Select value={f.month} onChange={(e) => setF({ ...f, month: e.target.value, day: e.target.value ? f.day || '01' : '' })}><option value="">Not known</option>{MONTHS.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}</Select></Field>
           <Field label="Day"><Select value={f.day} disabled={!f.month} onChange={on('day')}>{!f.month && <option value="">—</option>}{f.month && Array.from({ length: new Date(2024, Number(f.month), 0).getDate() }, (_, i) => <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>)}</Select></Field>
         </div>
-        {customer.id && <label className="text-[13px] flex gap-2 items-center"><input type="checkbox" checked={f.no_promos} onChange={(e) => setF({ ...f, no_promos: e.target.checked })} className="w-4 h-4 accent-[var(--violet)]" />Do not send them offers</label>}
-        {offers?.length > 0 && <p className="text-[13.5px] p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">Theirs to use: {offers.map((o) => `${o.code}, ${off(o)}${o.ends_on ? ` until ${fmtDate(o.ends_on)}` : ''}`).join('; ')}</p>}
+        {customer.id && <label className="text-[14px] flex gap-2 items-center"><input type="checkbox" checked={f.no_promos} onChange={(e) => setF({ ...f, no_promos: e.target.checked })} className="w-4 h-4 accent-[var(--violet)]" />Do not send them offers</label>}
+        {offers?.length > 0 && <p className="text-[14.5px] p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">Theirs to use: {offers.map((o) => `${o.code}, ${off(o)}${o.ends_on ? ` until ${fmtDate(o.ends_on)}` : ''}`).join('; ')}</p>}
         <ErrorText>{error}</ErrorText>
         <SaveBar busy={busy} onCancel={onClose} />
       </form>
       {customer.id && (
         <>
-          <div className="flex gap-4 text-[13px] mb-5">
+          <div className="flex gap-4 text-[14px] mb-5">
             {customer.phone && <a className="text-[var(--violet)]" href={whatsappLink(customer.phone, `Hello ${customer.name}, `)} target="_blank" rel="noreferrer">Message on WhatsApp</a>}
             {(customer.archived_at || can(staff, 'finance') || can(staff, 'settings')) && <button onClick={archive} disabled={busy} className={customer.archived_at ? 'text-[var(--violet)]' : 'text-[var(--danger)]'}>{customer.archived_at ? 'Bring back' : 'Remove customer'}</button>}
           </div>
@@ -92,7 +92,7 @@ function CustomerForm({ customer, onClose, onDone }) {
           <Heading>Recent purchases</Heading>
           {!orders?.length ? <Muted>Nothing bought yet.</Muted> : (
             <ul className="divide-y divide-[var(--line)]">{orders.map((o) => (
-              <li key={o.id}><button onClick={() => setOpenId(o.id)} className="w-full py-2.5 flex justify-between items-center text-[13px]"><span>Receipt {o.receipt_no}, {fmtDate(o.opened_at)}</span>
+              <li key={o.id}><button onClick={() => setOpenId(o.id)} className="w-full py-2.5 flex justify-between items-center text-[14px]"><span>Receipt {o.receipt_no}, {fmtDate(o.opened_at)}</span>
                 <span className="flex gap-2 items-center"><Badge tone={STATUS[o.status]?.[1]}>{STATUS[o.status]?.[0]}</Badge>{naira(o.order_items.reduce((s, l) => s + l.qty * l.unit_price, 0))}</span></button></li>
             ))}</ul>
           )}
@@ -136,7 +136,7 @@ function Wallet({ customer }) {
         </form>
       )}
       {linkFor && <PayLink kind="wallet" id={customer.id} amount={linkFor} phone={customer.phone} business={staff.businessName} onPaid={reload} onClose={() => { setLinkFor(null); setAct(null) }} />}
-      {data.entries.length > 0 && <ul className="divide-y divide-[var(--line)] text-[13px]">{data.entries.slice(0, 6).map((e, i) => <li key={i} className="py-2 flex justify-between"><span>{e.note}<Muted className="block">{fmtDate(e.at)}</Muted></span><span className="tabular-nums">{e.amount < 0 ? '-' : '+'}{naira(Math.abs(e.amount))}</span></li>)}</ul>}
+      {data.entries.length > 0 && <ul className="divide-y divide-[var(--line)] text-[14px]">{data.entries.slice(0, 6).map((e, i) => <li key={i} className="py-2 flex justify-between"><span>{e.note}<Muted className="block">{fmtDate(e.at)}</Muted></span><span className="tabular-nums">{e.amount < 0 ? '-' : '+'}{naira(Math.abs(e.amount))}</span></li>)}</ul>}
     </section>
   )
 }

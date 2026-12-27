@@ -37,8 +37,8 @@ export default function Deliveries() {
       {!live.length ? <Muted className="block mb-8">Nothing to deliver right now.</Muted> : <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4 mb-9">{live.map((d) => (
         <article key={d.id} className="panel p-4">
           <div className="flex justify-between gap-3 mb-2"><div><div className="text-[15px] font-semibold">{d.name}</div><Muted>Delivery {d.number}, {fmtTime(d.created_at)}</Muted></div><Badge tone={DELIVERY[d.status][1]}>{DELIVERY[d.status][0]}</Badge></div>
-          <p className="text-[13.5px] mb-1">{d.address}</p>{d.what && <p className="text-[13px] text-[var(--ink-text-muted)] mb-1">{d.what}</p>}{d.problem && <p className="text-[13px] text-[var(--danger)] mb-1">{d.problem}</p>}
-          {Number(d.owed) > 0 && <p className="text-[13.5px] font-medium">Rider collects {naira(d.owed)}</p>}
+          <p className="text-[14.5px] mb-1">{d.address}</p>{d.what && <p className="text-[14px] text-[var(--ink-text-muted)] mb-1">{d.what}</p>}{d.problem && <p className="text-[14px] text-[var(--danger)] mb-1">{d.problem}</p>}
+          {Number(d.owed) > 0 && <p className="text-[14.5px] font-medium">Rider collects {naira(d.owed)}</p>}
           <Select className="mt-3" aria-label={`Rider for ${d.name}`} disabled={busy || d.status === 'picked'} value={d.rider_id || ''} onChange={(e) => run(() => updateRow('deliveries', d.id, { rider_id: e.target.value || null, ...(d.status === 'failed' ? { status: e.target.value ? 'given' : 'waiting' } : {}) }))}><option value="">Choose a rider…</option>{data.riders.filter((r) => r.active || r.id === d.rider_id).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select>
           <div className="flex flex-wrap gap-2 mt-3"><ShareLink url={appLink(`/track/${d.id}`)} phone={d.phone} text={`Hello ${d.name}, follow your delivery from ${staff.businessName} here:`} whatsapp="Tell customer" />
             {d.order_id && <Button size="sm" onClick={() => setReceipt(d.order_id)}>Receipt</Button>}<Button size="sm" onClick={() => setEditing(d)}>Edit</Button>
@@ -78,7 +78,7 @@ export function DeliveryForm({ delivery: d, riders: given, onClose, onDone }) {
         <Field label="Note for the rider"><Input value={f.note} maxLength={300} onChange={on('note')} placeholder="Optional, e.g. call at the gate" /></Field>
         <Field label="Rider"><Select value={f.rider_id} onChange={on('rider_id')} disabled={d.status === 'picked'}><option value="">Choose later</option>{(loaded || []).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
         <ErrorText>{error}</ErrorText><SaveBar busy={busy} label="Save delivery" onCancel={onClose} />
-        {d.id && <button type="button" className="text-left text-[13px] text-[var(--danger)]" disabled={busy} onClick={cancel}>Cancel delivery</button>}
+        {d.id && <button type="button" className="text-left text-[14px] text-[var(--danger)]" disabled={busy} onClick={cancel}>Cancel delivery</button>}
       </form>
     </Modal>
   )
@@ -92,14 +92,14 @@ function RiderForm({ rider: r, onClose, onDone }) {
   const change = async (row) => { if (await save(() => updateRow('riders', r.id, row))) onDone() }
   return (
     <Modal title={r.id ? r.name : 'Add rider'} onClose={onClose}>
-      {r.id && r.active && <div className="mb-5 p-4 rounded-[var(--radius)] bg-[var(--surface-2)]"><p className="text-[13.5px] mb-3">Send {r.name} this link once. It opens their own page with their deliveries. Anyone with the link can use it, so make a new one if their phone is lost.</p><ShareLink url={appLink(`/rider/${r.token}`)} phone={r.phone} text={`Hello ${r.name}, your deliveries for ${staff.businessName} are here. Keep this link:`} />
+      {r.id && r.active && <div className="mb-5 p-4 rounded-[var(--radius)] bg-[var(--surface-2)]"><p className="text-[14.5px] mb-3">Send {r.name} this link once. It opens their own page with their deliveries. Anyone with the link can use it, so make a new one if their phone is lost.</p><ShareLink url={appLink(`/rider/${r.token}`)} phone={r.phone} text={`Hello ${r.name}, your deliveries for ${staff.businessName} are here. Keep this link:`} />
         {r.seen_at && r.lat && <a className={`${linkButton} mt-2`} target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${r.lat},${r.lng}`}>Last seen {fmtTime(r.seen_at)}</a>}</div>}
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Name"><Input value={f.name} minLength={2} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} required /></Field>
         <Field label="Phone"><Input type="tel" value={f.phone} maxLength={20} onChange={(e) => setF({ ...f, phone: e.target.value })} required /></Field>
         <ErrorText>{error}</ErrorText><SaveBar busy={busy} label="Save rider" onCancel={onClose} />
       </form>
-      {r.id && <div className="flex gap-5 mt-4 text-[13px]"><button type="button" disabled={busy} className="text-[var(--violet)]" onClick={() => change({ token: crypto.randomUUID() })}>Make a new link</button><button type="button" disabled={busy} className={r.active ? 'text-[var(--danger)]' : 'text-[var(--violet)]'} onClick={() => change({ active: !r.active })}>{r.active ? 'Switch off this rider' : 'Switch on again'}</button></div>}
+      {r.id && <div className="flex gap-5 mt-4 text-[14px]"><button type="button" disabled={busy} className="text-[var(--violet)]" onClick={() => change({ token: crypto.randomUUID() })}>Make a new link</button><button type="button" disabled={busy} className={r.active ? 'text-[var(--danger)]' : 'text-[var(--violet)]'} onClick={() => change({ active: !r.active })}>{r.active ? 'Switch off this rider' : 'Switch on again'}</button></div>}
     </Modal>
   )
 }

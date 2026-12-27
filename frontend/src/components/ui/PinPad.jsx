@@ -29,7 +29,7 @@ export function PinPad({ length = 4, onComplete, error, busy }) {
           />
         ))}
       </div>
-      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
+      {error && <p className="text-[14px] text-[var(--danger)] mb-4">{error}</p>}
       <div className="grid grid-cols-3 gap-3">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
           <button
@@ -55,7 +55,7 @@ export function PinPad({ length = 4, onComplete, error, busy }) {
           type="button"
           onClick={backspace}
           disabled={busy}
-          className="w-16 h-16 rounded-full text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]"
+          className="w-16 h-16 rounded-full text-[14px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]"
         >
           Del
         </button>

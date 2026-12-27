@@ -32,7 +32,7 @@ export function EmployeeExtras({ employee }) {
   const addPhoto = pick((f) => save(async () => { if (!f.type.startsWith('image/')) throw new Error('Choose a photo.'); const p = await uploadPrivate(staff, folder, f, 'Photo'); await updateRow('employees', employee.id, { photo_path: p }); setPath(p) }))
   const addDoc = pick(async (f) => { if (await save(() => uploadPrivate(staff, folder, f, docName || 'Document'))) { setDocName(''); reload() } })
   const removeDoc = async (f) => { if (window.confirm(`Delete ${niceName(f.name)}?`) && await save(async () => { const { error: e } = await supabase.storage.from('private-files').remove([`${staff.tenant_id}/${folder}/${f.name}`]); if (e) throw new Error('Not deleted. Try again.') })) reload() }
-  const chooser = 'inline-flex items-center h-8 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[13px] font-medium cursor-pointer hover:bg-[var(--surface-2)] focus-within:outline-2 focus-within:outline-[var(--violet)]'
+  const chooser = 'inline-flex items-center h-8 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-medium cursor-pointer hover:bg-[var(--surface-2)] focus-within:outline-2 focus-within:outline-[var(--violet)]'
   return (
     <div className="mb-7 pb-6 border-b border-[var(--line)]">
       <ErrorText>{error}</ErrorText>
@@ -41,12 +41,12 @@ export function EmployeeExtras({ employee }) {
         <label className={chooser}>{path ? 'Change photo' : 'Add photo'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={addPhoto} /></label>
       </div>
       <Heading>Documents</Heading>
-      {data?.files.length > 0 && <ul className="divide-y divide-[var(--line)] text-[13px] mb-3">{data.files.map((f) => <li key={f.id} className="py-2 flex justify-between gap-3"><button className="text-[var(--violet)]" onClick={() => save(() => openPrivate(`${staff.tenant_id}/${folder}/${f.name}`))}>{niceName(f.name)}</button><span className="flex gap-3"><Muted>{fmtDate(f.created_at)}</Muted><button disabled={busy} onClick={() => removeDoc(f)} className="text-[var(--danger)]">Delete</button></span></li>)}</ul>}
+      {data?.files.length > 0 && <ul className="divide-y divide-[var(--line)] text-[14px] mb-3">{data.files.map((f) => <li key={f.id} className="py-2 flex justify-between gap-3"><button className="text-[var(--violet)]" onClick={() => save(() => openPrivate(`${staff.tenant_id}/${folder}/${f.name}`))}>{niceName(f.name)}</button><span className="flex gap-3"><Muted>{fmtDate(f.created_at)}</Muted><button disabled={busy} onClick={() => removeDoc(f)} className="text-[var(--danger)]">Delete</button></span></li>)}</ul>}
       <div className="flex gap-2 items-center mb-6"><Input aria-label="Document name" value={docName} onChange={(e) => setDocName(e.target.value)} placeholder="e.g. ID card, contract, certificate" className="max-w-[280px]" /><label className={chooser}>{busy ? 'Saving…' : 'Choose file'}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={busy} onChange={addDoc} /></label></div>
       <div className="flex justify-between items-center mb-3"><Heading className="mb-0!">Reviews</Heading>{!review && <Button size="sm" onClick={() => setReview({ day: today(), rating: 3, good: '', improve: '', goals: '', shared: false })}>Write a review</Button>}</div>
       {review && <ReviewForm start={review} employee={employee} onClose={() => setReview(null)} onDone={() => { setReview(null); reload() }} />}
       {data?.reviews.length === 0 && !review && <Muted>No reviews yet.</Muted>}
-      <ul className="divide-y divide-[var(--line)] text-[13px]">{data?.reviews.map((r) => <li key={r.id} className="py-2.5"><Review r={r} /><Muted>{r.by?.name ? `By ${r.by.name}. ` : ''}{r.shared ? 'They can see this.' : 'Only payroll can see this.'} <button className="text-[var(--violet)]" onClick={() => setReview(r)}>Change</button></Muted></li>)}</ul>
+      <ul className="divide-y divide-[var(--line)] text-[14px]">{data?.reviews.map((r) => <li key={r.id} className="py-2.5"><Review r={r} /><Muted>{r.by?.name ? `By ${r.by.name}. ` : ''}{r.shared ? 'They can see this.' : 'Only payroll can see this.'} <button className="text-[var(--violet)]" onClick={() => setReview(r)}>Change</button></Muted></li>)}</ul>
     </div>
   )
 }
@@ -70,7 +70,7 @@ function ReviewForm({ start, employee, onClose, onDone }) {
       <Field label="Date"><Input type="date" max={today()} value={f.day} onChange={(e) => setF({ ...f, day: e.target.value })} required /></Field>
       <Field label="How are they doing?"><Select value={f.rating} onChange={(e) => setF({ ...f, rating: e.target.value })}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{RATING[n]}</option>)}</Select></Field>
       {text('good', 'What went well')}{text('improve', 'What to improve')}{text('goals', 'Goals for next time')}
-      <label className="sm:col-span-2 text-[13px] flex gap-2 items-center"><input type="checkbox" checked={f.shared} onChange={(e) => setF({ ...f, shared: e.target.checked })} className="w-4 h-4 accent-[var(--violet)]" />Let them read it in My work</label>
+      <label className="sm:col-span-2 text-[14px] flex gap-2 items-center"><input type="checkbox" checked={f.shared} onChange={(e) => setF({ ...f, shared: e.target.checked })} className="w-4 h-4 accent-[var(--violet)]" />Let them read it in My work</label>
       <div className="sm:col-span-2 -mt-3"><ErrorText>{error}</ErrorText><SaveBar busy={busy} label="Save review" onCancel={onClose} /></div>
     </form>
   )

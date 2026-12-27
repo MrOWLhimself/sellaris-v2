@@ -21,7 +21,7 @@ export default function Work() {
       <header className="mb-8">{data.logo && <img src={data.logo} alt="" className="w-14 h-14 rounded-full object-cover mb-4" />}<h1 className="font-display text-[34px] font-semibold leading-tight">Work at {data.name}</h1></header>
       {!data.jobs.length && <p className="text-[15px]">There are no open jobs right now. Please check again later.</p>}
       <div className="grid gap-4">{data.jobs.map((j) => (
-        <article key={j.id} className="panel p-5"><h2 className="text-[19px] font-semibold">{j.title}</h2><Muted className="block mt-0.5 text-[13.5px]!">{[KIND[j.kind], j.place, j.pay].filter(Boolean).join(', ')}</Muted>
+        <article key={j.id} className="panel p-5"><h2 className="font-display text-[19px] font-semibold">{j.title}</h2><Muted className="block mt-0.5 text-[14.5px]!">{[KIND[j.kind], j.place, j.pay].filter(Boolean).join(', ')}</Muted>
           <p className="text-[14.5px] whitespace-pre-wrap my-4">{j.about}</p>
           {sent.includes(j.id) ? <p role="status" className="text-[14px] font-semibold text-[var(--success)]">Sent. {data.name} will call you if they want to meet.</p> : <div className="flex items-center gap-4"><Button variant="primary" onClick={() => setJob(j)}>Apply</Button>{j.closes_on && <Muted>Closes {fmtDate(j.closes_on)}</Muted>}</div>}</article>))}</div>
       {job && <Apply job={job} business={data.name} onClose={() => setJob(null)} onDone={() => { setSent([...sent, job.id]); setJob(null) }} />}

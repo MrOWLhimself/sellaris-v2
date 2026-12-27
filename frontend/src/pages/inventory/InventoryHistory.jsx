@@ -45,20 +45,20 @@ export default function InventoryHistory() {
     return () => { cancelled = true }
   }, [staff.tenant_id])
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
-  if (error) return <p className="text-[13px] text-[var(--danger)]">{error}</p>
+  if (loading) return <p className="text-[14px] text-[var(--ink-text-muted)]">Loading…</p>
+  if (error) return <p className="text-[14px] text-[var(--danger)]">{error}</p>
 
   if (rows.length === 0) {
     return (
-      <div className="bg-[var(--surface-2)] rounded-[var(--radius)] p-10 text-center">
-        <p className="text-[13px] text-[var(--ink-text-faint)]">No stock movements yet.</p>
+      <div className="panel p-10 text-center">
+        <p className="text-[14px] text-[var(--ink-text-faint)]">No stock movements yet.</p>
       </div>
     )
   }
 
   return (
-    <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden overflow-x-auto">
-      <div className="grid grid-cols-[140px_1.5fr_1fr_100px_100px_1fr] px-4.5 py-2.5 text-[12px] text-[var(--ink-text-muted)] border-b border-[var(--line)] min-w-[720px]">
+    <div className="panel overflow-hidden overflow-x-auto">
+      <div className="grid grid-cols-[140px_1.5fr_1fr_100px_100px_1fr] px-5 py-3.5 text-[13.5px] font-medium text-[var(--ink-text-muted)] bg-[var(--surface-2)] min-w-[720px]">
         <span>Date</span>
         <span>Item</span>
         <span>Branch</span>
@@ -69,11 +69,11 @@ export default function InventoryHistory() {
       {rows.map((r, i) => (
         <div
           key={r.id}
-          className={`grid grid-cols-[140px_1.5fr_1fr_100px_100px_1fr] px-4.5 py-2.5 text-[13px] items-center min-w-[720px] ${
+          className={`grid grid-cols-[140px_1.5fr_1fr_100px_100px_1fr] px-5 py-3.5 text-[14px] items-center min-w-[720px] ${
             i !== rows.length - 1 ? 'border-b border-[var(--line)]' : ''
           }`}
         >
-          <span className="text-[12px] text-[var(--ink-text-muted)] tabular-nums">
+          <span className="text-[13px] text-[var(--ink-text-muted)] tabular-nums">
             {new Date(r.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}{' '}
             {new Date(r.created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
           </span>

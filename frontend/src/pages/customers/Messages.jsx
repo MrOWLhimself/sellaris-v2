@@ -69,7 +69,7 @@ function ByHand({ list, body, business, onClose }) {
   const [sent, setSent] = useState([])
   return (
     <Modal title={`${sent.length} of ${list.length} sent`} onClose={onClose}>
-      <p className="text-[13.5px] mb-4">Tap a name. WhatsApp opens with the message ready, and you press send.</p>
+      <p className="text-[14.5px] mb-4">Tap a name. WhatsApp opens with the message ready, and you press send.</p>
       <ul className="divide-y divide-[var(--line)]">{list.map((c) => { const done = sent.includes(c.id); return (
         <li key={c.id} className="py-2.5 flex items-center justify-between gap-3 text-[14px]"><span className="min-w-0 truncate">{c.name || `+${c.phone}`}{done && <Muted className="ml-2">Opened</Muted>}</span>
           <a className={`${linkButton} shrink-0 ${done ? 'opacity-60' : ''}`} target="_blank" rel="noreferrer" onClick={() => setSent((s) => [...new Set([...s, c.id])])} href={whatsappLink(c.phone, `${fill(body, c.name || '')}\n${business}. No more offers: ${appLink(`/stop/${c.token}`)}`)}>{done ? 'Open again' : 'Send'}</a></li>) })}</ul>

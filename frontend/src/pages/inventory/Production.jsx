@@ -91,12 +91,12 @@ export default function Production() {
     loadAll()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
+  if (loading) return <p className="text-[14px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
-        <p className="text-[13px] text-[var(--ink-text-muted)]">
+        <p className="text-[14px] text-[var(--ink-text-muted)]">
           Turn ingredients into a made item — the output's cost is calculated automatically from what went into it.
         </p>
         <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
@@ -104,10 +104,10 @@ export default function Production() {
         </Button>
       </div>
 
-      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
+      {error && <p className="text-[14px] text-[var(--danger)] mb-4">{error}</p>}
 
       {showForm && (
-        <form onSubmit={submitProduction} className="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] p-5 mb-6">
+        <form onSubmit={submitProduction} className="panel p-5 md:p-6 mb-6">
           <div className="grid grid-cols-3 gap-4 mb-4">
             <div>
               <Label>Branch</Label>
@@ -147,17 +147,17 @@ export default function Production() {
         </form>
       )}
 
-      <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
+      <div className="panel overflow-hidden">
         {runs.length === 0 ? (
-          <p className="text-[13px] text-[var(--ink-text-faint)] p-5">No production runs yet.</p>
+          <p className="text-[14px] text-[var(--ink-text-faint)] p-5">No production runs yet.</p>
         ) : (
           runs.map((r, i) => (
             <div key={r.id} className={`p-4 ${i !== runs.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
               <div className="flex justify-between items-center mb-1.5">
-                <span className="text-[13px] font-medium">{r.output?.name} ×{r.qty_produced}</span>
+                <span className="text-[14px] font-medium">{r.output?.name} ×{r.qty_produced}</span>
                 <Badge tone="success">{r.branches?.name}</Badge>
               </div>
-              <div className="text-[12px] text-[var(--ink-text-muted)]">
+              <div className="text-[13px] text-[var(--ink-text-muted)]">
                 From: {r.production_ingredients.map((li) => `${li.items?.name} ×${li.qty_used}`).join(', ')}
               </div>
             </div>

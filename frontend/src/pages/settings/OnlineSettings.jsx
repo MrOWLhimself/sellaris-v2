@@ -53,8 +53,8 @@ function Form({ t, onDone }) {
       {t.public_menu_enabled && (
         <section className="mt-9"><Heading>Your link</Heading>
           <div className="flex flex-wrap items-center gap-5"><QrCode text={link} size={150} label="Code for your menu" />
-            <div className="min-w-0 flex-1"><a href={link} target="_blank" rel="noreferrer" className="text-[13.5px] text-[var(--violet)] break-all">{link}</a><Muted className="block mt-1 mb-3">Share it, or print the code for your door and flyers.</Muted>
-              <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => navigator.clipboard.writeText(link)}>Copy link</Button><a className="inline-flex items-center h-8 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[13px] font-medium" target="_blank" rel="noreferrer" href={whatsappLink(null, `Order from ${staff.businessName}: ${link}`)}>Share on WhatsApp</a></div></div></div>
+            <div className="min-w-0 flex-1"><a href={link} target="_blank" rel="noreferrer" className="text-[14.5px] text-[var(--violet)] break-all">{link}</a><Muted className="block mt-1 mb-3">Share it, or print the code for your door and flyers.</Muted>
+              <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => navigator.clipboard.writeText(link)}>Copy link</Button><a className="inline-flex items-center h-8 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-medium" target="_blank" rel="noreferrer" href={whatsappLink(null, `Order from ${staff.businessName}: ${link}`)}>Share on WhatsApp</a></div></div></div>
         </section>)}
     </div>
   )

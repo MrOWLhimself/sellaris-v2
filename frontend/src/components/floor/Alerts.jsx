@@ -39,7 +39,7 @@ export function AlertStack({ floating }) {
       {shown.length > 0 && sound.on && !sound.ready && <p className="bg-[var(--surface)] border border-[var(--line-strong)] text-[14px] rounded-[var(--radius)] p-3">Tap anywhere to hear alerts.</p>}
       {shown.slice(0, 3).map((a) => (
         <div key={a.key} role="alert" className={`${LOOK[a.kind]} text-white rounded-[var(--radius-lg)] p-4 shadow-lg`}>
-          <div className="flex justify-between gap-3 text-[18px] font-semibold leading-snug"><span>{a.title}</span><span className="text-[13px] font-normal whitespace-nowrap pt-1">{minutesSince(a.since) < 1 ? 'now' : `${minutesSince(a.since)} min`}</span></div>
+          <div className="flex justify-between gap-3 text-[18px] font-semibold leading-snug"><span>{a.title}</span><span className="text-[14px] font-normal whitespace-nowrap pt-1">{minutesSince(a.since) < 1 ? 'now' : `${minutesSince(a.since)} min`}</span></div>
           <p className="text-[14px] mt-0.5 mb-3">{a.body}</p>
           <div className="flex flex-wrap gap-2">
             {a.kind === 'payment' ? <>

@@ -139,7 +139,7 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
           <div>
             <Heading>Extras to offer with this item</Heading>
             <div className="flex flex-wrap gap-x-5 gap-y-2">{groups.map((g) => (
-              <label key={g.id} className="text-[13.5px] flex items-center gap-2"><input type="checkbox" className="w-4 h-4 accent-[var(--violet)]" checked={extras.includes(g.id)} onChange={(e) => setExtras(e.target.checked ? [...extras, g.id] : extras.filter((x) => x !== g.id))} />{g.name}</label>
+              <label key={g.id} className="text-[14.5px] flex items-center gap-2"><input type="checkbox" className="w-4 h-4 accent-[var(--violet)]" checked={extras.includes(g.id)} onChange={(e) => setExtras(e.target.checked ? [...extras, g.id] : extras.filter((x) => x !== g.id))} />{g.name}</label>
             ))}</div>
           </div>
         )}
@@ -152,7 +152,7 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
           {f.track_stock && tool('expiry') && <div className="mt-3"><ToggleRow title="This item expires" desc="Asks for an expiry date when stock arrives, sells the oldest first and never sells expired stock." checked={f.track_expiry} onChange={(v) => setF({ ...f, track_expiry: v })} /></div>}
           {tool('serials') && <><ToggleRow title="Record serial numbers" desc="The receipt asks for the serial number or IMEI of each piece sold." checked={f.track_serials} onChange={(v) => setF({ ...f, track_serials: v })} />{f.track_serials && <Field label="Warranty in months" hint="0 means no warranty." className="max-w-[220px] mt-3"><Input type="number" min="0" max="240" value={f.warranty_months} onChange={on('warranty_months')} /></Field>}</>}
         </div>
-        {item.id && <button type="button" onClick={archive} disabled={busy} className="justify-self-start text-[13px] font-medium text-[var(--danger)]">Remove item</button>}
+        {item.id && <button type="button" onClick={archive} disabled={busy} className="justify-self-start text-[14px] font-medium text-[var(--danger)]">Remove item</button>}
         <div className="sticky bottom-0 -mx-5 -mb-5 md:-mx-6 md:-mb-6 px-5 md:px-6 py-4 bg-[var(--surface)] border-t border-[var(--line)] [&>div]:mt-0">
           <ErrorText>{error}</ErrorText>
           <SaveBar busy={busy} label="Save item" onCancel={onClose} />

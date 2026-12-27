@@ -46,11 +46,11 @@ function AlertsForm({ data, reload }) {
       <PageIntro>Alerts always appear under the bell in Sellaris. You can also get them on your phone or by email.</PageIntro>
       <ErrorText>{error}</ErrorText><GoodText>{said}</GoodText>
       <Heading>Where to send your alerts</Heading>
-      <div className="p-4 bg-[var(--surface-2)] rounded-[var(--radius)] mb-3 flex justify-between items-center gap-3">
-        <div className="text-[13.5px]"><div className="font-medium">Telegram</div><Muted>{data.telegram ? 'Connected' : service.telegram ? 'Not connected' : 'Sellaris has not switched this on yet.'}</Muted></div>
+      <div className="p-4 panel mb-3 flex justify-between items-center gap-3">
+        <div className="text-[14.5px]"><div className="font-medium">Telegram</div><Muted>{data.telegram ? 'Connected' : service.telegram ? 'Not connected' : 'Sellaris has not switched this on yet.'}</Muted></div>
         {data.telegram ? <Button size="sm" disabled={busy} onClick={async () => { if (await save(() => updateRow('tenants', staff.tenant_id, { telegram_chat_id: null }))) reload() }}>Disconnect</Button> : service.telegram && service.bot && <Button size="sm" disabled={busy} onClick={connect}>Connect Telegram</Button>}
       </div>
-      <form className="p-4 bg-[var(--surface-2)] rounded-[var(--radius)] mb-7 grid sm:grid-cols-2 gap-4" onSubmit={(e) => { e.preventDefault(); store({ ...n, whatsapp: (n.whatsapp || '').trim(), email: (n.email || '').trim() }) }}>
+      <form className="p-4 panel mb-7 grid sm:grid-cols-2 gap-4" onSubmit={(e) => { e.preventDefault(); store({ ...n, whatsapp: (n.whatsapp || '').trim(), email: (n.email || '').trim() }) }}>
         <Field label="WhatsApp number" hint={!service.whatsapp && waiting}><Input type="tel" value={n.whatsapp || ''} onChange={(e) => setN({ ...n, whatsapp: e.target.value })} placeholder="0803 000 0000" /></Field>
         <Field label="Email" hint={!service.email && waiting}><Input type="email" value={n.email || ''} onChange={(e) => setN({ ...n, email: e.target.value })} /></Field>
         <div className="sm:col-span-2 -mt-3 flex justify-end items-end gap-2"><Button type="button" variant="ghost" disabled={busy} onClick={async () => { if (await save(() => rpc('send_test_message', { p_tenant_id: staff.tenant_id }))) { setSaid('Test sent. It takes up to a minute.'); reload() } }}>Send a test</Button><SaveBar busy={busy} /></div>
@@ -58,7 +58,7 @@ function AlertsForm({ data, reload }) {
       <Heading>What to send you</Heading>
       <div className="mb-7">{KINDS.map(([k, title, desc]) => <ToggleRow key={k} title={title} desc={desc} disabled={busy} checked={n[k] !== false} onChange={(v) => flip(k, v)} />)}</div>
       <Heading>WhatsApp messages to other people</Heading>
-      <p className="text-[13px] text-[var(--ink-text-muted)] mb-3">WhatsApp charges for each message. Only switch these on for people who agreed to get them.</p>
+      <p className="text-[14px] text-[var(--ink-text-muted)] mb-3">WhatsApp charges for each message. Only switch these on for people who agreed to get them.</p>
       <div className="mb-7">{PEOPLE.map(([k, title, desc]) => <ToggleRow key={k} title={title} desc={desc} disabled={busy} checked={n[k] === true} onChange={(v) => flip(k, v)} />)}</div>
       <Heading>Latest messages</Heading>
       <DataTable rows={data.log} empty="No messages yet." columns={[

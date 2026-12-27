@@ -60,7 +60,7 @@ function RepayForm({ loan, onClose, onDone }) {
   return (
     <Modal title={`${loan.employee} owes ${naira(loan.balance)}`} onClose={onClose}>
       <form onSubmit={submit} className="grid grid-cols-2 gap-4">
-        <p className="col-span-2 text-[13px] text-[var(--ink-text-muted)]">Use this for money paid back outside payroll.</p>
+        <p className="col-span-2 text-[14px] text-[var(--ink-text-muted)]">Use this for money paid back outside payroll.</p>
         <Field label="Amount paid back"><Input type="number" min="0.01" step="0.01" max={loan.balance} value={amount} onChange={(e) => setAmount(e.target.value)} required /></Field>
         <Field label="Paid by"><Method value={method} onChange={(e) => setMethod(e.target.value)} /></Field>
         <div className="col-span-2"><ErrorText>{error}</ErrorText><SaveBar busy={busy} label="Record repayment" onCancel={onClose} /></div>

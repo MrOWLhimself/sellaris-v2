@@ -54,10 +54,10 @@ function One({ s, onClose, reload }) {
   const claims = s.claims || []; const active = claims.some((c) => !['refused', 'collected'].includes(c.status))
   return (
     <Modal title={s.serial} onClose={onClose}>
-      <div className="text-[13.5px] grid gap-1 mb-5"><span className="font-medium">{s.item}</span>
+      <div className="text-[14.5px] grid gap-1 mb-5"><span className="font-medium">{s.item}</span>
         {s.sold_at ? <span>Sold {fmtDate(s.sold_at)}{s.customer ? ` to ${s.customer}` : ''}</span> : <span>At {s.branch || 'no store'}</span>}<span className="mt-1"><Warranty s={s} /></span></div>
       <div className="flex flex-wrap gap-2 mb-5">{s.order_id && <Button size="sm" onClick={() => setReceipt(true)}>Receipt {s.receipt_no}</Button>}
-        {s.phone && <a className="inline-flex items-center h-9 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[13px] font-semibold" target="_blank" rel="noreferrer" href={whatsappLink(s.phone, `Hello ${s.customer}, about your ${s.item} from ${staff.businessName}: `)}>WhatsApp</a>}
+        {s.phone && <a className="inline-flex items-center h-9 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-semibold" target="_blank" rel="noreferrer" href={whatsappLink(s.phone, `Hello ${s.customer}, about your ${s.item} from ${staff.businessName}: `)}>WhatsApp</a>}
         {can(staff, 'inventory') && s.status === 'sold' && <Button size="sm" disabled={busy} onClick={() => run(() => rpc('set_serial', { p_id: s.id, p_status: 'returned' }))}>Customer returned it</Button>}
         {can(staff, 'inventory') && ['returned', 'removed'].includes(s.status) && <Button size="sm" disabled={busy} onClick={() => run(() => rpc('set_serial', { p_id: s.id, p_status: 'in_stock' }))}>Back in stock</Button>}
         {can(staff, 'inventory') && s.status === 'in_stock' && <Button size="sm" disabled={busy} onClick={() => run(() => rpc('set_serial', { p_id: s.id, p_status: 'removed' }))}>Remove</Button>}</div>
@@ -75,7 +75,7 @@ function Claim({ c, busy, onSave }) {
   const [outcome, setOutcome] = useState(c.outcome || '')
   return (
     <form className="p-4 mb-3 rounded-[var(--radius)] bg-[var(--surface-2)] grid gap-3" onSubmit={(e) => { e.preventDefault(); onSave(status, outcome) }}>
-      <div className="text-[13.5px]">{c.problem}<Muted className="block">Received {fmtDate(c.at)}</Muted></div>
+      <div className="text-[14.5px]">{c.problem}<Muted className="block">Received {fmtDate(c.at)}</Muted></div>
       <div className="grid sm:grid-cols-2 gap-3"><Field label="Now"><Select value={status} onChange={(e) => setStatus(e.target.value)}>{Object.entries(CLAIM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field><Field label="Note"><Input value={outcome} maxLength={500} onChange={(e) => setOutcome(e.target.value)} placeholder="e.g. Screen changed" /></Field></div>
       <Button size="sm" type="submit" className="justify-self-end" disabled={busy || (status === c.status && outcome === (c.outcome || ''))}>Save</Button>
     </form>
@@ -98,7 +98,7 @@ function AddSerials({ onClose, onDone }) {
   return (
     <Modal title="Add serial numbers" onClose={onClose}>
       <form onSubmit={submit} className="grid gap-4">
-        {items && !items.length && <p className="text-[13.5px]">First open the item in Inventory and turn on “Record serial numbers”.</p>}
+        {items && !items.length && <p className="text-[14.5px]">First open the item in Inventory and turn on “Record serial numbers”.</p>}
         <Field label="Item"><Select value={f.item} onChange={(e) => setF({ ...f, item: e.target.value })} required><option value="">Choose…</option>{(items || []).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</Select></Field>
         <Field label="Store"><Select value={f.branch} onChange={(e) => setF({ ...f, branch: e.target.value })} required>{availableBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
         <Field label="Serial numbers or IMEI" hint={list.length ? `${list.length} in the list` : 'One on each line. This does not change the stock count.'}><Textarea rows={6} value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} required /></Field>

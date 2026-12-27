@@ -7,16 +7,13 @@ import { cn } from '@/lib/utils'
     ghost     — no border, no bg. Low-emphasis actions (cancel, dismiss).
     danger    — red fill. Destructive actions only (delete, void sale).
 
-  Sizes: sm (36px), md (40px, default), lg (48px, used on POS till for thumb targets).
+  Sizes: sm (40px), md (44px, default), lg (52px, used on POS till for thumb targets).
 */
 
 const variants = {
-  // Violet always needs light text on top, regardless of the overall
-  // light/dark theme — hardcoded here on purpose, not the shared
-  // --ink-text token (which now correctly means "dark" for the rest
-  // of the light-themed app).
+  // Violet with white text on light pages, white with plum text on the dark stage.
   primary:
-    'bg-[var(--violet)] text-white hover:bg-[var(--violet-deep)] shadow-[0_8px_18px_-10px_rgba(106,60,181,0.9)] active:scale-[0.98]',
+    'bg-[var(--fill)] text-[var(--on-fill)] hover:bg-[var(--fill-hover)] shadow-[0_10px_22px_-12px_rgba(106,60,181,0.9)] active:scale-[0.98]',
   secondary:
     'bg-[var(--surface)] border border-[var(--line-strong)] text-[var(--ink-text)] hover:bg-[var(--surface-2)] active:scale-[0.98]',
   ghost:
@@ -28,9 +25,9 @@ const variants = {
 }
 
 const sizes = {
-  sm: 'h-9 px-3 text-[13px]',
-  md: 'h-10 px-4 text-[13.5px]',
-  lg: 'h-12 px-5 text-[15px]',
+  sm: 'h-10 px-3.5 text-[14px]',
+  md: 'h-11 px-4.5 text-[14.5px]',
+  lg: 'h-13 px-6 text-[16px]',
 }
 
 export function Button({

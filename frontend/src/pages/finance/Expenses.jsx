@@ -40,9 +40,9 @@ export default function Expenses() {
       </PageIntro>
       <ErrorText>{error}</ErrorText><GoodText>{said}</GoodText>
       {due.length > 0 && <div className="mb-7"><Heading>Due now</Heading><Panel className="divide-y divide-[var(--line)]">{due.map((r) => (
-        <div key={r.id} className="p-4 flex justify-between items-center gap-3 text-[13px]"><span><span className="font-medium">{r.description}</span><Muted className="block">Due {fmtDate(r.next_on)}</Muted></span>
+        <div key={r.id} className="p-4 flex justify-between items-center gap-3 text-[14px]"><span><span className="font-medium">{r.description}</span><Muted className="block">Due {fmtDate(r.next_on)}</Muted></span>
           <span className="flex items-center gap-3">{naira(r.amount)}<Button size="sm" onClick={() => setAdding({ category_id: r.category_id || '', amount: r.amount, method: r.method, description: r.description, recurring_id: r.id, due: r.next_on, expense_date: today() })}>Record payment</Button></span></div>))}</Panel></div>}
-      {owed.length > 0 && <p className="text-[13px] mb-4">You owe staff {naira(owed.reduce((s, e) => s + Number(e.amount), 0))} for things they paid for. Open an expense marked “Owed to” to pay it back.</p>}
+      {owed.length > 0 && <p className="text-[14px] mb-4">You owe staff {naira(owed.reduce((s, e) => s + Number(e.amount), 0))} for things they paid for. Open an expense marked “Owed to” to pay it back.</p>}
       <DataTable rows={expenses} onRow={setEditing} empty="No expenses recorded yet." columns={[
         { label: 'Expense', get: (e) => e.expense_categories?.name || 'Other' },
         { label: 'Details', get: (e) => <>{e.description || '—'}{e.suppliers && <Muted className="block">{e.suppliers.name}</Muted>}</> },
@@ -91,11 +91,11 @@ function RegularForm({ row, categories, onClose, onDone }) {
 function Claim({ expense, onDone }) {
   const { busy, error, save } = useSave()
   const who = expense.claimant?.name
-  if (expense.repaid_on) return <p className="col-span-2 text-[13px]">Paid back to {who} on {fmtDate(expense.repaid_on)}.</p>
+  if (expense.repaid_on) return <p className="col-span-2 text-[14px]">Paid back to {who} on {fmtDate(expense.repaid_on)}.</p>
   const pay = async (method) => { if (await save(() => rpc('repay_expense', { p_id: expense.id, p_method: method }))) onDone() }
   return (
     <div className="col-span-2 p-4 bg-[var(--surface-2)] rounded-[var(--radius)]">
-      <p className="text-[13px] mb-3">{who} paid this with their own money. Record it once you have paid them back.</p>
+      <p className="text-[14px] mb-3">{who} paid this with their own money. Record it once you have paid them back.</p>
       <ErrorText>{error}</ErrorText>
       <div className="flex gap-2"><Button type="button" size="sm" disabled={busy} onClick={() => pay('transfer')}>Paid back by transfer</Button><Button type="button" size="sm" disabled={busy} onClick={() => pay('cash')}>Paid back in cash</Button></div>
     </div>
@@ -131,7 +131,7 @@ function EditExpense({ expense, categories, onClose, onDone }) {
     <Modal title="Edit expense" onClose={onClose}>
       <form onSubmit={submit} className="grid grid-cols-2 gap-4">
         {expense.paid_by_staff && <Claim expense={expense} onDone={onDone} />}
-        {expense.receipt_path && <button type="button" className="col-span-2 text-left text-[13px] text-[var(--violet)]" onClick={() => save(() => openPrivate(expense.receipt_path))}>Open the receipt</button>}
+        {expense.receipt_path && <button type="button" className="col-span-2 text-left text-[14px] text-[var(--violet)]" onClick={() => save(() => openPrivate(expense.receipt_path))}>Open the receipt</button>}
         <Field label="Category"><Select value={f.category_id} onChange={on('category_id')}>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="new">+ New category</option></Select></Field>
         <Field label="Amount"><Input type="number" min="0.01" step="0.01" value={f.amount} onChange={on('amount')} required /></Field>
         {f.category_id === 'new' && <Field label="New category" className="col-span-2"><Input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} required /></Field>}
@@ -140,7 +140,7 @@ function EditExpense({ expense, categories, onClose, onDone }) {
         <Field label="Details" className="col-span-2"><Input value={f.description} onChange={on('description')} placeholder="Optional" /></Field>
         <div className="col-span-2"><ErrorText>{error}</ErrorText>
           <SaveBar busy={busy} onCancel={onClose} />
-          {!expense.repaid_on && <button type="button" onClick={remove} className="text-[13px] text-[var(--danger)]">Delete expense</button>}</div>
+          {!expense.repaid_on && <button type="button" onClick={remove} className="text-[14px] text-[var(--danger)]">Delete expense</button>}</div>
       </form>
     </Modal>
   )

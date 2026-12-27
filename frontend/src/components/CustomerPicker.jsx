@@ -27,9 +27,9 @@ export function CustomerPicker({ value, onChange, label = 'Customer' }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, staff.tenant_id])
   if (value) return (
-    <div><span className="block text-[13px] font-medium mb-1.5">{label}</span>
+    <div><span className="block text-[14px] font-medium mb-1.5">{label}</span>
       <div className="flex items-center justify-between gap-3 min-h-11 px-3.5 py-1.5 rounded-[var(--radius)] bg-[var(--surface-2)] text-[14px]"><span>{value.name}{value.phone && value.phone !== value.name && <Muted className="ml-2">{value.phone}</Muted>}</span>
-        <button type="button" className="text-[13px] text-[var(--violet)]" onClick={() => { onChange(null); setQ('') }}>Change</button></div></div>
+        <button type="button" className="text-[14px] text-[var(--violet)]" onClick={() => { onChange(null); setQ('') }}>Change</button></div></div>
   )
   const add = () => save(async () => {
     if (phone.trim()) {
@@ -42,7 +42,7 @@ export function CustomerPicker({ value, onChange, label = 'Customer' }) {
     <div>
       <Field label={label}><Input value={q} onChange={(e) => { setQ(e.target.value); setAdding(false) }} placeholder="Name or phone number" autoComplete="off" /></Field>
       {text.length >= 2 && !adding && (
-        <ul className="mt-1.5 panel divide-y divide-[var(--line)] text-[13.5px]">
+        <ul className="mt-1.5 panel divide-y divide-[var(--line)] text-[14.5px]">
           {found.map((c) => <li key={c.id}><button type="button" className="w-full text-left px-3.5 py-2.5 hover:bg-[var(--surface-2)]" onClick={() => onChange(c)}>{c.name}<Muted className="ml-2">{c.phone}</Muted></button></li>)}
           <li><button type="button" className="w-full text-left px-3.5 py-2.5 text-[var(--violet)] hover:bg-[var(--surface-2)]" onClick={() => { setAdding(true); if (/^[\d+ ]{6,}$/.test(text)) setPhone(text) }}>Add {text} as a new customer</button></li>
         </ul>)}

@@ -53,8 +53,8 @@ export default function InventoryValuation() {
     return () => { cancelled = true }
   }, [staff.tenant_id])
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
-  if (error) return <p className="text-[13px] text-[var(--danger)]">{error}</p>
+  if (loading) return <p className="text-[14px] text-[var(--ink-text-muted)]">Loading…</p>
+  if (error) return <p className="text-[14px] text-[var(--danger)]">{error}</p>
 
   const totals = rows.reduce(
     (acc, r) => ({
@@ -68,15 +68,15 @@ export default function InventoryValuation() {
 
   return (
     <div>
-      <div className="grid grid-cols-4 gap-3.5 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
         <MetricCard label="Total inventory value" value={naira(totals.inventoryValue)} />
         <MetricCard label="Total retail value" value={naira(totals.retailValue)} />
         <MetricCard label="Potential profit" value={naira(totals.potentialProfit)} trend="up" />
         <MetricCard label="Margin" value={`${overallMargin}%`} />
       </div>
 
-      <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden overflow-x-auto">
-        <div className="grid grid-cols-[1.5fr_90px_100px_120px_120px_120px_80px] px-4.5 py-2.5 text-[12px] text-[var(--ink-text-muted)] border-b border-[var(--line)] min-w-[760px]">
+      <div className="panel overflow-hidden overflow-x-auto">
+        <div className="grid grid-cols-[1.5fr_90px_100px_120px_120px_120px_80px] px-5 py-3.5 text-[13.5px] font-medium text-[var(--ink-text-muted)] bg-[var(--surface-2)] min-w-[760px]">
           <span>Item</span>
           <span className="text-right">In stock</span>
           <span className="text-right">Cost</span>
@@ -88,7 +88,7 @@ export default function InventoryValuation() {
         {rows.map((r, i) => (
           <div
             key={r.id}
-            className={`grid grid-cols-[1.5fr_90px_100px_120px_120px_120px_80px] px-4.5 py-2.5 text-[13px] items-center min-w-[760px] ${
+            className={`grid grid-cols-[1.5fr_90px_100px_120px_120px_120px_80px] px-5 py-3.5 text-[14px] items-center min-w-[760px] ${
               i !== rows.length - 1 ? 'border-b border-[var(--line)]' : ''
             }`}
           >

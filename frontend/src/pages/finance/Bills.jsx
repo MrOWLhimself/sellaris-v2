@@ -17,7 +17,7 @@ export default function Bills() {
   return (
     <div>
       <PageIntro>Every delivery you receive in Inventory becomes a bill here. You owe suppliers {naira(owing.reduce((s, b) => s + left(b), 0))}.</PageIntro>
-      <label className="text-[13px] flex gap-2 items-center mb-4"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} className="w-4 h-4 accent-[var(--violet)]" />Show paid bills too</label>
+      <label className="text-[14px] flex gap-2 items-center mb-4"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} className="w-4 h-4 accent-[var(--violet)]" />Show paid bills too</label>
       <ErrorText>{error}</ErrorText>
       <DataTable rows={all ? data || [] : owing} onRow={setOpen} empty="Nothing to pay." columns={[
         { label: 'Supplier', get: (b) => b.supplier }, { label: 'Received', get: (b) => fmtDate(b.received) }, { label: 'Bill number', get: (b) => b.bill_no || '—' },

@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { can, canAny } from '@/lib/permissions'
 import { hasTool } from '@/lib/tools'
-import { Tabs } from '@/components/ui/Kit'
+import { Stage, Tabs } from '@/components/ui/Kit'
 
 const tabs = [
   { to: '/staff', label: 'Logins', end: true, needs: ['staff'] },
@@ -25,8 +25,7 @@ export default function StaffShell() {
   if (here && !mine.includes(here)) return <Navigate to={can(staff, 'payroll') ? '/staff/records' : mine[0]?.to || '/'} replace />
   return (
     <div>
-      <h1 className="no-print font-display text-[28px] leading-tight font-semibold mb-4">Staff</h1>
-      <Tabs tabs={mine} />
+      <Stage title="Staff" tabs={<Tabs tabs={mine} />} />
       <Outlet />
     </div>
   )

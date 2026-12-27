@@ -8,7 +8,7 @@ import { can } from '@/lib/permissions'
 import { isFloorOnly, linesText, minutesSince } from '@/lib/floor'
 import { play, soundReady, wakeSound } from '@/lib/sound'
 import { Button } from '@/components/ui/Button'
-import { ErrorText, Loading } from '@/components/ui/Kit'
+import { ErrorText, Loading, Stage } from '@/components/ui/Kit'
 
 const NAMES = { all: 'Everything', bar: 'Bar', kitchen: 'Kitchen' }
 const KEY = 'sellaris-station'
@@ -47,7 +47,7 @@ export default function Station() {
   if (!activeBranchId) return <ErrorText>No store is assigned to you yet. Ask the owner.</ErrorText>
   if (!started) return (
     <div className="min-h-[70dvh] flex flex-col items-center justify-center text-center gap-5">
-      <h1 className="text-[26px] font-medium">{NAMES[station]} screen</h1>
+      <h1 className="font-display text-[26px] font-semibold">{NAMES[station]} screen</h1>
       <p className="text-[15px] text-[var(--ink-text-muted)] max-w-[360px]">Start it to hear new orders and keep the screen awake.</p>
       <Button variant="primary" className="h-16 px-10 text-[18px]" onClick={() => start(true)}>Start</Button>
       <button className="text-[14px] text-[var(--violet)] h-11" onClick={() => start(false)}>Start without filling the screen</button>
@@ -61,18 +61,24 @@ export default function Station() {
   const redAfter = (t) => Number(data.red[t.place]) || 15
   const fresh = making.filter((t) => t.todo.some((l) => l.status === 'sent_to_bar')).length
 
-  return (
-    <div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
-        <h1 className="text-[20px] font-medium">{choices.length > 1 && !wall ? 'Orders to make' : NAMES[station]}</h1>
-        <p className="text-[15px] text-[var(--ink-text-muted)] mr-auto">{making.length === 0 ? 'Nothing to make' : `${making.length} to make${fresh ? `, ${fresh} new` : ''}`}</p>
+  const todo = making.length === 0 ? 'Nothing to make' : `${making.length} to make${fresh ? `, ${fresh} new` : ''}`
+  const controls = <>
         {choices.length > 1 && (
           <div className="flex gap-1 p-1 rounded-[var(--radius)] bg-[var(--surface-2)]">{choices.map((k) => (
-            <button key={k} aria-pressed={station === k} onClick={() => { setPicked(k); localStorage.setItem(KEY, k) }} className={`px-3.5 h-10 rounded-[var(--radius-sm)] text-[14px] ${station === k ? 'bg-[var(--violet)] text-white' : 'text-[var(--ink-text-muted)]'}`}>{NAMES[k]}</button>
+            <button key={k} aria-pressed={station === k} onClick={() => { setPicked(k); localStorage.setItem(KEY, k) }} className={`px-3.5 h-10 rounded-[var(--radius-sm)] text-[14px] ${station === k ? 'bg-[var(--fill)] text-[var(--on-fill)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}>{NAMES[k]}</button>
           ))}</div>
         )}
-        {document.fullscreenEnabled && <Button size="sm" className="h-10" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})}>Full screen</Button>}
-      </div>
+        {document.fullscreenEnabled && <Button onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})}>Full screen</Button>}
+  </>
+
+  return (
+    <div>
+      {wall ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
+          <h1 className="font-display text-[24px] font-semibold">{NAMES[station]}</h1>
+          <p className="text-[15px] text-[var(--ink-text-muted)] mr-auto">{todo}</p>{controls}
+        </div>
+      ) : <Stage title={choices.length > 1 ? 'Orders to make' : NAMES[station]} note={todo} action={controls} />}
       {!on && can(staff, 'settings') && <p className="text-[14px] mb-4 p-3.5 rounded-[var(--radius)] bg-[var(--info-bg)] text-[var(--info)]">New orders show here without a sound. To hear them, switch on table service in Settings.</p>}
       {on && !sound.on && <p className="text-[14px] mb-4 p-3.5 rounded-[var(--radius)] bg-[var(--warning-bg)] text-[#7A5806]">Sound is off on this device, so new orders will be silent.</p>}
       <ErrorText>{problem || (error && 'Trying to reconnect. New orders may be missing.')}</ErrorText>
@@ -85,7 +91,7 @@ export default function Station() {
           return (
             <article key={t.key} aria-label={`${NAMES[t.place]} order for ${t.label}`} className={`rounded-[var(--radius-lg)] overflow-hidden bg-[var(--surface)] border-2 ${isNew ? 'border-[var(--violet)]' : 'border-[var(--line-strong)]'}`}>
               <header className={`${band} px-4 py-3 flex justify-between items-start gap-3`}>
-                <div className="min-w-0"><h2 className="text-[24px] leading-tight font-semibold break-words">{t.label}</h2><p className="text-[14px]">{[station === 'all' && NAMES[t.place], t.server, t.order_type === 'takeaway' && 'Takeaway', t.order_type === 'delivery' && 'Delivery'].filter(Boolean).join(', ')}</p></div>
+                <div className="min-w-0"><h2 className="font-display text-[24px] leading-tight font-semibold break-words">{t.label}</h2><p className="text-[14px]">{[station === 'all' && NAMES[t.place], t.server, t.order_type === 'takeaway' && 'Takeaway', t.order_type === 'delivery' && 'Delivery'].filter(Boolean).join(', ')}</p></div>
                 <p className="text-right whitespace-nowrap"><span className="text-[24px] leading-tight font-semibold tabular-nums">{mins}</span> <span className="text-[14px]">min</span></p>
               </header>
               <ul className="px-4 py-2 divide-y divide-[var(--line)]">{t.todo.map((l) => (
@@ -110,13 +116,13 @@ export default function Station() {
       {undo && <div role="status" className="fixed z-20 bottom-5 left-1/2 -translate-x-1/2 bg-[#17151F] text-white rounded-[var(--radius)] pl-5 pr-2 py-2 flex items-center gap-4 text-[15px]">{undo.label} marked ready<button className="h-11 px-4 rounded-[var(--radius-sm)] bg-white/15 font-medium" onClick={() => move(undo.ticket, undo.lines, 'preparing')}>Undo</button></div>}
 
       {waiting.length > 0 && (
-        <section className="mt-8"><h2 className="text-[16px] font-medium mb-3">Ready, waiting to be collected</h2>
+        <section className="mt-8"><h2 className="font-display text-[19px] font-semibold mb-3">Ready, waiting to be collected</h2>
           <ul className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))]">{waiting.map((t) => (
             <li key={t.key} className="flex justify-between items-center gap-3 p-3.5 rounded-[var(--radius)] bg-[var(--success-bg)]"><div><div className="text-[17px] font-medium">{t.label}</div><div className="text-[14px]">{linesText(t.todo)}</div></div><Button className="shrink-0 h-11 bg-[var(--surface)]" onClick={() => move(t, t.todo, 'served')}>Collected</Button></li>
           ))}</ul></section>
       )}
       {station !== 'kitchen' && data?.low?.length > 0 && (
-        <section className="mt-8"><h2 className="text-[16px] font-medium mb-3">Running low at the bar</h2>
+        <section className="mt-8"><h2 className="font-display text-[19px] font-semibold mb-3">Running low at the bar</h2>
           <ul className="flex flex-wrap gap-2">{data.low.map((i) => <li key={i.name} className="px-3.5 py-2.5 rounded-[var(--radius)] bg-[var(--surface-2)] text-[15px]">{i.name} <span className={Number(i.left) <= 0 ? 'text-[var(--danger)] font-medium' : 'text-[var(--ink-text-muted)]'}>{Number(i.left) <= 0 ? 'finished' : `${Number(i.left)} left`}</span></li>)}</ul></section>
       )}
     </div>

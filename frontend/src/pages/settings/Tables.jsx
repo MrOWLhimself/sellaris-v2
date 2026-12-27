@@ -37,7 +37,7 @@ export default function Tables() {
 }
 
 function Codes({ tables, slug, business, onClose }) {
-  const sheet = <div className="grid grid-cols-2 gap-6">{tables.map((t) => <div key={t.id} className="text-center break-inside-avoid border border-[var(--line-strong)] rounded-[var(--radius)] p-4"><div className="text-[13px]">{business}</div><div className="text-[18px] font-medium mb-2">{t.name}</div><div className="flex justify-center"><QrCode text={menuLink(slug, t.name)} size={170} label={`Order code for ${t.name}`} /></div><div className="text-[13px] mt-2">Scan to see the menu and order</div></div>)}</div>
+  const sheet = <div className="grid grid-cols-2 gap-6">{tables.map((t) => <div key={t.id} className="text-center break-inside-avoid border border-[var(--line-strong)] rounded-[var(--radius)] p-4"><div className="text-[14px]">{business}</div><div className="text-[18px] font-medium mb-2">{t.name}</div><div className="flex justify-center"><QrCode text={menuLink(slug, t.name)} size={170} label={`Order code for ${t.name}`} /></div><div className="text-[14px] mt-2">Scan to see the menu and order</div></div>)}</div>
   return <Modal title="Table codes" onClose={onClose} wide><Button variant="primary" className="mb-5" onClick={() => window.print()}>Print</Button>{sheet}<PrintSheet>{sheet}</PrintSheet></Modal>
 }
 
@@ -61,7 +61,7 @@ function TableForm({ row, branch, count, onClose, onDone }) {
         {!row.id && <Field label="How many" hint={Number(f.how) > 1 ? `Makes ${f.name || 'Table'} 1 to ${f.how}` : undefined}><Input type="number" min="1" max="60" value={f.how} onChange={on('how')} required /></Field>}
         <Field label="Area"><Input value={f.area} onChange={on('area')} placeholder="e.g. Garden" /></Field><Field label="Seats"><Input type="number" min="1" value={f.seats} onChange={on('seats')} placeholder="Optional" /></Field>
         <div className="col-span-2"><ErrorText>{error}</ErrorText><SaveBar busy={busy} onCancel={onClose} /></div>
-        {row.id && <button type="button" disabled={busy} className="col-span-2 text-left text-[13px] text-[var(--danger)]" onClick={async () => { if (window.confirm(`Remove ${row.name}?`) && await save(() => get(supabase.from('dining_tables').delete().eq('id', row.id)))) onDone() }}>Remove table</button>}
+        {row.id && <button type="button" disabled={busy} className="col-span-2 text-left text-[14px] text-[var(--danger)]" onClick={async () => { if (window.confirm(`Remove ${row.name}?`) && await save(() => get(supabase.from('dining_tables').delete().eq('id', row.id)))) onDone() }}>Remove table</button>}
       </form>
     </Modal>
   )

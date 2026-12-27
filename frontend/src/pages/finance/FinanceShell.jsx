@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { can } from '@/lib/permissions'
-import { Tabs } from '@/components/ui/Kit'
+import { Stage, Tabs } from '@/components/ui/Kit'
 
 const tabs = [
   { to: '/finance', label: 'Payments', end: true },
@@ -21,8 +21,7 @@ export default function FinanceShell() {
   const isFinance = can(staff, 'finance')
   return (
     <div>
-      <h1 className="no-print font-display text-[28px] leading-tight font-semibold mb-4">{isFinance ? 'Finance' : 'Payments'}</h1>
-      {isFinance && <Tabs tabs={tabs} />}
+      <Stage title={isFinance ? 'Finance' : 'Payments'} tabs={isFinance && <Tabs tabs={tabs} />} />
       <Outlet />
     </div>
   )

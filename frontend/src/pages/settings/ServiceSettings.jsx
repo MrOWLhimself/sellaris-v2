@@ -42,10 +42,10 @@ function Form({ settings }) {
         {f.shared && <Field label="Lock a shared tablet after" className="max-w-[240px] mt-3"><Select value={String(f.lock_seconds)} onChange={(e) => set('lock_seconds', Number(e.target.value))}>{[[30, '30 seconds'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes'], ...([30, 60, 120, 300].includes(Number(f.lock_seconds)) ? [] : [[f.lock_seconds, `${f.lock_seconds} seconds`]])].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Select></Field>}
         <Heading className="mt-6">Money at the table</Heading>
         <ToggleRow title="Waitresses can take cash" desc="It stays on their name until the cashier says it was received." checked={f.cash} onChange={(v) => set('cash', v)} />
-        <p className="text-[13px] text-[var(--ink-text-muted)] mt-2">Transfers show the account set in <Link to="/settings/payment-types" className="text-[var(--violet)]">Payment types</Link>.</p>
+        <p className="text-[14px] text-[var(--ink-text-muted)] mt-2">Transfers show the account set in <Link to="/settings/payment-types" className="text-[var(--violet)]">Payment types</Link>.</p>
         <Heading className="mt-6">When an order is late</Heading>
         <div className="grid grid-cols-2 gap-4 max-w-[420px]"><Field label="Drinks turn red after (minutes)"><Input type="number" min="1" value={f.bar_minutes} onChange={(e) => set('bar_minutes', e.target.value)} /></Field><Field label="Food turns red after (minutes)"><Input type="number" min="1" value={f.kitchen_minutes} onChange={(e) => set('kitchen_minutes', e.target.value)} /></Field></div>
-        <p className="text-[13px] text-[var(--ink-text-muted)] mt-2">If nobody answers an alert for 2 minutes, people with the Money right are told too.</p>
+        <p className="text-[14px] text-[var(--ink-text-muted)] mt-2">If nobody answers an alert for 2 minutes, people with the Money right are told too.</p>
       </>}
       <div className="mt-4"><ErrorText>{error}</ErrorText><GoodText>{saved && 'Saved. Other devices pick this up when they are next opened.'}</GoodText></div>
       <SaveBar busy={busy} label="Save changes" />
@@ -61,9 +61,9 @@ function Tablets({ devices, reload }) {
   return (
     <section className="mt-9">
       <Heading>Shared tablets</Heading>
-      <p className="text-[13px] text-[var(--ink-text-muted)] mb-3">Open this page on the tablet itself to add it. If waitresses may not use their own phones, only tablets on this list work for them.</p>
+      <p className="text-[14px] text-[var(--ink-text-muted)] mb-3">Open this page on the tablet itself to add it. If waitresses may not use their own phones, only tablets on this list work for them.</p>
       <ErrorText>{error}</ErrorText>
-      <DataTable rows={devices} empty="No shared tablets yet." columns={[{ label: 'Tablet', get: (d) => d.name }, { label: 'Added', get: (d) => `${fmtDate(d.at)}${d.by ? `, ${d.by}` : ''}` }, { label: '', right: true, get: (d) => <button className="text-[13px] text-[var(--danger)] font-sans" disabled={busy} onClick={async () => { if (window.confirm(`Remove ${d.name}?`) && await save(() => rpc('floor_device_remove', { p_id: d.id }))) reload() }}>Remove</button> }]} />
+      <DataTable rows={devices} empty="No shared tablets yet." columns={[{ label: 'Tablet', get: (d) => d.name }, { label: 'Added', get: (d) => `${fmtDate(d.at)}${d.by ? `, ${d.by}` : ''}` }, { label: '', right: true, get: (d) => <button className="text-[14px] text-[var(--danger)] font-sans" disabled={busy} onClick={async () => { if (window.confirm(`Remove ${d.name}?`) && await save(() => rpc('floor_device_remove', { p_id: d.id }))) reload() }}>Remove</button> }]} />
       <form className="flex gap-2 mt-4 max-w-[440px]" onSubmit={async (e) => { e.preventDefault(); if (await save(() => approveTablet(staff, name.trim() || 'Shared tablet'))) { setDeviceMode('shared'); navigate('/login') } }}><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, e.g. Bar tablet" aria-label="Name for this tablet" maxLength={60} /><Button type="submit" disabled={busy} className="shrink-0">Share this device</Button></form>
     </section>
   )

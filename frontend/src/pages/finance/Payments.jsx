@@ -60,7 +60,7 @@ export default function Payments() {
           </section>
         )}
       </div>
-      <p className="text-[13px] mt-6"><Link to="/receipts" className="text-[var(--violet)]">See all receipts, refunds and reprints</Link></p>
+      <p className="text-[14px] mt-6"><Link to="/receipts" className="text-[var(--violet)]">See all receipts, refunds and reprints</Link></p>
       {openId && <ReceiptSheet orderId={openId} onClose={() => setOpenId(null)} onChanged={reload} />}
       {debt && <SettleDebt debt={debt} onClose={() => setDebt(null)} onDone={() => { setDebt(null); reload() }} />}
     </div>
@@ -68,13 +68,13 @@ export default function Payments() {
 }
 
 function List({ rows, empty, onOpen, amount, note, tag }) {
-  if (!rows.length) return <Panel className="p-5 text-[13px] text-[var(--ink-text-muted)]">{empty}</Panel>
+  if (!rows.length) return <Panel className="p-5 text-[14px] text-[var(--ink-text-muted)]">{empty}</Panel>
   return (
     <Panel className="divide-y divide-[var(--line)] max-h-[420px] overflow-auto">
       {rows.map((o) => (
         <button key={o.id} onClick={() => onOpen(o.id)} className="w-full flex justify-between items-center gap-3 p-4 text-left hover:bg-[var(--surface-3)]">
-          <span><span className="block text-[13.5px] font-medium">{o.customer || o.table_label || `Receipt ${o.receipt_no}`}</span><Muted>{note || `Receipt ${o.receipt_no}, ${o.staff || 'staff'}`}</Muted></span>
-          <span className="flex items-center gap-2">{tag?.(o)}<span className="tabular-nums text-[13px]">{naira(amount(o))}</span></span>
+          <span><span className="block text-[14.5px] font-medium">{o.customer || o.table_label || `Receipt ${o.receipt_no}`}</span><Muted>{note || `Receipt ${o.receipt_no}, ${o.staff || 'staff'}`}</Muted></span>
+          <span className="flex items-center gap-2">{tag?.(o)}<span className="tabular-nums text-[14px]">{naira(amount(o))}</span></span>
         </button>
       ))}
     </Panel>
@@ -86,7 +86,7 @@ function SettleDebt({ debt, onClose, onDone }) {
   const go = async (how) => { if (await save(() => rpc('settle_staff_debt', { p_debt_id: debt.id, p_how: how }))) onDone() }
   return (
     <Modal title={`${debt.staff?.name} owes ${naira(debt.amount)}`} onClose={onClose}>
-      <p className="text-[13px] text-[var(--ink-text-muted)] mb-4">Money paid back is recorded against the original sale. Waiving clears the debt without any money coming in.</p>
+      <p className="text-[14px] text-[var(--ink-text-muted)] mb-4">Money paid back is recorded against the original sale. Waiving clears the debt without any money coming in.</p>
       <ErrorText>{error}</ErrorText>
       <div className="grid gap-2">
         <Button variant="primary" disabled={busy} onClick={() => go('cash')}>Paid back in cash</Button>

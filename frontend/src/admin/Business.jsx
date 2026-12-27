@@ -5,7 +5,7 @@ import { fmtDate, fmtTime, naira } from '@/lib/format'
 import { MetricCard } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
-import { DataTable, ErrorText, Field, Heading, Loading, Modal, Panel, SaveBar, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
+import { DataTable, ErrorText, Field, Heading, Loading, Modal, Panel, SaveBar, Stage, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
 import { StateBadge, typeName } from './shared'
 
 export default function Business() {
@@ -26,20 +26,21 @@ export default function Business() {
   const facts = [['Owner', b.owner || '—'], ['Email', b.email || '—'], ['Type', typeName(b.type)], ['Joined', fmtDate(b.joined)], ['Plan', planName(b.plan)], ['Trial ends', fmtDate(b.trial_ends_at)], ['Paid until', fmtDate(b.paid_until)], ['Free for good', b.complimentary ? 'Yes' : 'No']]
   return (
     <>
-      <Link to="/businesses" className="text-[13px] text-[var(--violet)]">Back to businesses</Link>
-      <div className="flex flex-wrap items-center gap-3 mt-3 mb-4">
-        <h1 className="font-display text-[28px] leading-tight font-semibold">{b.name}</h1><StateBadge state={b.state} />
+      <Stage title={b.name} note={[typeName(b.type), b.owner && `run by ${b.owner}`].filter(Boolean).join(', ')} />
+      <Link to="/businesses" className="text-[14px] font-semibold text-[var(--violet)]">Back to businesses</Link>
+      <div className="flex flex-wrap items-center gap-3 mt-3 mb-5">
+        <StateBadge state={b.state} />
         <div className="flex flex-wrap gap-2 md:ml-auto">
           <Button onClick={() => setOpen('access')}>Change access</Button><Button onClick={() => setOpen('payment')}>Record a payment</Button>
           {b.paused_at ? <Button variant="primary" disabled={busy} onClick={reopen}>Reopen business</Button> : <Button variant="danger" onClick={() => setOpen('pause')}>Pause business</Button>}
         </div>
       </div>
       {!open && <ErrorText>{saveError}</ErrorText>}
-      {b.paused_at && <Panel className="p-4 mb-5 text-[13px]">Paused on {fmtDate(b.paused_at)}. They can sign in and see their records, but cannot make new sales. Reason shown to them: {b.paused_reason}</Panel>}
+      {b.paused_at && <Panel className="p-4 mb-5 text-[14px]">Paused on {fmtDate(b.paused_at)}. They can sign in and see their records, but cannot make new sales. Reason shown to them: {b.paused_reason}</Panel>}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
         <MetricCard label="Sales in 30 days" value={b.sales_30d} /><MetricCard label="Taken in 30 days" value={naira(b.taken_30d)} /><MetricCard label="Stores" value={b.stores} /><MetricCard label="Active logins" value={b.logins} />
       </div>
-      <Panel className="p-5 mb-8"><dl className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-[13px]">{facts.map(([k, v]) => <div key={k}><dt className="text-[12px] text-[var(--ink-text-muted)]">{k}</dt><dd className="break-words">{v}</dd></div>)}</dl></Panel>
+      <Panel className="p-5 mb-8"><dl className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-[14px]">{facts.map(([k, v]) => <div key={k}><dt className="text-[13px] text-[var(--ink-text-muted)]">{k}</dt><dd className="break-words">{v}</dd></div>)}</dl></Panel>
       <div className="grid gap-8">
         <section><Heading>People</Heading><DataTable rows={b.people} empty="Nobody has joined yet." columns={[{ label: 'Name', get: (x) => x.name }, { label: 'Email', get: (x) => x.email || '—' }, { label: 'Role', get: (x) => x.role }, { label: 'Last signed in', get: (x) => fmtTime(x.last_in) }, { label: 'Login', get: (x) => <span className="flex items-center gap-3">{x.active ? 'On' : 'Off'}<Button size="sm" disabled={busy} onClick={() => login(x)}>{x.active ? 'Switch off' : 'Switch on'}</Button></span> }]} /></section>
         <section><Heading>Stores</Heading><DataTable rows={b.branches} empty="No stores yet." columns={[{ label: 'Store', get: (x) => x.name }, { label: 'Status', get: (x) => (x.open ? 'Open' : 'Closed') }]} /></section>
@@ -58,7 +59,7 @@ function Pause({ b, busy, error, run, onClose }) {
   return (
     <Modal title={`Pause ${b.name}`} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); run(() => rpc('admin_pause_business', { p_tenant_id: b.id, p_pause: true, p_reason: reason })) }}>
-        <p className="text-[13px] mb-4">Their till stops making new sales straight away. They can still sign in and see their records. Nothing is deleted.</p>
+        <p className="text-[14px] mb-4">Their till stops making new sales straight away. They can still sign in and see their records. Nothing is deleted.</p>
         <Field label="Reason (the business will see this)"><Input value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus /></Field>
         <div className="mt-4"><ErrorText>{error}</ErrorText></div><SaveBar busy={busy} label="Pause business" busyLabel="Pausing…" danger onCancel={onClose} />
       </form>
@@ -90,7 +91,7 @@ function Payment({ b, plans, busy, error, run, onClose }) {
   return (
     <Modal title={`Record a payment from ${b.name}`} onClose={onClose}>
       <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); run(() => rpc('admin_record_payment', { p_tenant_id: b.id, p_plan: f.plan, p_months: f.months, p_amount: Number(f.amount) })) }}>
-        <p className="text-[13px]">For money paid to you directly, such as a bank transfer. Paystack payments are added by themselves.</p>
+        <p className="text-[14px]">For money paid to you directly, such as a bank transfer. Paystack payments are added by themselves.</p>
         <Field label="Plan"><Select value={f.plan} onChange={(e) => pick({ plan: e.target.value })}>{plans.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}</Select></Field>
         <Field label="Months paid for"><Select value={f.months} onChange={(e) => pick({ months: Number(e.target.value) })}>{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m}</option>)}</Select></Field>
         <Field label="Amount received (₦)"><Input type="number" min="1" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required /></Field>

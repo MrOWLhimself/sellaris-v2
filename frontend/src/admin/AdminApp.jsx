@@ -30,7 +30,7 @@ export default function AdminApp() {
 
   return (
     <Panel>
-      <h1 className="text-[20px] font-medium mb-2">
+      <h1 className="font-display text-[20px] font-semibold mb-2">
         {access.result === 'no' ? 'This account is not an admin' : 'Could not check your access'}
       </h1>
       <p className="text-[14px] text-[var(--ink-text-muted)] mb-6">
@@ -66,18 +66,18 @@ function SignIn() {
 
   return (
     <Panel>
-      <h1 className="text-[20px] font-medium mb-6">Admin sign in</h1>
+      <h1 className="font-display text-[20px] font-semibold mb-6">Admin sign in</h1>
       <form onSubmit={submit}>
         <Label htmlFor="email">Email</Label>
         <Input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className="mb-4" />
         <Label htmlFor="password">Password</Label>
         <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="mb-4" />
-        {error && <p role="alert" className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
+        {error && <p role="alert" className="text-[14px] text-[var(--danger)] mb-4">{error}</p>}
         <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
-      <p className="text-[13px] mt-4 text-center"><a href="https://v.sellarisapp.com/#/forgot-password" className="text-[var(--violet)]">Forgot your password?</a></p>
+      <p className="text-[14px] mt-4 text-center"><a href="https://v.sellarisapp.com/#/forgot-password" className="text-[var(--violet)]">Forgot your password?</a></p>
     </Panel>
   )
 }

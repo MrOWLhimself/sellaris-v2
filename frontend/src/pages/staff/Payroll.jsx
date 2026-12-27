@@ -61,9 +61,9 @@ function Run({ run, onBack, onChanged }) {
   const cost = sum('gross') + sum('pension_employer') + sum('nsitf')
   return (
     <div>
-      <button onClick={onBack} className="text-[13px] text-[var(--violet)] mb-4">Back to all months</button>
+      <button onClick={onBack} className="text-[14px] text-[var(--violet)] mb-4">Back to all months</button>
       <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-        <h2 className="text-[18px] font-medium flex items-center gap-3">{fmtMonth(run.month)} <Badge tone={STATUS[run.status][1]}>{STATUS[run.status][0]}{run.paid_on ? ` ${fmtDate(run.paid_on)}` : ''}</Badge></h2>
+        <h2 className="font-display text-[18px] font-semibold flex items-center gap-3">{fmtMonth(run.month)} <Badge tone={STATUS[run.status][1]}>{STATUS[run.status][0]}{run.paid_on ? ` ${fmtDate(run.paid_on)}` : ''}</Badge></h2>
         <div className="flex flex-wrap gap-2">
           {run.status === 'draft' && <><Button disabled={busy} onClick={() => act(() => rpc('build_payroll', { p_tenant_id: staff.tenant_id, p_month: run.month, p_nsitf: run.nsitf_on }))}>Refresh from records</Button>
             {boss ? <Button variant="primary" disabled={busy} onClick={() => window.confirm(`Approve ${fmtMonth(run.month)}? Pay of ${naira(sum('net'))} will be locked and shown to staff.`) && status('approved')}>Approve</Button> : <Muted className="self-center">The owner must approve this.</Muted>}</>}
@@ -76,7 +76,7 @@ function Run({ run, onBack, onChanged }) {
         { label: 'Gross', right: true, get: (s) => naira(s.gross) }, { label: 'PAYE', right: true, get: (s) => naira(s.paye) }, { label: 'Pension', right: true, get: (s) => naira(s.pension) },
         { label: 'Other', right: true, get: (s) => naira(Number(s.nhf) + Number(s.loan) + Number(s.other_deduction)) }, { label: 'To pay', right: true, get: (s) => <b>{naira(s.net)}</b> },
       ]} foot={['Total', naira(sum('gross')), naira(sum('paye')), naira(sum('pension')), naira(sum('nhf') + sum('loan') + sum('other_deduction')), naira(sum('net'))]} />
-      <p className="text-[13px] text-[var(--ink-text-muted)] mt-3">Full cost to the business: {naira(cost)}, including {naira(sum('pension_employer'))} employer pension{sum('nsitf') > 0 ? ` and ${naira(sum('nsitf'))} NSITF` : ''}.</p>
+      <p className="text-[14px] text-[var(--ink-text-muted)] mt-3">Full cost to the business: {naira(cost)}, including {naira(sum('pension_employer'))} employer pension{sum('nsitf') > 0 ? ` and ${naira(sum('nsitf'))} NSITF` : ''}.</p>
       {run.status !== 'draft' && (
         <div className="flex flex-wrap gap-2 mt-6">
           <Button onClick={() => downloadCsv(`bank-payments-${tag}.csv`, ['Name', 'Bank', 'Account number', 'Account name', 'Amount', 'Narration'], slips.filter((s) => s.net > 0).map((s) => [s.employee.name, s.employee.bank_name, { digits: s.employee.bank_account || '' }, s.employee.account_name, Number(s.net), `${fmtMonth(run.month)} salary`]))}>Bank payment list</Button>
@@ -107,7 +107,7 @@ function SlipForm({ slip, onClose, onDone, onView }) {
         <Field label="Note on the payslip" className="col-span-2"><Input value={f.note} onChange={on('note')} placeholder="Optional" /></Field>
         <div className="col-span-2"><ToggleRow title="Skip the loan repayment this month" checked={f.skip} onChange={(v) => setF({ ...f, skip: v })} />
           <ErrorText>{error}</ErrorText><SaveBar busy={busy} onCancel={onClose} />
-          <button type="button" onClick={onView} className="text-[13px] text-[var(--violet)]">See the payslip as it stands</button></div>
+          <button type="button" onClick={onView} className="text-[14px] text-[var(--violet)]">See the payslip as it stands</button></div>
       </form>
     </Modal>
   )
@@ -118,7 +118,7 @@ function PaidForm({ total, busy, onClose, onSave }) {
   return (
     <Modal title={`Mark ${naira(total)} as paid`} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); onSave(day, method) }} className="grid grid-cols-2 gap-4">
-        <p className="col-span-2 text-[13px] text-[var(--ink-text-muted)]">Do this after you have sent the money. Sellaris does not move money itself, and this cannot be undone.</p>
+        <p className="col-span-2 text-[14px] text-[var(--ink-text-muted)]">Do this after you have sent the money. Sellaris does not move money itself, and this cannot be undone.</p>
         <Field label="Date paid"><Input type="date" max={today()} value={day} onChange={(e) => setDay(e.target.value)} required /></Field>
         <Field label="Paid by"><Select value={method} onChange={(e) => setMethod(e.target.value)}><option value="transfer">Transfer</option><option value="cash">Cash</option></Select></Field>
         <div className="col-span-2"><SaveBar busy={busy} label="Mark as paid" onCancel={onClose} /></div>

@@ -54,9 +54,9 @@ export default function Billing() {
           <div className="grid md:grid-cols-3 gap-4 mb-3">
             {plans.map((p) => (
               <Panel key={p.code} className={`p-5 ${sub.plan === p.code ? 'outline-2 outline-[var(--violet)]' : ''}`}>
-                <h2 className="text-[16px] font-medium">{p.name}{sub.plan === p.code && <Muted> (your plan)</Muted>}</h2>
+                <h2 className="font-display text-[19px] font-semibold">{p.name}{sub.plan === p.code && <Muted> (your plan)</Muted>}</h2>
                 <div className="text-[22px] font-medium my-1">{naira(p.price)}<Muted> a month</Muted></div>
-                <p className="text-[13px] mb-4">{p.branch_limit ? `${p.branch_limit} store${p.branch_limit > 1 ? 's' : ''}` : 'Any number of stores'}, {p.staff_limit ? `${p.staff_limit} staff logins` : 'any number of staff logins'}</p>
+                <p className="text-[14px] mb-4">{p.branch_limit ? `${p.branch_limit} store${p.branch_limit > 1 ? 's' : ''}` : 'Any number of stores'}, {p.staff_limit ? `${p.staff_limit} staff logins` : 'any number of staff logins'}</p>
                 <Button variant="primary" className="w-full" disabled={busy || !boss} onClick={() => pay(p.code)}>Pay {naira(p.price * months)}</Button>
               </Panel>
             ))}
@@ -65,7 +65,7 @@ export default function Billing() {
         </>
       )}
       {payments.length > 0 && <div className="mt-8"><Heading>Payments</Heading><DataTable rows={payments.map((p) => ({ ...p, id: p.reference }))} empty="" columns={[{ label: 'Date', get: (p) => fmtDate(p.paid_at) }, { label: 'For', get: (p) => `${plans.find((x) => x.code === p.plan_code)?.name || p.plan_code}, ${p.months} month${p.months > 1 ? 's' : ''}` }, { label: 'Amount', right: true, get: (p) => naira(p.amount) }]} /></div>}
-      {boss && <p className="text-[13px] mt-8 text-[var(--ink-text-muted)]">Leaving Sellaris? <a className="underline" href="https://sellarisapp.com/contact/?about=delete" target="_blank" rel="noreferrer">Ask us to close this account and delete its data</a>. We check that it is really you first.</p>}
+      {boss && <p className="text-[14px] mt-8 text-[var(--ink-text-muted)]">Leaving Sellaris? <a className="underline" href="https://sellarisapp.com/contact/?about=delete" target="_blank" rel="noreferrer">Ask us to close this account and delete its data</a>. We check that it is really you first.</p>}
     </div>
   )
 }

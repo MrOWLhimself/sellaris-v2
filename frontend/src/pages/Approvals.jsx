@@ -57,10 +57,10 @@ function Request({ a, onClose, onDone }) {
   return (
     <Modal title={a.title} onClose={onClose}>
       <div className="flex justify-between items-start mb-4"><div className="text-[22px] font-medium">{size(a)}</div><Badge tone={STATUS[a.status][1]}>{STATUS[a.status][0]}</Badge></div>
-      <p className="text-[13px] mb-1">{a.by_name} asked on {fmtTime(a.created_at)}.</p>
-      {(a.note || a.reason) && <p className="text-[13px] mb-1">“{a.note || a.reason}”</p>}
-      {a.receipt_path && <button className="text-[13px] text-[var(--violet)] mb-2" onClick={() => save(() => openPrivate(a.receipt_path))}>Open the receipt</button>}
-      {a.history.length > 0 && <ul className="mt-3 text-[13px] divide-y divide-[var(--line)] border-y border-[var(--line)]">{a.history.map((h, i) => <li key={i} className="py-2">{h.name} {h.approved ? 'approved' : 'declined'} on {fmtTime(h.at)}{h.note && <Muted className="block">“{h.note}”</Muted>}</li>)}</ul>}
+      <p className="text-[14px] mb-1">{a.by_name} asked on {fmtTime(a.created_at)}.</p>
+      {(a.note || a.reason) && <p className="text-[14px] mb-1">“{a.note || a.reason}”</p>}
+      {a.receipt_path && <button className="text-[14px] text-[var(--violet)] mb-2" onClick={() => save(() => openPrivate(a.receipt_path))}>Open the receipt</button>}
+      {a.history.length > 0 && <ul className="mt-3 text-[14px] divide-y divide-[var(--line)] border-y border-[var(--line)]">{a.history.map((h, i) => <li key={i} className="py-2">{h.name} {h.approved ? 'approved' : 'declined'} on {fmtTime(h.at)}{h.note && <Muted className="block">“{h.note}”</Muted>}</li>)}</ul>}
       <div className="mt-4"><ErrorText>{error}</ErrorText></div>
       {a.can_decide ? (
         <>

@@ -67,7 +67,7 @@ function CategoryForm({ category, next, onClose, onDone }) {
         <Field label="Position on the till" hint="1 comes first"><Input type="number" min="0" value={f.sort_order} onChange={(e) => setF({ ...f, sort_order: e.target.value })} /></Field>
         <ErrorText>{error}</ErrorText>
         <SaveBar busy={busy} onCancel={onClose} />
-        {category.id && <button type="button" disabled={busy} onClick={remove} className="text-[13px] text-left text-[var(--danger)]">Delete category</button>}
+        {category.id && <button type="button" disabled={busy} onClick={remove} className="text-[14px] text-left text-[var(--danger)]">Delete category</button>}
       </form>
     </Modal>
   )
@@ -123,7 +123,7 @@ function GroupForm({ group, onClose, onDone }) {
         </div>
         <ErrorText>{error}</ErrorText>
         <SaveBar busy={busy} onCancel={onClose} />
-        {group.id && <button type="button" disabled={busy} onClick={remove} className="text-[13px] text-left text-[var(--danger)]">Delete these extras</button>}
+        {group.id && <button type="button" disabled={busy} onClick={remove} className="text-[14px] text-left text-[var(--danger)]">Delete these extras</button>}
       </form>
     </Modal>
   )

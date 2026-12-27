@@ -78,7 +78,7 @@ function Asset({ asset: a, onEdit, onClose, onDone }) {
   const service = async (e) => { e.preventDefault(); if (await save(() => get(supabase.from('asset_services').insert({ ...s, cost: Number(s.cost) || 0, next_due: s.next_due || null, asset_id: a.id, tenant_id: staff.tenant_id })))) onDone() }
   const sell = async (e) => { e.preventDefault(); if (await save(() => updateRow('assets', a.id, { ...d, sold_for: Number(d.sold_for) || 0 }))) onDone() }
   const remove = async () => { if (window.confirm(`Delete ${a.name}? This also takes its cost and repairs out of your accounts. If you sold it or threw it away, use “Sold or removed” instead.`) && await save(() => get(supabase.from('assets').delete().eq('id', a.id)))) onDone() }
-  const row = (l, v) => v && <div className="flex justify-between text-[13px] py-1"><Muted>{l}</Muted><span>{v}</span></div>
+  const row = (l, v) => v && <div className="flex justify-between text-[14px] py-1"><Muted>{l}</Muted><span>{v}</span></div>
   return (
     <Modal title={a.name} onClose={onClose}>
       {row('Worth now', a.sold_on ? null : naira(a.worth))}{row('Cost', naira(a.cost))}{row('Lost to wear', naira(a.wear))}{row('Serial number', a.serial)}{row('Looked after by', a.held_by)}{row('Note', a.note)}
@@ -101,8 +101,8 @@ function Asset({ asset: a, onEdit, onClose, onDone }) {
         </form>
       )}
       <Heading>Service history</Heading>
-      {!services?.length ? <Muted>Nothing recorded yet.</Muted> : <ul className="divide-y divide-[var(--line)] text-[13px]">{services.map((x) => <li key={x.id} className="py-2 flex justify-between gap-3"><span>{x.work}<Muted className="block">{fmtDate(x.day)}</Muted></span><span>{naira(x.cost)}</span></li>)}</ul>}
-      {!act && <button disabled={busy} onClick={remove} className="text-[13px] text-[var(--danger)] mt-6">Added by mistake? Delete it</button>}
+      {!services?.length ? <Muted>Nothing recorded yet.</Muted> : <ul className="divide-y divide-[var(--line)] text-[14px]">{services.map((x) => <li key={x.id} className="py-2 flex justify-between gap-3"><span>{x.work}<Muted className="block">{fmtDate(x.day)}</Muted></span><span>{naira(x.cost)}</span></li>)}</ul>}
+      {!act && <button disabled={busy} onClick={remove} className="text-[14px] text-[var(--danger)] mt-6">Added by mistake? Delete it</button>}
     </Modal>
   )
 }

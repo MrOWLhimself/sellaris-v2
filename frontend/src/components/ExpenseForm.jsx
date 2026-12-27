@@ -53,8 +53,8 @@ export function ExpenseForm({ preset, onClose, onDone }) {
         {!f.own && <Field label="Paid by"><Select value={f.method} onChange={on('method')}><option value="cash">Cash</option><option value="transfer">Transfer</option><option value="card">Card</option></Select></Field>}
         {suppliers.length > 0 && <Field label="Paid to"><Select value={f.supplier_id} onChange={on('supplier_id')}><option value="">Not a supplier</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
         <Field label="Details" className="col-span-2"><Input value={f.description} onChange={on('description')} placeholder={money ? 'Optional' : 'What was it for?'} required={!money} /></Field>
-        <Field label="Photo or PDF of the receipt" className="col-span-2"><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFile(e.target.files[0] || null)} className="text-[13px]" /></Field>
-        {money && !preset?.recurring_id && <label className="col-span-2 text-[13px] flex gap-2 items-center"><input type="checkbox" checked={f.own} onChange={(e) => setF({ ...f, own: e.target.checked })} className="w-4 h-4 accent-[var(--violet)]" />I paid with my own money and want it back</label>}
+        <Field label="Photo or PDF of the receipt" className="col-span-2"><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFile(e.target.files[0] || null)} className="text-[14px]" /></Field>
+        {money && !preset?.recurring_id && <label className="col-span-2 text-[14px] flex gap-2 items-center"><input type="checkbox" checked={f.own} onChange={(e) => setF({ ...f, own: e.target.checked })} className="w-4 h-4 accent-[var(--violet)]" />I paid with my own money and want it back</label>}
         <div className="col-span-2"><ErrorText>{error}</ErrorText><SaveBar busy={busy} label={money ? 'Save' : 'Send claim'} onCancel={onClose} /></div>
       </form>
     </Modal>

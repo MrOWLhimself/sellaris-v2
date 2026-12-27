@@ -10,7 +10,7 @@ import { addDays, daysBetween, fmtDate, longDay, naira, today } from '@/lib/form
 import { Button } from '@/components/ui/Button'
 import { Input, Select, Textarea } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
-import { DataTable, ErrorText, Field, GoodText, Heading, Loading, Modal, Muted, PageIntro, SaveBar, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
+import { DataTable, ErrorText, Field, GoodText, Heading, Loading, Modal, Muted, PageIntro, SaveBar, Stage, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
 import { CustomerPicker } from '@/components/CustomerPicker'
 import { DayPicker } from '@/components/DayPicker'
 import { ReceiptSheet } from '@/components/ReceiptSheet'
@@ -35,8 +35,7 @@ export default function Rooms() {
   const tabs = [['now', 'Today'], ['calendar', 'Calendar'], ['list', 'Bookings'], ...(setup ? [['setup', 'Rooms and prices'], ['online', 'Online booking']] : [])]
   return (
     <div>
-      <div className="flex flex-wrap justify-between gap-3 mb-4"><h1 className="font-display text-[28px] leading-tight font-semibold">Rooms</h1>{d.rooms.length > 0 && <Button variant="primary" onClick={() => setEditing({})}>New booking</Button>}</div>
-      <div className="flex flex-wrap gap-2 mb-6">{tabs.map(([k, l]) => <Button key={k} aria-pressed={tab === k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>{l}</Button>)}</div>
+      <Stage title="Rooms" action={d.rooms.length > 0 && <Button variant="primary" onClick={() => setEditing({})}>New booking</Button>} tabs={<div className="flex flex-wrap gap-2">{tabs.map(([k, l]) => <Button key={k} aria-pressed={tab === k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>{l}</Button>)}</div>} />
       <ErrorText>{error}</ErrorText>
       {!d.rooms.length && !['setup', 'online'].includes(tab) ? <div className="panel p-6 max-w-[560px] text-[14px]"><p className="mb-4">Add the kinds of room you have, then each room by its number.</p>{setup ? <Button variant="primary" onClick={() => setTab('setup')}>Add rooms</Button> : <Muted>Ask the owner to add them.</Muted>}</div>
         : tab === 'now' ? <Now d={d} reload={reload} onOpen={setOpen} /> : tab === 'calendar' ? <Calendar {...{ d, from, setFrom }} onOpen={setOpen} onNew={setEditing} /> : tab === 'list' ? <List onOpen={(s) => { setFrom(s.arrive); setOpen(s.id) }} /> : tab === 'setup' ? <Setup d={d} reload={reload} /> : <Online />}
@@ -58,8 +57,8 @@ function Now({ d, reload, onOpen }) {
     <div>
       <ErrorText>{error}</ErrorText>
       <div className="grid md:grid-cols-2 gap-5 mb-8">
-        <section><Heading>Arriving</Heading><div className="panel divide-y divide-[var(--line)]">{coming.length ? coming.map((s) => line(s, s.arrive < d.today ? <Badge tone="warning">Expected {fmtDate(s.arrive)}</Badge> : <span className="text-[13px] font-medium text-[var(--violet)]">Check in</span>)) : <Muted className="block p-4">Nobody else is expected today.</Muted>}</div></section>
-        <section><Heading>Leaving</Heading><div className="panel divide-y divide-[var(--line)]">{leaving.length ? leaving.map((s) => line(s, s.leave < d.today ? <Badge tone="danger">Should have left</Badge> : Number(s.owed) > 0 ? <span className="text-[13px]">Owes {naira(s.owed)}</span> : <Badge tone="success">Paid</Badge>)) : <Muted className="block p-4">Nobody is due to leave today.</Muted>}</div></section>
+        <section><Heading>Arriving</Heading><div className="panel divide-y divide-[var(--line)]">{coming.length ? coming.map((s) => line(s, s.arrive < d.today ? <Badge tone="warning">Expected {fmtDate(s.arrive)}</Badge> : <span className="text-[14px] font-medium text-[var(--violet)]">Check in</span>)) : <Muted className="block p-4">Nobody else is expected today.</Muted>}</div></section>
+        <section><Heading>Leaving</Heading><div className="panel divide-y divide-[var(--line)]">{leaving.length ? leaving.map((s) => line(s, s.leave < d.today ? <Badge tone="danger">Should have left</Badge> : Number(s.owed) > 0 ? <span className="text-[14px]">Owes {naira(s.owed)}</span> : <Badge tone="success">Paid</Badge>)) : <Muted className="block p-4">Nobody is due to leave today.</Muted>}</div></section>
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3"><Heading className="mb-0!">All rooms</Heading><Muted>{count((r) => r.stay_id)} with guests, {count((r) => !r.stay_id && r.status === 'clean')} ready, {count((r) => !r.stay_id && r.status === 'dirty')} to clean{count((r) => r.status === 'blocked') > 0 && `, ${count((r) => r.status === 'blocked')} closed`}</Muted></div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">{d.rooms.map((r) => {
@@ -68,8 +67,8 @@ function Now({ d, reload, onOpen }) {
           <article key={r.id} className="panel p-4" style={{ borderLeft: `5px solid var(--${s ? 'violet' : { clean: 'success', dirty: 'warning', blocked: 'danger' }[r.status]})` }}>
             <div className="flex justify-between items-baseline"><span className="text-[19px] font-semibold">{r.name}</span><Muted>{r.type}</Muted></div>
             {s ? <button type="button" className="text-left w-full mt-1" onClick={() => onOpen(s.id)}><span className="block text-[14px] font-medium truncate">{s.name}</span><Muted>Until {fmtDate(s.leave).replace(/ \d{4}$/, '')}</Muted></button>
-              : <p className="text-[13.5px] mt-1">{r.status === 'clean' ? 'Ready' : r.status === 'dirty' ? `To clean${r.cleaner ? `, ${r.cleaner}` : ''}` : `Closed${r.note ? `, ${r.note}` : ''}`}</p>}
-            <div className="flex gap-3 mt-3 text-[13px] text-[var(--violet)]">{r.status !== 'clean' && <button type="button" disabled={busy} onClick={() => set(r, 'clean')}>{r.status === 'blocked' ? 'Open again' : 'Mark clean'}</button>}{r.status === 'clean' && <button type="button" disabled={busy} onClick={() => set(r, 'dirty')}>Needs cleaning</button>}{!s && r.status !== 'blocked' && <button type="button" onClick={() => setBlock(r)}>Close</button>}</div>
+              : <p className="text-[14.5px] mt-1">{r.status === 'clean' ? 'Ready' : r.status === 'dirty' ? `To clean${r.cleaner ? `, ${r.cleaner}` : ''}` : `Closed${r.note ? `, ${r.note}` : ''}`}</p>}
+            <div className="flex gap-3 mt-3 text-[14px] text-[var(--violet)]">{r.status !== 'clean' && <button type="button" disabled={busy} onClick={() => set(r, 'clean')}>{r.status === 'blocked' ? 'Open again' : 'Mark clean'}</button>}{r.status === 'clean' && <button type="button" disabled={busy} onClick={() => set(r, 'dirty')}>Needs cleaning</button>}{!s && r.status !== 'blocked' && <button type="button" onClick={() => setBlock(r)}>Close</button>}</div>
           </article>)
       })}</div>
       {block && <Block r={block} onClose={() => setBlock(null)} onDone={() => { setBlock(null); reload() }} />}
@@ -91,11 +90,11 @@ function Calendar({ d, from, setFrom, onOpen, onNew }) {
   return (
     <div>
       <div className="mb-4"><DayPicker day={from} onChange={setFrom} step={7} /></div>
-      <div className="panel overflow-x-auto"><div className="min-w-[900px] text-[12.5px]">
+      <div className="panel overflow-x-auto"><div className="min-w-[900px] text-[13.5px]">
         <div className="grid" style={{ gridTemplateColumns: '120px repeat(14, 1fr)' }}><div />{days.map((x) => <div key={x} className={`py-2.5 text-center border-l border-[var(--line)] ${x === d.today ? 'font-semibold text-[var(--violet)]' : 'text-[var(--ink-text-muted)]'}`}>{new Date(`${x}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short' })}<span className="block text-[14px]">{Number(x.slice(8))}</span></div>)}</div>
         {rows.map((r) => (
           <div key={r.key} className="grid items-stretch border-t border-[var(--line)] min-h-11" style={{ gridTemplateColumns: '120px repeat(14, 1fr)' }}>
-            <div className="px-3 py-2" style={{ gridColumn: 1, gridRow: 1 }}><span className="font-semibold text-[13.5px]">{r.name}</span><Muted className="block text-[12px]">{r.type.name}</Muted></div>
+            <div className="px-3 py-2" style={{ gridColumn: 1, gridRow: 1 }}><span className="font-semibold text-[14.5px]">{r.name}</span><Muted className="block text-[13px]">{r.type.name}</Muted></div>
             {days.map((x, i) => <button key={x} type="button" disabled={!r.room || x < d.today} aria-label={`Book ${r.name} from ${longDay(x)}`} style={{ gridColumn: i + 2, gridRow: 1 }} className="border-l border-[var(--line)] enabled:hover:bg-[var(--surface-2)]" onClick={() => onNew({ type_id: r.type.id, room_id: r.room.id, arrive: x })} />)}
             {r.stays.map((s) => <button key={s.id} type="button" onClick={() => onOpen(s.id)} style={bar(s)} className={`z-10 m-1 px-2 rounded-[var(--radius-sm)] text-left truncate font-medium ${s.status === 'in' ? 'bg-[var(--violet)] text-white' : s.status === 'out' ? 'bg-[var(--surface-3)] text-[var(--ink-text-muted)]' : 'bg-[var(--info-bg)] text-[var(--info)]'}`}>{s.name}</button>)}
           </div>))}
@@ -132,8 +131,8 @@ function Stay({ s, d, reload, onClose, onEdit }) {
   return (
     <Modal title={s.name} onClose={onClose}>
       <div className="flex justify-between gap-3 mb-4 text-[14px]"><div><div className="font-medium">{fmtDate(s.arrive)} to {fmtDate(s.leave)}</div><Muted className="block">{nightText(nights(s))}, {s.guests === 1 ? '1 guest' : `${s.guests} guests`}, {naira(s.price)} a night</Muted><Muted className="block">{s.room ? `Room ${s.room}, ` : ''}{s.type}{s.phone && `, ${s.phone}`}</Muted></div><Badge tone={STAY[s.status][1]}>{STAY[s.status][0]}</Badge></div>
-      {s.note && <p className="text-[13.5px] mb-3">“{s.note}”</p>}
-      {s.bills.length > 0 && <ul className="border-y border-[var(--line)] divide-y divide-[var(--line)] mb-4 text-[13.5px]">{s.bills.map((b) => <li key={b.id}><button type="button" className="w-full flex justify-between py-2.5 text-left" onClick={() => setReceipt(b.id)}><span className="text-[var(--violet)]">Receipt {b.receipt_no}</span><span>{b.status === 'settled' ? 'Paid' : b.status === 'on_account' ? 'On account' : 'Open'}, {naira(b.total)}</span></button></li>)}{Number(s.owed) > 0 && <li className="flex justify-between py-2.5 font-semibold"><span>Left to pay</span><span>{naira(s.owed)}</span></li>}</ul>}
+      {s.note && <p className="text-[14.5px] mb-3">“{s.note}”</p>}
+      {s.bills.length > 0 && <ul className="border-y border-[var(--line)] divide-y divide-[var(--line)] mb-4 text-[14.5px]">{s.bills.map((b) => <li key={b.id}><button type="button" className="w-full flex justify-between py-2.5 text-left" onClick={() => setReceipt(b.id)}><span className="text-[var(--violet)]">Receipt {b.receipt_no}</span><span>{b.status === 'settled' ? 'Paid' : b.status === 'on_account' ? 'On account' : 'Open'}, {naira(b.total)}</span></button></li>)}{Number(s.owed) > 0 && <li className="flex justify-between py-2.5 font-semibold"><span>Left to pay</span><span>{naira(s.owed)}</span></li>}</ul>}
       <ErrorText>{error}</ErrorText><GoodText>{said}</GoodText>
       {!act && <div className="flex flex-wrap gap-2">
         {s.status === 'booked' && <><Button variant="primary" onClick={() => start('in')}>Check in</Button><Button disabled={busy} onClick={bill}>{s.bills.length ? 'Open the bill' : 'Take a deposit'}</Button></>}
@@ -142,7 +141,7 @@ function Stay({ s, d, reload, onClose, onEdit }) {
       </div>}
       {['in', 'move'].includes(act) && <form className="p-4 rounded-[var(--radius)] bg-[var(--surface-2)]" onSubmit={(e) => { e.preventDefault(); run(() => rpc(act === 'in' ? 'stay_check_in' : 'stay_move', { p_id: s.id, p_room_id: room }), act === 'in' ? 'Checked in.' : 'Moved to the new room.') }}>{pick}{!free.length && <Muted className="block mt-2">No room is clean and empty right now.</Muted>}{act === 'move' && <Muted className="block mt-2">The price for each night stays the same.</Muted>}<SaveBar busy={busy} label={act === 'in' ? 'Check in' : 'Move guest'} onCancel={() => setAct(null)} /></form>}
       {act === 'add' && <form className="p-4 rounded-[var(--radius)] bg-[var(--surface-2)]" onSubmit={(e) => { e.preventDefault(); run(() => rpc('stay_add', { p_id: s.id, p_name: extra.name, p_price: Number(extra.price) }), 'Added to the bill.').then((ok) => ok && setExtra({ name: '', price: '' })) }}><div className="grid grid-cols-2 gap-3"><Field label="What for?"><Input value={extra.name} minLength={2} maxLength={100} onChange={(e) => setExtra({ ...extra, name: e.target.value })} placeholder="e.g. Laundry" required /></Field><Field label="Amount"><Input type="number" min="1" step="any" value={extra.price} onChange={(e) => setExtra({ ...extra, price: e.target.value })} required /></Field></div><Muted className="block mt-2">For food and drinks, sell at the till and choose “Put on a room” on the receipt.</Muted><SaveBar busy={busy} label="Add to bill" onCancel={() => setAct(null)} /></form>}
-      {s.status === 'booked' && !act && <div className="mt-4"><ShareLink url={appLink(`/room/${s.token}`)} phone={s.phone} text={`Hello ${s.name}, your booking at ${staff.businessName}:`} whatsapp="Send booking on WhatsApp" /><div className="flex gap-5 mt-4 text-[13px]"><button type="button" disabled={busy} className="text-[var(--danger)]" onClick={() => window.confirm('Cancel this booking?') && run(() => rpc('stay_status', { p_id: s.id, p_status: 'cancelled' }))}>Cancel booking</button>{s.arrive <= d.today && <button type="button" disabled={busy} className="text-[var(--violet)]" onClick={() => run(() => rpc('stay_status', { p_id: s.id, p_status: 'no_show' }))}>They did not come</button>}</div></div>}
+      {s.status === 'booked' && !act && <div className="mt-4"><ShareLink url={appLink(`/room/${s.token}`)} phone={s.phone} text={`Hello ${s.name}, your booking at ${staff.businessName}:`} whatsapp="Send booking on WhatsApp" /><div className="flex gap-5 mt-4 text-[14px]"><button type="button" disabled={busy} className="text-[var(--danger)]" onClick={() => window.confirm('Cancel this booking?') && run(() => rpc('stay_status', { p_id: s.id, p_status: 'cancelled' }))}>Cancel booking</button>{s.arrive <= d.today && <button type="button" disabled={busy} className="text-[var(--violet)]" onClick={() => run(() => rpc('stay_status', { p_id: s.id, p_status: 'no_show' }))}>They did not come</button>}</div></div>}
       {receipt && <ReceiptSheet orderId={receipt} onClose={() => { setReceipt(null); reload() }} />}
     </Modal>
   )
@@ -212,7 +211,7 @@ function TypeForm({ t, onClose, onDone }) {
       <Field label="Name"><Input value={f.name} minLength={2} maxLength={60} onChange={on('name')} placeholder="e.g. Standard, Deluxe" required /></Field>
       <div className="grid grid-cols-2 gap-4"><Field label="Price a night"><Input type="number" min="0" step="any" value={f.price} onChange={on('price')} required /></Field><Field label="How many people?"><Input type="number" min="1" max="20" value={f.sleeps} onChange={on('sleeps')} required /></Field></div>
       <Field label="About the room"><Textarea rows={2} maxLength={500} value={f.description} onChange={on('description')} placeholder="e.g. Queen bed, AC, hot water, breakfast for two" /></Field>
-      <Field label="Picture" hint="Shown to guests who book online. Up to 1 MB; bigger photos are made smaller."><input type="file" accept="image/jpeg,image/png,image/webp" className="text-[13.5px]" onChange={async (e) => { const x = e.target.files?.[0]; if (x) try { setFile(await shrinkPicture(x)) } catch (er) { setError(er.message) } }} /></Field>
+      <Field label="Picture" hint="Shown to guests who book online. Up to 1 MB; bigger photos are made smaller."><input type="file" accept="image/jpeg,image/png,image/webp" className="text-[14.5px]" onChange={async (e) => { const x = e.target.files?.[0]; if (x) try { setFile(await shrinkPicture(x)) } catch (er) { setError(er.message) } }} /></Field>
       {f.image_url && !file && <img src={f.image_url} alt="" className="w-40 rounded-[var(--radius)]" />}
       <div><ErrorText>{error}</ErrorText><SaveBar busy={busy} onCancel={onClose} /></div></form></Modal>
   )
@@ -237,7 +236,7 @@ function RoomForm({ r, types, onClose, onDone }) {
       <Field label="Kind of room"><Select value={f.type_id} onChange={(e) => setF({ ...f, type_id: e.target.value })}>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>
       <Field label="Who cleans it?" hint="They see it in My work when a guest leaves."><Select value={f.cleaner_id} onChange={(e) => setF({ ...f, cleaner_id: e.target.value })}><option value="">Nobody chosen</option>{(people || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
       <div><ErrorText>{error}</ErrorText><SaveBar busy={busy} label={r.id ? 'Save' : 'Add rooms'} onCancel={onClose} /></div>
-      {r.id && <button type="button" className="text-left text-[13px] text-[var(--danger)]" disabled={busy} onClick={remove}>Take off the list</button>}</form></Modal>
+      {r.id && <button type="button" className="text-left text-[14px] text-[var(--danger)]" disabled={busy} onClick={remove}>Take off the list</button>}</form></Modal>
   )
 }
 

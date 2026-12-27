@@ -12,12 +12,12 @@ export function Tabs({ tabs }) {
     if (on) bar.current.scrollLeft = on.offsetLeft - bar.current.clientWidth / 2 + on.clientWidth / 2
   }, [pathname])
   return (
-    <div ref={bar} className="no-print relative flex gap-1 mb-6 border-b border-[var(--line)] overflow-x-auto">
+    <div ref={bar} className="no-print no-bar relative flex md:flex-wrap gap-1 mb-6 [.on-night_&]:mb-0 -mx-1 px-1 overflow-x-auto">
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end={tab.end}
-          className={({ isActive }) => `px-3.5 py-3 text-[13.5px] border-b-2 -mb-px transition-colors whitespace-nowrap ${isActive
-            ? 'border-[var(--violet)] text-[var(--violet)] font-semibold'
-            : 'border-transparent text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'}`}>
+          className={({ isActive }) => `px-3.5 h-10 flex items-center rounded-[var(--radius)] text-[14.5px] transition-colors whitespace-nowrap ${isActive
+            ? 'bg-[var(--fill)] text-[var(--on-fill)] font-semibold'
+            : 'text-[var(--ink-text-muted)] font-medium hover:text-[var(--ink-text)] hover:bg-[var(--surface-2)]'}`}>
           {tab.label}
         </NavLink>
       ))}
@@ -36,10 +36,10 @@ export function Toggle({ checked, onChange, label, disabled }) {
 
 export function ToggleRow({ title, desc, ...toggle }) {
   return (
-    <div className="flex items-center justify-between gap-4 p-4 panel mb-2">
+    <div className="flex items-center justify-between gap-4 px-5 py-4 panel mb-2.5">
       <div>
-        <div className="text-[13.5px] font-medium">{title}</div>
-        {desc && <div className="text-[12px] text-[var(--ink-text-muted)]">{desc}</div>}
+        <div className="text-[15px] font-semibold">{title}</div>
+        {desc && <div className="text-[13px] text-[var(--ink-text-muted)]">{desc}</div>}
       </div>
       <Toggle label={title} {...toggle} />
     </div>
@@ -50,9 +50,9 @@ export function ToggleRow({ title, desc, ...toggle }) {
 export function Field({ label, hint, className = '', children }) {
   return (
     <label className={`block ${className}`}>
-      <span className="block text-[13px] font-medium mb-1.5">{label}</span>
+      <span className="block text-[14px] font-semibold mb-1.5">{label}</span>
       {children}
-      {hint && <span className="block text-[12px] text-[var(--ink-text-muted)] mt-1">{hint}</span>}
+      {hint && <span className="block text-[13px] text-[var(--ink-text-muted)] mt-1">{hint}</span>}
     </label>
   )
 }
@@ -70,9 +70,9 @@ export function Modal({ title, onClose, children, wide }) {
     <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { if (e.target !== ref.current) return; e.preventDefault(); onClose() }}
       onMouseDown={(e) => { if (e.target === ref.current) onClose() }}
       className={`m-auto w-[calc(100%-24px)] ${wide ? 'max-w-[760px]' : 'max-w-[480px]'} max-h-[92dvh] overflow-auto rounded-[var(--radius-lg)] bg-[var(--surface)] text-[var(--ink-text)] p-0 shadow-[var(--shadow-lift)] backdrop:bg-[#1B0D35]/55`}>
-      <div className="p-5 md:p-6">
+      <div className="p-5 md:p-7">
         <div className="no-print flex items-start justify-between gap-4 mb-4">
-          <h2 id={id} className="font-display text-[22px] font-semibold leading-tight">{title}</h2>
+          <h2 id={id} className="font-display text-[26px] font-semibold leading-tight">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 -mr-1 rounded-full hover:bg-[var(--surface-2)] text-[var(--ink-text-muted)]">✕</button>
         </div>
         {children}
@@ -81,19 +81,36 @@ export function Modal({ title, onClose, children, wide }) {
   )
 }
 
-export const ErrorText = ({ children }) => (children ? <p role="alert" className="text-[13px] text-[var(--danger)] mb-4">{children}</p> : null)
-export const GoodText = ({ children }) => (children ? <p role="status" className="text-[13px] text-[var(--success)] mb-4">{children}</p> : null)
-export const Loading = () => <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
+export const ErrorText = ({ children }) => (children ? <p role="alert" className="text-[14px] text-[var(--danger)] mb-4">{children}</p> : null)
+export const GoodText = ({ children }) => (children ? <p role="status" className="text-[14px] text-[var(--success)] mb-4">{children}</p> : null)
+export const Loading = () => <p className="loading flex items-center gap-2.5 text-[14px] text-[var(--ink-text-muted)]"><span aria-hidden="true" className="w-4 h-4 rounded-full border-2 border-[var(--violet)]/25 border-t-[var(--violet)] animate-spin" />Loading…</p>
 export const Panel = ({ className = '', ...p }) => <div className={`panel ${className}`} {...p} />
-export const Heading = ({ children, className = '' }) => <h2 className={`text-[15px] font-semibold mb-3 ${className}`}>{children}</h2>
-export const Muted = ({ children, className = '' }) => <span className={`text-[12px] text-[var(--ink-text-muted)] ${className}`}>{children}</span>
+export const Heading = ({ children, className = '' }) => <h2 className={`font-display text-[21px] font-semibold leading-tight mb-3.5 ${className}`}>{children}</h2>
+export const Muted = ({ children, className = '' }) => <span className={`text-[13px] text-[var(--ink-text-muted)] ${className}`}>{children}</span>
+
+// The top of every page: title, what it is for, its main button and its tabs.
+export function Stage({ title, note, action, tabs, children }) {
+  return (
+    <header className="stage on-night no-print">
+      <div className="flex flex-wrap justify-between items-end gap-x-6 gap-y-4">
+        <div className="max-w-[640px]">
+          <h1 className="font-display text-[32px] md:text-[42px] font-semibold leading-[1.05] tracking-[-0.035em] text-balance">{title}</h1>
+          {note && <p className="text-[14.5px] md:text-[15px] text-[var(--ink-text-muted)] mt-2">{note}</p>}
+        </div>
+        {action && <div className="flex flex-wrap gap-2">{action}</div>}
+      </div>
+      {tabs && <div className="mt-5">{tabs}</div>}
+      {children}
+    </header>
+  )
+}
 
 export function PageIntro({ title, children, action }) {
+  if (title) return <Stage title={title} note={children} action={action} />
   return (
     <div className="no-print flex flex-wrap justify-between items-start gap-3 mb-4">
       <div className="max-w-[640px]">
-        {title && <h1 className="font-display text-[26px] font-semibold leading-tight mb-1.5">{title}</h1>}
-        <p className="text-[13px] text-[var(--ink-text-muted)]">{children}</p>
+        <p className="text-[14.5px] text-[var(--ink-text-muted)]">{children}</p>
       </div>
       {action}
     </div>
@@ -102,27 +119,27 @@ export function PageIntro({ title, children, action }) {
 
 // columns: [{ label, get: row => node, right }]
 export function DataTable({ columns, rows, empty, onRow, foot }) {
-  if (!rows.length) return <Panel className="p-5 text-[13px] text-[var(--ink-text-muted)]">{empty}</Panel>
+  if (!rows.length) return <Panel className="px-6 py-8 text-[14.5px] text-[var(--ink-text-muted)]">{empty}</Panel>
   return (
     <Panel className="overflow-x-auto">
-      <table className="w-full text-[13px]">
+      <table className="w-full text-[14.5px] max-md:min-w-(--wide)" style={{ '--wide': `${columns.length * 112}px` }}>
         <thead>
-          <tr className="border-b border-[var(--line-strong)]">
-            {columns.map((c, i) => <th key={i} scope="col" className={`px-4 py-2.5 text-[12.5px] font-medium text-[var(--ink-text-muted)] whitespace-nowrap ${c.right ? 'text-right' : 'text-left'}`}>{c.label}</th>)}
+          <tr className="bg-[var(--surface-2)]">
+            {columns.map((c, i) => <th key={i} scope="col" className={`px-4 first:pl-5 last:pr-5 py-3 text-[13.5px] font-medium text-[var(--ink-text-muted)] whitespace-nowrap ${c.right ? 'text-right' : 'text-left'}`}>{c.label}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={r.id || i} className={`border-b border-[var(--line)] last:border-0 ${onRow ? 'cursor-pointer hover:bg-[var(--surface-2)]' : ''}`} onClick={onRow ? () => onRow(r) : undefined}>
               {columns.map((c, j) => (
-                <td key={j} className={`px-4 py-3 ${c.right ? 'text-right tabular-nums whitespace-nowrap' : ''}`}>
-                  {onRow && j === 0 ? <button type="button" className="text-left font-medium" onClick={(e) => { e.stopPropagation(); onRow(r) }}>{c.get(r)}</button> : c.get(r)}
+                <td key={j} className={`px-4 first:pl-5 last:pr-5 py-3.5 max-md:first:min-w-[124px] ${c.right ? 'text-right tabular-nums whitespace-nowrap' : ''}`}>
+                  {onRow && j === 0 ? <button type="button" className="text-left font-semibold" onClick={(e) => { e.stopPropagation(); onRow(r) }}>{c.get(r)}</button> : c.get(r)}
                 </td>
               ))}
             </tr>
           ))}
         </tbody>
-        {foot && <tfoot><tr className="border-t border-[var(--line-strong)] font-medium">{foot.map((f, i) => <td key={i} className={`px-4 py-3 ${columns[i]?.right ? 'text-right tabular-nums whitespace-nowrap' : ''}`}>{f}</td>)}</tr></tfoot>}
+        {foot && <tfoot><tr className="border-t border-[var(--line-strong)] font-medium">{foot.map((f, i) => <td key={i} className={`px-4 first:pl-5 last:pr-5 py-3.5 ${columns[i]?.right ? 'text-right tabular-nums whitespace-nowrap' : ''}`}>{f}</td>)}</tr></tfoot>}
       </table>
     </Panel>
   )

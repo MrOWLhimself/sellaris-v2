@@ -11,7 +11,7 @@ import { ErrorText, Field, Modal, Muted, useLoad, useSave } from '@/components/u
 
 const readSaved = (k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* private window */ } }
-export const PublicFrame = ({ children }) => <div className="min-h-screen bg-[var(--ink)] text-[var(--ink-text)] px-4 py-8"><div className="max-w-[620px] mx-auto">{children}<div className="flex items-center justify-center gap-2 text-[12px] text-[var(--ink-text-muted)] mt-12 pb-20">Powered by <Logo className="h-4" /></div></div></div>
+export const PublicFrame = ({ children }) => <div className="min-h-screen bg-[var(--ink)] text-[var(--ink-text)] px-4 py-8"><div className="max-w-[620px] mx-auto">{children}<div className="flex items-center justify-center gap-2 text-[13px] text-[var(--ink-text-muted)] mt-12 pb-20">Powered by <Logo className="h-4" /></div></div></div>
 
 export default function PublicMenu() {
   const { slug } = useParams()
@@ -45,17 +45,17 @@ export default function PublicMenu() {
         <h1 className="font-display text-[28px] font-medium">{shop.name}</h1>
         {shop.store?.address && <Muted className="block">{shop.store.address}</Muted>}
         {table && <p className="text-[14px] mt-2">You are ordering for <span className="font-medium">{table}</span>.</p>}
-        {shop.message && <p className="text-[13.5px] mt-3 p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">{shop.message}</p>}
+        {shop.message && <p className="text-[14.5px] mt-3 p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">{shop.message}</p>}
       </header>
       {shop.items.length === 0 && <Muted>There is nothing on this menu yet.</Muted>}
       {groups.map(([name, items]) => (
-        <section key={name} className="mb-8"><h2 className="text-[16px] font-medium mb-1">{name}</h2>
+        <section key={name} className="mb-8"><h2 className="font-display text-[19px] font-semibold mb-1">{name}</h2>
           <ul className="divide-y divide-[var(--line)]">{items.map((i) => {
             const out = i.variants.length ? i.variants.every((v) => v.out) : i.out
             return (
               <li key={i.id} className="flex items-center gap-3 py-3">
                 {i.look === 'image' && i.image_url ? <img src={i.image_url} alt="" loading="lazy" className="w-20 h-20 rounded-[var(--radius)] object-cover shrink-0" /> : <span aria-hidden="true" className="w-14 h-14 rounded-[var(--radius)] shrink-0 flex items-center justify-center text-[18px] text-white" style={{ backgroundColor: i.color || 'var(--violet)' }}>{i.name[0]?.toUpperCase()}</span>}
-                <div className="flex-1 min-w-0"><div className="text-[14.5px] font-medium">{i.name}</div>{i.description && <Muted className="block">{i.description}</Muted>}<div className="text-[13.5px] mt-0.5">{i.variants.length ? `From ${naira(Math.min(...i.variants.map((v) => v.price)))}` : naira(i.price)}</div></div>
+                <div className="flex-1 min-w-0"><div className="text-[14.5px] font-medium">{i.name}</div>{i.description && <Muted className="block">{i.description}</Muted>}<div className="text-[14.5px] mt-0.5">{i.variants.length ? `From ${naira(Math.min(...i.variants.map((v) => v.price)))}` : naira(i.price)}</div></div>
                 {out ? <Muted>Sold out</Muted> : shop.ordering && <Button size="sm" aria-label={`Add ${i.name}`} onClick={() => choose(i)}>Add</Button>}
               </li>)
           })}</ul></section>
@@ -85,8 +85,8 @@ function Choose({ item, onClose, onAdd }) {
   const row = 'flex items-center gap-3 py-2.5 text-[14px] cursor-pointer'
   return (
     <Modal title={item.name} onClose={onClose}>
-      {item.variants.length > 0 && <fieldset className="mb-5"><legend className="text-[13px] font-medium mb-1">Choose one</legend>{item.variants.map((v) => <label key={v.id} className={`${row} ${v.out ? 'opacity-50' : ''}`}><input type="radio" name="variant" disabled={v.out} checked={variant?.id === v.id} onChange={() => setVariant(v)} className="w-4 h-4 accent-[var(--violet)]" /><span className="flex-1">{v.label}{v.out ? ', sold out' : ''}</span>{naira(v.price)}</label>)}</fieldset>}
-      {item.groups.map((g) => <fieldset key={g.id} className="mb-5"><legend className="text-[13px] font-medium mb-1">{g.name} <Muted>{g.min > 0 ? (g.min === 1 ? 'Choose at least one' : `Choose at least ${g.min}`) : 'Optional'}</Muted></legend>{g.options.map((o) => <label key={o.id} className={row}><input type="checkbox" checked={!!picked[g.id]?.includes(o.id)} onChange={() => tick(g, o.id)} className="w-4 h-4 accent-[var(--violet)]" /><span className="flex-1">{o.name}</span>{Number(o.price) > 0 && `+${naira(o.price)}`}</label>)}</fieldset>)}
+      {item.variants.length > 0 && <fieldset className="mb-5"><legend className="text-[14px] font-medium mb-1">Choose one</legend>{item.variants.map((v) => <label key={v.id} className={`${row} ${v.out ? 'opacity-50' : ''}`}><input type="radio" name="variant" disabled={v.out} checked={variant?.id === v.id} onChange={() => setVariant(v)} className="w-4 h-4 accent-[var(--violet)]" /><span className="flex-1">{v.label}{v.out ? ', sold out' : ''}</span>{naira(v.price)}</label>)}</fieldset>}
+      {item.groups.map((g) => <fieldset key={g.id} className="mb-5"><legend className="text-[14px] font-medium mb-1">{g.name} <Muted>{g.min > 0 ? (g.min === 1 ? 'Choose at least one' : `Choose at least ${g.min}`) : 'Optional'}</Muted></legend>{g.options.map((o) => <label key={o.id} className={row}><input type="checkbox" checked={!!picked[g.id]?.includes(o.id)} onChange={() => tick(g, o.id)} className="w-4 h-4 accent-[var(--violet)]" /><span className="flex-1">{o.name}</span>{Number(o.price) > 0 && `+${naira(o.price)}`}</label>)}</fieldset>)}
       <Field label="Note"><Input value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder="Optional, e.g. no onions" /></Field>
       <div className="flex items-center gap-3 mt-5"><Stepper qty={qty} onChange={(q) => setQty(Math.max(q, 1))} name={item.name} />
         <Button variant="primary" className="flex-1" disabled={!ok} onClick={() => onAdd({ item_id: variant?.id || item.id, name: variant ? `${item.name}, ${variant.label}` : item.name, price, qty, options: extras.map((o) => o.id), extras: extras.map((o) => o.name), note: note.trim() })}>Add {naira(price * qty)}</Button></div>
@@ -116,8 +116,8 @@ function Checkout({ shop, slug, table, basket, setCart, sum, onClose }) {
   }
   return (
     <Modal title="Your order" onClose={onClose}>
-      <ul className="divide-y divide-[var(--line)] mb-4">{basket.map((c, i) => <li key={i} className="py-3 flex items-center justify-between gap-3 text-[14px]"><span className="min-w-0">{c.name}{c.extras?.length > 0 && <Muted className="block">{c.extras.join(', ')}</Muted>}{c.note && <Muted className="block">“{c.note}”</Muted>}<span className="block text-[13px]">{naira(c.price * c.qty)}</span></span><Stepper qty={c.qty} name={c.name} onChange={(q) => setQty(i, q)} /></li>)}</ul>
-      <div className="text-[13.5px] grid gap-1 mb-5">{fee > 0 && <div className="flex justify-between"><span>Delivery</span>{naira(fee)}</div>}{off > 0 && <div className="flex justify-between text-[var(--success)]"><span>Code {offer.code}</span>-{naira(off)}</div>}{vat > 0 && <div className="flex justify-between"><span>VAT</span>{naira(vat)}</div>}<div className="flex justify-between font-medium text-[16px]"><span>Total</span>{naira(total)}</div></div>
+      <ul className="divide-y divide-[var(--line)] mb-4">{basket.map((c, i) => <li key={i} className="py-3 flex items-center justify-between gap-3 text-[14px]"><span className="min-w-0">{c.name}{c.extras?.length > 0 && <Muted className="block">{c.extras.join(', ')}</Muted>}{c.note && <Muted className="block">“{c.note}”</Muted>}<span className="block text-[14px]">{naira(c.price * c.qty)}</span></span><Stepper qty={c.qty} name={c.name} onChange={(q) => setQty(i, q)} /></li>)}</ul>
+      <div className="text-[14.5px] grid gap-1 mb-5">{fee > 0 && <div className="flex justify-between"><span>Delivery</span>{naira(fee)}</div>}{off > 0 && <div className="flex justify-between text-[var(--success)]"><span>Code {offer.code}</span>-{naira(off)}</div>}{vat > 0 && <div className="flex justify-between"><span>VAT</span>{naira(vat)}</div>}<div className="flex justify-between font-medium text-[16px]"><span>Total</span>{naira(total)}</div></div>
       <form onSubmit={submit} className="grid gap-4">
         {kinds.length > 1 && <fieldset className="flex gap-2"><legend className="sr-only">How do you want it?</legend>{kinds.map((k) => <label key={k} className={`flex-1 text-center py-2.5 rounded-[var(--radius)] border text-[14px] cursor-pointer capitalize focus-within:outline-2 focus-within:outline-[var(--violet)] ${f.kind === k ? 'border-[var(--violet)] bg-[var(--surface-3)] font-medium' : 'border-[var(--line-strong)]'}`}><input type="radio" name="kind" className="sr-only" checked={f.kind === k} onChange={() => setF({ ...f, kind: k })} />{k}</label>)}</fieldset>}
         <Field label="Your name"><Input value={f.name} onChange={on('name')} autoComplete="name" minLength={2} maxLength={60} required /></Field>

@@ -45,11 +45,11 @@ export default function MyWork() {
       <GoodText>{said}</GoodText>
       {hasTool(staff, 'rosters') && <MyRoster />}
       {w.rooms.length > 0 && <section className="mb-7"><Heading>Rooms to clean</Heading><div className="grid gap-2">{w.rooms.map((r) => <Panel key={r.id} className="p-4 flex justify-between items-center gap-3"><div><div className="text-[16px] font-semibold">Room {r.name}</div><Muted>{r.type}{r.note && `. ${r.note}`}</Muted></div><Button variant="primary" disabled={busy} onClick={() => act(() => rpc('room_status', { p_id: r.id, p_status: 'clean' }))}>It is clean</Button></Panel>)}</div></section>}
-      {w.visits.length > 0 && <section className="mb-7"><Heading>Your bookings</Heading><div className="grid gap-2">{w.visits.map((v) => <Panel key={v.id} className="p-4 flex justify-between items-center gap-3"><div><div className="text-[14.5px] font-semibold">{clock12(v.starts_at)}, {v.name}</div><Muted className="block">{longDay(dayIn(v.starts_at))}. {v.services.map((s) => s.name).join(', ')}</Muted>{v.note && <p className="text-[13px] mt-1">“{v.note}”</p>}</div>{v.status === 'booked' ? <Button size="sm" disabled={busy} onClick={() => act(() => rpc('visit_status', { p_id: v.id, p_status: 'arrived' }))}>They are here</Button> : <Button size="sm" variant="primary" disabled={busy} onClick={() => act(() => rpc('visit_status', { p_id: v.id, p_status: 'done' }))}>Finished</Button>}</Panel>)}</div></section>}
+      {w.visits.length > 0 && <section className="mb-7"><Heading>Your bookings</Heading><div className="grid gap-2">{w.visits.map((v) => <Panel key={v.id} className="p-4 flex justify-between items-center gap-3"><div><div className="text-[14.5px] font-semibold">{clock12(v.starts_at)}, {v.name}</div><Muted className="block">{longDay(dayIn(v.starts_at))}. {v.services.map((s) => s.name).join(', ')}</Muted>{v.note && <p className="text-[14px] mt-1">“{v.note}”</p>}</div>{v.status === 'booked' ? <Button size="sm" disabled={busy} onClick={() => act(() => rpc('visit_status', { p_id: v.id, p_status: 'arrived' }))}>They are here</Button> : <Button size="sm" variant="primary" disabled={busy} onClick={() => act(() => rpc('visit_status', { p_id: v.id, p_status: 'done' }))}>Finished</Button>}</Panel>)}</div></section>}
       {w.jobs.length > 0 && <section className="mb-7"><Heading>Your jobs</Heading><div className="grid gap-3">{w.jobs.map((j) => (
         <Panel key={j.id} className="p-4"><div className="flex justify-between gap-3"><div><div className="text-[14.5px] font-semibold">{j.title}</div><Muted>Job {j.number}, {j.customer}</Muted></div><div className="text-right"><Badge tone={JOB[j.status][1]}>{JOB[j.status][0]}</Badge><div className="mt-1"><Due j={j} /></div></div></div>
-          {j.details && <p className="text-[13.5px] mt-2 whitespace-pre-wrap">{j.details}</p>}
-          {j.measurements.length > 0 && <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] mt-2">{j.measurements.map((m, i) => <div key={i}><dt className="inline text-[var(--ink-text-muted)]">{m.name} </dt><dd className="inline font-medium">{m.value}</dd></div>)}</dl>}
+          {j.details && <p className="text-[14.5px] mt-2 whitespace-pre-wrap">{j.details}</p>}
+          {j.measurements.length > 0 && <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[14px] mt-2">{j.measurements.map((m, i) => <div key={i}><dt className="inline text-[var(--ink-text-muted)]">{m.name} </dt><dd className="inline font-medium">{m.value}</dd></div>)}</dl>}
           {j.status !== 'ready' && <Button size="sm" variant="primary" className="mt-3" disabled={busy} onClick={() => act(() => rpc('move_job', { p_id: j.id, p_status: j.status === 'new' ? 'doing' : 'ready' }))}>{j.status === 'new' ? 'Start' : 'Mark ready'}</Button>}</Panel>))}</div></section>}
       <Heading>Recent hours</Heading>
       <div className="mb-7"><DataTable rows={w.attendance} empty="No hours recorded yet." columns={[
@@ -60,7 +60,7 @@ export default function MyWork() {
           <div className="flex justify-between items-center mb-3"><Heading className="mb-0!">Leave ({w.employee.leave_days - w.employee.leave_used} of {w.employee.leave_days} annual days left this year)</Heading><Button size="sm" onClick={() => setAsking(true)}>Ask for leave</Button></div>
           <div className="mb-7"><DataTable rows={w.leave} empty="No leave yet." columns={[
             { label: 'Type', get: (l) => <span className="capitalize">{l.kind}</span> }, { label: 'Dates', get: (l) => `${fmtDate(l.start_date)} to ${fmtDate(l.end_date)}` }, { label: 'Days', right: true, get: (l) => Number(l.days) },
-            { label: 'Status', get: (l) => <span className="flex gap-2 items-center"><Badge tone={LEAVE_TONE[l.status]}>{LEAVE_NAME[l.status]}</Badge>{l.status === 'pending' && <button className="text-[13px] text-[var(--violet)]" onClick={() => act(() => rpc('decide_leave', { p_id: l.id, p_status: 'cancelled' }))}>Cancel</button>}</span> },
+            { label: 'Status', get: (l) => <span className="flex gap-2 items-center"><Badge tone={LEAVE_TONE[l.status]}>{LEAVE_NAME[l.status]}</Badge>{l.status === 'pending' && <button className="text-[14px] text-[var(--violet)]" onClick={() => act(() => rpc('decide_leave', { p_id: l.id, p_status: 'cancelled' }))}>Cancel</button>}</span> },
           ]} /></div>
           <Heading>Payslips</Heading>
           <DataTable rows={w.payslips} onRow={setSlip} empty="No payslips yet." columns={[
@@ -69,11 +69,11 @@ export default function MyWork() {
         </>
       )}
       {hasTool(staff, 'appointments') && <section className="mt-7"><Heading>Your commission</Heading><Earned mine /></section>}
-      <div className="flex justify-between items-center mt-7 mb-3"><Heading className="mb-0!">Money you claimed back</Heading><Button size="sm" onClick={() => setClaiming(true)}>Claim money back</Button></div>
+      <div className="flex flex-wrap gap-2 justify-between items-center mt-7 mb-3"><Heading className="mb-0!">Money you claimed back</Heading><Button size="sm" onClick={() => setClaiming(true)}>Claim money back</Button></div>
       <DataTable rows={w.day.claims} empty="If you pay for something for the business, claim it here with a photo of the receipt." columns={[
         { label: 'What', get: (c) => c.description || c.category || 'Expense' }, { label: 'Date', get: (c) => fmtDate(c.expense_date) }, { label: 'Status', get: (c) => <Badge tone={c.repaid_on ? 'success' : 'warning'}>{c.repaid_on ? `Paid back ${fmtDate(c.repaid_on)}` : 'Approved, not paid yet'}</Badge> }, { label: 'Amount', right: true, get: (c) => naira(c.amount) },
       ]} />
-      {w.day.reviews.length > 0 && <div className="mt-7"><Heading>Your reviews</Heading><ul className="divide-y divide-[var(--line)] text-[13px]">{w.day.reviews.map((r) => <li key={r.id} className="py-3"><Review r={r} /></li>)}</ul></div>}
+      {w.day.reviews.length > 0 && <div className="mt-7"><Heading>Your reviews</Heading><ul className="divide-y divide-[var(--line)] text-[14px]">{w.day.reviews.map((r) => <li key={r.id} className="py-3"><Review r={r} /></li>)}</ul></div>}
       {claiming && <ExpenseForm preset={{ own: true }} onClose={() => setClaiming(false)} onDone={(now) => { setClaiming(false); setSaid(now ? 'Saved. It is now owed to you.' : WAITING); reload() }} />}
       {asking && <LeaveForm employees={[w.employee]} onClose={() => setAsking(false)} onDone={() => { setAsking(false); reload() }} />}
       {slip && <PayslipDialog slip={slip} month={slip.month} businessName={staff.businessName} onClose={() => setSlip(null)} />}

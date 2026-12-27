@@ -44,7 +44,7 @@ export default function Quotes() {
       <div className="flex flex-wrap items-center gap-2 mb-4">
         {[['quotes', 'Quotations'], ['invoices', 'Invoices']].map(([k, l]) => <Button key={k} aria-pressed={tab === k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>{l}</Button>)}
         <Input className="max-w-[260px]" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" placeholder="Customer, number or title" />
-        {tab === 'invoices' && owed > 0 && <span className="text-[13.5px] ml-auto">Still to be paid: <span className="font-semibold">{naira(owed)}</span></span>}
+        {tab === 'invoices' && owed > 0 && <span className="text-[14.5px] ml-auto">Still to be paid: <span className="font-semibold">{naira(owed)}</span></span>}
       </div>
       <ErrorText>{error}</ErrorText>
       {loading ? <Loading /> : <DataTable rows={rows} onRow={(x) => setOpen(x.id)} empty={s ? 'Nothing matches.' : tab === 'quotes' ? 'No quotations yet.' : 'No invoices yet. Open an accepted quotation and turn it into an invoice.'} columns={[
@@ -74,14 +74,14 @@ function One({ q, reload, onClose, onEdit, onInvoiced }) {
   const [state, tone] = stateOf(q)
   return (
     <Modal title={invoiced ? `Invoice ${q.receipt_no}` : `Quotation ${q.number}`} onClose={onClose}>
-      <div className="flex justify-between gap-3 mb-4 text-[13.5px]"><div><div className="font-medium">{q.customer}</div>{q.title && <Muted>{q.title}</Muted>}</div><Badge tone={tone}>{state}</Badge></div>
-      <ul className="border-y border-[var(--line)] divide-y divide-[var(--line)] text-[13.5px] mb-3">{q.lines.map((l, i) => <li key={i} className="py-2 flex justify-between gap-3"><span>{Number(l.qty)} × {l.name}</span><span className="tabular-nums">{naira(l.qty * l.price)}</span></li>)}</ul>
-      <div className="text-[13.5px] grid gap-1 mb-4">{Number(q.totals.discount) > 0 && <Row l="Discount" v={-q.totals.discount} />}{Number(q.totals.vat) > 0 && <Row l="VAT" v={q.totals.vat} />}<div className="font-semibold text-[16px]"><Row l="Total" v={totalOf(q)} /></div>{invoiced && Number(q.paid) > 0 && <><Row l="Paid" v={q.paid} /><Row l="Left to pay" v={totalOf(q) - q.paid} /></>}</div>
-      {q.answered_by && <p className="text-[13px] mb-4">{q.status === 'declined' ? 'Declined' : 'Accepted'} by {q.answered_by.replace(/^Marked by /, '')}, {fmtDate(q.answered_at)}{q.reason ? `. “${q.reason}”` : ''}</p>}
+      <div className="flex justify-between gap-3 mb-4 text-[14.5px]"><div><div className="font-medium">{q.customer}</div>{q.title && <Muted>{q.title}</Muted>}</div><Badge tone={tone}>{state}</Badge></div>
+      <ul className="border-y border-[var(--line)] divide-y divide-[var(--line)] text-[14.5px] mb-3">{q.lines.map((l, i) => <li key={i} className="py-2 flex justify-between gap-3"><span>{Number(l.qty)} × {l.name}</span><span className="tabular-nums">{naira(l.qty * l.price)}</span></li>)}</ul>
+      <div className="text-[14.5px] grid gap-1 mb-4">{Number(q.totals.discount) > 0 && <Row l="Discount" v={-q.totals.discount} />}{Number(q.totals.vat) > 0 && <Row l="VAT" v={q.totals.vat} />}<div className="font-semibold text-[16px]"><Row l="Total" v={totalOf(q)} /></div>{invoiced && Number(q.paid) > 0 && <><Row l="Paid" v={q.paid} /><Row l="Left to pay" v={totalOf(q) - q.paid} /></>}</div>
+      {q.answered_by && <p className="text-[14px] mb-4">{q.status === 'declined' ? 'Declined' : 'Accepted'} by {q.answered_by.replace(/^Marked by /, '')}, {fmtDate(q.answered_at)}{q.reason ? `. “${q.reason}”` : ''}</p>}
       <ErrorText>{error}</ErrorText><GoodText>{said}</GoodText>
       <ShareLink url={appLink(`/quote/${q.token}`)} phone={q.phone} onUse={sent} text={invoiced ? `Hello ${q.customer}, here is invoice ${q.receipt_no} from ${staff.businessName}, ${naira(totalOf(q) - q.paid)}, due ${fmtDate(q.due_date)}:` : `Hello ${q.customer}, here is your quotation from ${staff.businessName}:`} />
       <div className="flex flex-wrap gap-2 mt-3">
-        {q.status !== 'draft' && <a className="inline-flex items-center h-9 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[13px] font-semibold" href={appLink(`/quote/${q.token}`)} target="_blank" rel="noreferrer">Open and print</a>}
+        {q.status !== 'draft' && <a className="inline-flex items-center h-9 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-semibold" href={appLink(`/quote/${q.token}`)} target="_blank" rel="noreferrer">Open and print</a>}
         {!invoiced && <Button size="sm" onClick={onEdit}>Edit</Button>}
         {['sent', 'declined'].includes(q.status) && <Button size="sm" disabled={busy} onClick={() => run(() => rpc('quote_status', { p_id: q.id, p_status: 'accepted' }))}>Mark as accepted</Button>}
         {invoiced && <Button size="sm" onClick={() => setReceipt(true)}>{q.order_status === 'on_account' ? 'Record a payment' : 'Receipt'}</Button>}
@@ -144,7 +144,7 @@ function QuoteForm({ quote, onClose, onDone }) {
         </div>
         <div className="grid grid-cols-2 gap-4"><Field label="Discount in naira"><Input type="number" min="0" step="any" value={f.discount} onChange={(e) => setF({ ...f, discount: e.target.value })} placeholder="0" /></Field><Field label="Good until"><Input type="date" value={f.valid_until} onChange={(e) => setF({ ...f, valid_until: e.target.value })} /></Field></div>
         <Field label="Note to the customer"><Textarea rows={2} maxLength={1000} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Half payment before we start. Ready in two weeks." /></Field>
-        <div className="flex justify-between items-baseline text-[13.5px]"><span>Total{t.vat > 0 && `, with ${naira(t.vat)} VAT`}</span><span className="text-[22px] font-semibold tabular-nums">{naira(t.total)}</span></div>
+        <div className="flex justify-between items-baseline text-[14.5px]"><span>Total{t.vat > 0 && `, with ${naira(t.vat)} VAT`}</span><span className="text-[22px] font-semibold tabular-nums">{naira(t.total)}</span></div>
         <div><ErrorText>{error}</ErrorText><SaveBar busy={busy} label="Save quotation" onCancel={onClose} /></div>
       </form>
     </Modal>

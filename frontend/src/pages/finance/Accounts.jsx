@@ -31,7 +31,7 @@ export default function Accounts() {
 
   const rows = data ? build(view, data) : []
   const sheet = (
-    <table className="w-full text-[13.5px] max-w-[720px]">
+    <table className="w-full text-[14.5px] max-w-[720px]">
       <tbody>
         {rows.map((r, i) => {
           if (r.head) return <tr key={i}><th colSpan={2} className="text-left font-medium text-[15px] pt-5 pb-1.5">{r.head}</th></tr>
@@ -57,8 +57,8 @@ export default function Accounts() {
         <Button disabled={!rows.length} onClick={() => downloadCsv(`${view}-${to}.csv`, [VIEWS[view], period], rows.map((r) => (r.head ? [r.head] : [r.label, ...r.cells])))}>Download</Button>
       </div>
       <ErrorText>{error}</ErrorText>
-      {loading ? <Loading /> : <><h2 className="text-[18px] font-medium">{VIEWS[view]}</h2><Muted>{period}</Muted>{rows.length ? sheet : <p className="text-[13px] mt-4">Nothing recorded in these dates.</p>}</>}
-      <p className="text-[12.5px] text-[var(--ink-text-muted)] mt-6 max-w-[640px]">
+      {loading ? <Loading /> : <div className="panel w-fit max-w-full min-w-[min(100%,680px)] overflow-x-auto p-5 md:p-8"><h2 className="font-display text-[26px] font-semibold leading-tight">{VIEWS[view]}</h2><Muted>{period}</Muted>{rows.length ? sheet : <p className="text-[14.5px] mt-4">Nothing recorded in these dates.</p>}</div>}
+      <p className="text-[13.5px] text-[var(--ink-text-muted)] mt-6 max-w-[640px]">
         {view === 'profit' && branch ? 'Wages and other entries that belong to no store are left out when you pick one store. ' : ''}
         Worked out live from your sales, payments, stock, expenses and payroll. A sale counts once it is fully paid or put on a customer’s account. Goods on open tickets stay under Stock until then, so Stock here can be a little higher than your shelf count. Opening balances from before Sellaris go in Other money moves.
       </p>

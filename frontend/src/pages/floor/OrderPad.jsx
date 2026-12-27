@@ -74,19 +74,19 @@ export default function OrderPad() {
       finish('/serve')
     }
   }
-  const chip = (on) => `shrink-0 px-4 h-11 rounded-full text-[15px] ${on ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface-2)]'}`
+  const chip = (on) => `shrink-0 px-4 h-11 rounded-full text-[15px] ${on ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface)] border border-[var(--line-strong)]'}`
 
   return (
     <div className="pb-20">
-      <div className="flex items-center justify-between gap-3 mb-3"><h1 className="text-[20px] font-medium">{label}</h1><Button variant="ghost" className="h-11" onClick={() => navigate(id ? `/serve/bill/${id}` : '/serve')}>Back</Button></div>
+      <div className="flex items-center justify-between gap-3 mb-3"><h1 className="font-display text-[20px] font-semibold">{label}</h1><Button variant="ghost" className="h-11" onClick={() => navigate(id ? `/serve/bill/${id}` : '/serve')}>Back</Button></div>
       <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the menu" aria-label="Search the menu" className="h-12 text-[16px] mb-3" />
-      {!q && <div className="flex gap-2 overflow-x-auto pb-3 -mx-4 px-4"><button className={chip(!category)} aria-pressed={!category} onClick={() => setCategory(null)}>All</button>{cats.map((c) => <button key={c.id} className={chip(category === c.id)} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>{c.name}</button>)}</div>}
+      {!q && <div className="no-bar flex gap-2 overflow-x-auto pb-3 -mx-4 px-4"><button className={chip(!category)} aria-pressed={!category} onClick={() => setCategory(null)}>All</button>{cats.map((c) => <button key={c.id} className={chip(category === c.id)} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>{c.name}</button>)}</div>}
       {!shown.length && <p className="text-[15px] text-[var(--ink-text-muted)] py-6">Nothing matches.</p>}
-      <ul className="divide-y divide-[var(--line)]">{shown.map((i) => {
+      <ul className="panel px-4 divide-y divide-[var(--line)]">{shown.map((i) => {
         const out = soldOut(i); const n = i.hasVariants ? i.variants.reduce((s, v) => s + inCart(v.id), 0) : inCart(i.id); const prices = i.variants.map((v) => v.price)
         return (
           <li key={i.id}><button type="button" disabled={out && !n} onClick={() => !out && tap(i)} className="w-full min-h-15 py-2.5 flex items-center justify-between gap-3 text-left disabled:opacity-45">
-            <span><span className="block text-[17px]">{i.name}</span><span className="block text-[14px] text-[var(--ink-text-muted)]">{prices.length ? `from ${naira(Math.min(...prices))}` : naira(i.price)}{out ? ', finished' : ''}</span></span>
+            <span><span className="block text-[17px] font-semibold">{i.name}</span><span className="block text-[14px] text-[var(--ink-text-muted)]">{prices.length ? `from ${naira(Math.min(...prices))}` : naira(i.price)}{out ? ', finished' : ''}</span></span>
             <span aria-label={n ? `${n} added` : undefined} className={`shrink-0 min-w-11 h-11 px-3 rounded-full flex items-center justify-center text-[18px] font-medium ${n ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface-2)] text-[var(--violet)]'}`}>{n || '+'}</span></button></li>
         )
       })}</ul>

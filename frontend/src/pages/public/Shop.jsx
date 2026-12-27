@@ -23,7 +23,7 @@ function Item({ item, onChoose, big }) {
     <li className={`flex flex-col ${big ? 'w-[78vw] max-w-[340px] shrink-0 snap-start' : ''}`}>
       <div className={`overflow-hidden rounded-[var(--radius-lg)] ${out ? 'opacity-50' : ''}`}><Picture item={item} className={big ? 'aspect-[4/3]' : 'aspect-square'} /></div>
       <h3 className={`font-semibold leading-snug mt-3 ${big ? 'text-[17px]' : 'text-[14.5px]'}`}>{item.name}</h3>
-      {item.description && <p className="text-[13px] text-[var(--ink-text-muted)] mt-0.5 line-clamp-2">{item.description}</p>}
+      {item.description && <p className="text-[14px] text-[var(--ink-text-muted)] mt-0.5 line-clamp-2">{item.description}</p>}
       <div className="flex items-center justify-between gap-2 mt-auto pt-2"><span className="text-[14px] tabular-nums">{price(item)}</span>{out ? <Muted>Sold out</Muted> : onChoose && <Button size="sm" aria-label={`Add ${item.name}`} onClick={() => onChoose(item)}>Add</Button>}</div>
     </li>
   )
@@ -73,7 +73,7 @@ export function Shop({ shop, slug, groups, count, sum, onChoose, onBasket }) {
             <div className="flex flex-wrap gap-2">{shop.store?.address && <a className={linkButton} target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name}, ${shop.store.address}`)}`}>Get directions</a>}{shop.store?.phone && <a className={linkButton} href={`tel:${shop.store.phone}`}>Call us</a>}{phone && <a className={linkButton} target="_blank" rel="noreferrer" href={whatsappLink(phone, `Hello ${shop.name}, `)}>WhatsApp</a>}
               {Object.entries(social).map(([k, [l, base]]) => b[k] && <a key={k} className={linkButton} target="_blank" rel="noreferrer" href={base + encodeURIComponent(b[k].replace(/^@/, ''))}>{l}</a>)}</div></div></section>
       </main>
-      <footer className="border-t border-[var(--line)] py-8 pb-28 flex items-center justify-center gap-2 text-[12px] text-[var(--ink-text-muted)]">Powered by <Logo className="h-4" /></footer>
+      <footer className="border-t border-[var(--line)] py-8 pb-28 flex items-center justify-center gap-2 text-[13px] text-[var(--ink-text-muted)]">Powered by <Logo className="h-4" /></footer>
       {shop.ordering && count > 0 && <div className="sm:hidden fixed inset-x-0 bottom-0 p-3 bg-[var(--surface)] border-t border-[var(--line)] z-10"><Button variant="primary" size="lg" className="w-full flex justify-between" onClick={onBasket}><span>See your order, {count} {count === 1 ? 'item' : 'items'}</span><span>{naira(sum)}</span></Button></div>}
     </div>
   )

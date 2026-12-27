@@ -18,7 +18,7 @@ export function Input({ className, ...props }) {
 export function Label({ className, children, ...props }) {
   return (
     <label
-      className={cn('block text-[13px] font-medium text-[var(--ink-text)] mb-1.5', className)}
+      className={cn('block text-[14px] font-medium text-[var(--ink-text)] mb-1.5', className)}
       {...props}
     >
       {children}

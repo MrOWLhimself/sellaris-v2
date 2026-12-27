@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Field, Modal, Muted } from '@/components/ui/Kit'
 
-const pill = (on, off) => `px-3.5 min-h-11 rounded-[var(--radius)] text-[13.5px] border text-left ${off ? 'opacity-40 cursor-not-allowed ' : ''}${on
+const pill = (on, off) => `px-3.5 min-h-11 rounded-[var(--radius)] text-[14.5px] border text-left ${off ? 'opacity-40 cursor-not-allowed ' : ''}${on
   ? 'bg-[var(--violet)] text-white border-[var(--violet)]' : 'bg-[var(--surface-2)] border-[var(--line-strong)] hover:border-[var(--violet-bright)]'}`
 
 // Choose a size or colour, extras and a note for one item.
@@ -31,11 +31,11 @@ export function ItemOptions({ item, onAdd, onClose, soldOut }) {
       <form onSubmit={(e) => { e.preventDefault(); onAdd({ item: variant, qty: Number(qty), modifiers: chosen, note: note.trim(), price }) }}>
         {item.variants.length > 0 && (
           <fieldset className="mb-5">
-            <legend className="text-[13px] font-medium mb-2">Options</legend>
+            <legend className="text-[14px] font-medium mb-2">Options</legend>
             <div className="grid grid-cols-2 gap-2">
               {item.variants.map((v) => (
                 <button key={v.id} type="button" aria-pressed={variant?.id === v.id} disabled={soldOut(v)} onClick={() => setVariant(v)} className={pill(variant?.id === v.id, soldOut(v))}>
-                  {v.variant_label}<span className="block text-[12px] opacity-80">{soldOut(v) ? 'Out of stock' : naira(v.price)}</span>
+                  {v.variant_label}<span className="block text-[13px] opacity-80">{soldOut(v) ? 'Out of stock' : naira(v.price)}</span>
                 </button>
               ))}
             </div>
@@ -43,11 +43,11 @@ export function ItemOptions({ item, onAdd, onClose, soldOut }) {
         )}
         {item.groups.map((g) => (
           <fieldset key={g.id} className="mb-5">
-            <legend className="text-[13px] font-medium mb-2">{g.name} <Muted>{g.min_select > 0 ? `choose ${g.min_select === g.max_select ? g.min_select : `${g.min_select} to ${g.max_select}`}` : `optional, up to ${g.max_select}`}</Muted></legend>
+            <legend className="text-[14px] font-medium mb-2">{g.name} <Muted>{g.min_select > 0 ? `choose ${g.min_select === g.max_select ? g.min_select : `${g.min_select} to ${g.max_select}`}` : `optional, up to ${g.max_select}`}</Muted></legend>
             <div className="grid grid-cols-2 gap-2">
               {g.options.map((o) => (
                 <button key={o.id} type="button" aria-pressed={picked.includes(o.id)} onClick={() => toggle(g, o.id)} className={pill(picked.includes(o.id))}>
-                  {o.name}{o.price > 0 && <span className="block text-[12px] opacity-80">+{naira(o.price)}</span>}
+                  {o.name}{o.price > 0 && <span className="block text-[13px] opacity-80">+{naira(o.price)}</span>}
                 </button>
               ))}
             </div>

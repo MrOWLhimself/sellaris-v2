@@ -9,7 +9,7 @@ import { clock12, dayIn, fmtDate, longDay, naira, today } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
-import { DataTable, ErrorText, Field, GoodText, Label, Loading, Modal, Muted, PageIntro, SaveBar, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
+import { DataTable, ErrorText, Field, GoodText, Label, Loading, Modal, Muted, PageIntro, SaveBar, Stage, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
 import { CustomerPicker } from '@/components/CustomerPicker'
 import { DayPicker, WeekDays } from '@/components/DayPicker'
 import { ReceiptSheet } from '@/components/ReceiptSheet'
@@ -27,8 +27,7 @@ export default function Appointments() {
   const tabs = [['day', 'Bookings'], ['earned', 'Commission'], ...(can(staff, 'staff') ? [['people', 'People']] : []), ...(can(staff, 'settings') ? [['online', 'Online booking']] : [])]
   return (
     <div>
-      <h1 className="font-display text-[28px] leading-tight font-semibold mb-4">Appointments</h1>
-      <div className="flex flex-wrap gap-2 mb-6">{tabs.map(([k, l]) => <Button key={k} aria-pressed={tab === k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>{l}</Button>)}</div>
+      <Stage title="Appointments" tabs={<div className="flex flex-wrap gap-2">{tabs.map(([k, l]) => <Button key={k} aria-pressed={tab === k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>{l}</Button>)}</div>} />
       {tab === 'day' ? <Day onPeople={() => setTab('people')} /> : tab === 'earned' ? <Earned /> : tab === 'people' ? <People /> : <Online />}
     </div>
   )
@@ -51,25 +50,25 @@ function Day({ onPeople }) {
   const colour = (v) => (v.status === 'done' ? 'bg-[var(--success-bg)] border-[var(--success)]' : v.status === 'arrived' ? 'bg-[var(--warning-bg)] border-[var(--warning)]' : 'bg-[var(--surface-3)] border-[var(--violet)]')
   const now = data.visits.find((v) => v.id === open)
   if (!data.services.length || !data.people.length) return (
-    <div className="panel p-6 max-w-[620px]"><h2 className="text-[17px] font-semibold mb-3">Two things to set up first</h2>
+    <div className="panel p-6 max-w-[620px]"><h2 className="font-display text-[17px] font-semibold mb-3">Two things to set up first</h2>
       <ol className="list-decimal pl-5 grid gap-2 text-[14px]"><li className={data.services.length ? 'line-through text-[var(--ink-text-muted)]' : ''}>Add your services in Inventory. Open an item, turn on “This is a service” and say how long it takes.</li><li className={data.people.length ? 'line-through text-[var(--ink-text-muted)]' : ''}>Choose who takes bookings, and their commission. {can(staff, 'staff') && <button type="button" className="text-[var(--violet)]" onClick={onPeople}>Choose people</button>}</li></ol></div>)
   return (
     <div>
       <div className="flex flex-wrap justify-between gap-3 mb-5"><DayPicker day={day} onChange={setDay} /><Button variant="primary" onClick={() => setEditing({ day })}>New booking</Button></div>
-      <h2 className="text-[16px] font-semibold mb-3">{longDay(day)} <Muted className="font-normal">{visits.length === 1 ? '1 booking' : `${visits.length} bookings`}</Muted></h2>
+      <h2 className="font-display text-[19px] font-semibold mb-3">{longDay(day)} <Muted className="font-normal">{visits.length === 1 ? '1 booking' : `${visits.length} bookings`}</Muted></h2>
       <div className="hidden md:block panel overflow-x-auto"><div className="grid min-w-fit" style={{ gridTemplateColumns: `60px repeat(${cols.length}, minmax(170px, 1fr))` }}>
-        <div />{cols.map((c) => <div key={c.id || 'none'} className="px-3 py-3 text-[13.5px] font-semibold border-l border-[var(--line)]">{c.name}{c.id && !c.from && <Muted className="block font-normal">Not working</Muted>}</div>)}
-        <div className="relative border-t border-[var(--line)]" style={{ height: (last - first) * PX }}>{hours.map((h) => <span key={h} className="absolute right-2 text-[12px] text-[var(--ink-text-muted)] tabular-nums" style={{ top: (h - first) * PX + 3 }}>{h / 60 % 12 || 12} {h < 720 ? 'am' : 'pm'}</span>)}</div>
+        <div />{cols.map((c) => <div key={c.id || 'none'} className="px-3 py-3 text-[14.5px] font-semibold border-l border-[var(--line)]">{c.name}{c.id && !c.from && <Muted className="block font-normal">Not working</Muted>}</div>)}
+        <div className="relative border-t border-[var(--line)]" style={{ height: (last - first) * PX }}>{hours.map((h) => <span key={h} className="absolute right-2 text-[13px] text-[var(--ink-text-muted)] tabular-nums" style={{ top: (h - first) * PX + 3 }}>{h / 60 % 12 || 12} {h < 720 ? 'am' : 'pm'}</span>)}</div>
         {cols.map((c) => (
           <div key={c.id || 'none'} className="relative border-l border-t border-[var(--line)]" style={{ height: (last - first) * PX }}>
             {hours.map((h) => c.id ? <button key={h} type="button" aria-label={`Book ${c.name} at ${h / 60 % 12 || 12} ${h < 720 ? 'am' : 'pm'}`} className="absolute inset-x-0 border-b border-[var(--line)] hover:bg-[var(--surface-2)]" style={{ top: (h - first) * PX, height: 60 * PX }} onClick={() => setEditing({ day, staff_id: c.id, time: `${String(h / 60).padStart(2, '0')}:00` })} /> : <span key={h} className="absolute inset-x-0 border-b border-[var(--line)]" style={{ top: (h - first) * PX, height: 60 * PX }} />)}
             {visits.filter((v) => (c.id ? v.staff_id === c.id : !data.people.some((p) => p.id === v.staff_id))).map((v) => (
-              <button key={v.id} type="button" onClick={() => setOpen(v.id)} className={`absolute left-1 right-1 flex flex-col justify-start rounded-[var(--radius-sm)] border-l-4 px-2 py-1 text-left overflow-hidden text-[12.5px] leading-tight ${colour(v)}`} style={{ top: (mins(v.starts_at) - first) * PX + 1, height: Math.max((new Date(v.ends_at) - new Date(v.starts_at)) / 60000 * PX - 2, 26) }}><span><span className="font-semibold">{v.name}</span> {clock12(v.starts_at)}</span><span className="block text-[var(--ink-text-muted)]">{names(v)}</span></button>))}
+              <button key={v.id} type="button" onClick={() => setOpen(v.id)} className={`absolute left-1 right-1 flex flex-col justify-start rounded-[var(--radius-sm)] border-l-4 px-2 py-1 text-left overflow-hidden text-[13.5px] leading-tight ${colour(v)}`} style={{ top: (mins(v.starts_at) - first) * PX + 1, height: Math.max((new Date(v.ends_at) - new Date(v.starts_at)) / 60000 * PX - 2, 26) }}><span><span className="font-semibold">{v.name}</span> {clock12(v.starts_at)}</span><span className="block text-[var(--ink-text-muted)]">{names(v)}</span></button>))}
           </div>))}
       </div></div>
       <div className="md:hidden grid gap-2.5">{!visits.length && <Muted>No bookings this day.</Muted>}{visits.map((v) => (
         <button key={v.id} type="button" onClick={() => setOpen(v.id)} className="panel p-4 text-left flex justify-between gap-3"><span><span className="block text-[14.5px] font-semibold">{clock12(v.starts_at)}, {v.name}</span><Muted>{names(v)}{v.staff && ` with ${v.staff}`}</Muted></span><Badge tone={VISIT[v.status][1]}>{VISIT[v.status][0]}</Badge></button>))}</div>
-      {dropped.length > 0 && <div className="mt-6"><Muted className="block mb-1">Cancelled or did not come</Muted>{dropped.map((v) => <button key={v.id} type="button" className="block text-[13.5px] text-[var(--violet)] py-1" onClick={() => setOpen(v.id)}>{clock12(v.starts_at)}, {v.name}</button>)}</div>}
+      {dropped.length > 0 && <div className="mt-6"><Muted className="block mb-1">Cancelled or did not come</Muted>{dropped.map((v) => <button key={v.id} type="button" className="block text-[14.5px] text-[var(--violet)] py-1" onClick={() => setOpen(v.id)}>{clock12(v.starts_at)}, {v.name}</button>)}</div>}
       {editing && <VisitForm visit={editing} services={data.services} people={data.people} onClose={() => setEditing(null)} onDone={(d) => { setEditing(null); if (d !== day) setDay(d); else reload() }} />}
       {now && !editing && <Visit v={now} reload={reload} onClose={() => setOpen(null)} onEdit={() => setEditing(now)} />}
     </div>
@@ -85,8 +84,8 @@ function Visit({ v, reload, onClose, onEdit }) {
   return (
     <Modal title={v.name} onClose={onClose}>
       <div className="flex justify-between gap-3 mb-4 text-[14px]"><div><div className="font-medium">{longDay(dayIn(v.starts_at))}, {clock12(v.starts_at)} to {clock12(v.ends_at)}</div><Muted>{v.staff ? `With ${v.staff}` : 'Not given to anyone'}{v.phone && `, ${v.phone}`}{v.source === 'online' && ', booked online'}</Muted></div><Badge tone={VISIT[v.status][1]}>{VISIT[v.status][0]}</Badge></div>
-      <ul className="border-y border-[var(--line)] divide-y divide-[var(--line)] text-[13.5px] mb-3">{v.services.map((s, i) => <li key={i} className="py-2 flex justify-between"><span>{s.name} <Muted>{s.minutes} min</Muted></span><span>{naira(s.price)}</span></li>)}</ul>
-      {v.note && <p className="text-[13.5px] mb-3">“{v.note}”</p>}
+      <ul className="border-y border-[var(--line)] divide-y divide-[var(--line)] text-[14.5px] mb-3">{v.services.map((s, i) => <li key={i} className="py-2 flex justify-between"><span>{s.name} <Muted>{s.minutes} min</Muted></span><span>{naira(s.price)}</span></li>)}</ul>
+      {v.note && <p className="text-[14.5px] mb-3">“{v.note}”</p>}
       <ErrorText>{error}</ErrorText>
       <div className="flex flex-wrap gap-2 mb-4">
         {v.order_id ? <Button variant="primary" onClick={() => setReceipt(v.order_id)}>{v.order_status === 'settled' ? 'See the receipt' : 'Open the bill'}</Button> : <>
@@ -96,7 +95,7 @@ function Visit({ v, reload, onClose, onEdit }) {
           {['booked', 'arrived'].includes(v.status) && <Button onClick={onEdit}>Change</Button>}</>}
       </div>
       {v.status === 'booked' && <><ShareLink url={appLink(`/visit/${v.token}`)} phone={v.phone} text={`Hello ${v.name}, your booking at ${staff.businessName}:`} whatsapp="Send booking on WhatsApp" />
-        <div className="flex gap-5 mt-4 text-[13px]"><button type="button" className="text-[var(--danger)]" disabled={busy} onClick={() => go('cancelled')}>Cancel booking</button><button type="button" className="text-[var(--violet)]" disabled={busy} onClick={() => go('no_show')}>They did not come</button></div></>}
+        <div className="flex gap-5 mt-4 text-[14px]"><button type="button" className="text-[var(--danger)]" disabled={busy} onClick={() => go('cancelled')}>Cancel booking</button><button type="button" className="text-[var(--violet)]" disabled={busy} onClick={() => go('no_show')}>They did not come</button></div></>}
       {receipt && <ReceiptSheet orderId={receipt} onClose={() => { setReceipt(null); reload() }} />}
     </Modal>
   )
@@ -124,14 +123,14 @@ function VisitForm({ visit: v, services, people, onClose, onDone }) {
     <Modal title={v.id ? 'Change booking' : 'New booking'} onClose={onClose}>
       <form onSubmit={submit} className="grid gap-4">
         <CustomerPicker value={customer} onChange={setCustomer} />
-        <fieldset><legend className="text-[13px] font-medium mb-1.5">Services</legend><div className="grid gap-1 max-h-[220px] overflow-y-auto">{services.map((s) => (
+        <fieldset><legend className="text-[14px] font-medium mb-1.5">Services</legend><div className="grid gap-1 max-h-[220px] overflow-y-auto">{services.map((s) => (
           <label key={s.id} className="flex items-center gap-3 py-1.5 text-[14px]"><input type="checkbox" className="w-4 h-4 accent-[var(--violet)]" checked={items.includes(s.id)} onChange={(e) => setItems(e.target.checked ? [...items, s.id] : items.filter((x) => x !== s.id))} /><span className="flex-1">{s.name} <Muted>{s.minutes} min</Muted></span>{naira(s.price)}</label>))}</div></fieldset>
         <div className="grid grid-cols-2 gap-4"><Field label="With"><Select value={who} onChange={(e) => setWho(e.target.value)}><option value="">Decide later</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field><Field label="Day"><Input type="date" value={day} onChange={(e) => setDay(e.target.value)} required /></Field></div>
         <div><Field label="Time"><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} required /></Field>
-          {times?.length > 0 && <div className="flex gap-1.5 flex-wrap mt-2.5"><Label className="w-full mb-0">Free times</Label>{times.map((t) => { const hm = new Date(t).toLocaleTimeString('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit' }); return <button key={t} type="button" aria-pressed={hm === time} onClick={() => setTime(hm)} className={`h-9 px-2.5 rounded-[var(--radius-sm)] text-[13px] ${hm === time ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface-2)]'}`}>{clock12(t)}</button> })}</div>}
+          {times?.length > 0 && <div className="flex gap-1.5 flex-wrap mt-2.5"><Label className="w-full mb-0">Free times</Label>{times.map((t) => { const hm = new Date(t).toLocaleTimeString('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit' }); return <button key={t} type="button" aria-pressed={hm === time} onClick={() => setTime(hm)} className={`h-9 px-2.5 rounded-[var(--radius-sm)] text-[14px] ${hm === time ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface-2)]'}`}>{clock12(t)}</button> })}</div>}
           {times?.length === 0 && <Muted className="block mt-2">No free time that day. You can still type a time outside their hours.</Muted>}</div>
         <Field label="Note"><Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="Optional" /></Field>
-        {picked.length > 0 && <p className="text-[13.5px]">{picked.reduce((s, x) => s + x.minutes, 0)} minutes, {naira(picked.reduce((s, x) => s + Number(x.price), 0))}</p>}
+        {picked.length > 0 && <p className="text-[14.5px]">{picked.reduce((s, x) => s + x.minutes, 0)} minutes, {naira(picked.reduce((s, x) => s + Number(x.price), 0))}</p>}
         <div><ErrorText>{error}</ErrorText><SaveBar busy={busy} label="Save booking" onCancel={onClose} /></div>
       </form>
     </Modal>

@@ -31,11 +31,11 @@ export default function Receipt() {
     setSaved(!problem)
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
+  if (loading) return <p className="text-[14px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
-    <div className="max-w-[480px] bg-[var(--surface-2)] rounded-[var(--radius)] p-5">
-      <h2 className="text-[15px] font-medium mb-4">Receipt settings</h2>
+    <div className="max-w-[480px] panel p-5">
+      <h2 className="font-display text-[19px] font-semibold mb-4">Receipt settings</h2>
 
       <Label>Header</Label>
       <textarea
@@ -44,9 +44,9 @@ export default function Receipt() {
         placeholder="e.g. phone numbers, address"
         maxLength={500}
         rows={2}
-        className="w-full rounded-[var(--radius)] bg-[var(--surface-3)] border border-[var(--line-strong)] px-3 py-2 text-[13.5px] text-[var(--ink-text)] mb-1 resize-none focus:outline-none focus:ring-2 focus:ring-[var(--violet-bright)]"
+        className="w-full rounded-[var(--radius)] bg-[var(--surface-3)] border border-[var(--line-strong)] px-3 py-2 text-[14.5px] text-[var(--ink-text)] mb-1 resize-none focus:outline-none focus:ring-2 focus:ring-[var(--violet-bright)]"
       />
-      <p className="text-[11px] text-[var(--ink-text-faint)] text-right mb-4">{header.length} / 500</p>
+      <p className="text-[12px] text-[var(--ink-text-faint)] text-right mb-4">{header.length} / 500</p>
 
       <Label>Footer</Label>
       <textarea
@@ -55,11 +55,11 @@ export default function Receipt() {
         placeholder="e.g. thank-you message, payment account details"
         maxLength={500}
         rows={4}
-        className="w-full rounded-[var(--radius)] bg-[var(--surface-3)] border border-[var(--line-strong)] px-3 py-2 text-[13.5px] text-[var(--ink-text)] mb-1 resize-none focus:outline-none focus:ring-2 focus:ring-[var(--violet-bright)]"
+        className="w-full rounded-[var(--radius)] bg-[var(--surface-3)] border border-[var(--line-strong)] px-3 py-2 text-[14.5px] text-[var(--ink-text)] mb-1 resize-none focus:outline-none focus:ring-2 focus:ring-[var(--violet-bright)]"
       />
-      <p className="text-[11px] text-[var(--ink-text-faint)] text-right mb-5">{footer.length} / 500</p>
+      <p className="text-[12px] text-[var(--ink-text-faint)] text-right mb-5">{footer.length} / 500</p>
 
-      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
+      {error && <p className="text-[14px] text-[var(--danger)] mb-4">{error}</p>}
       <Button variant="primary" onClick={save} disabled={saving}>
         {saving ? 'Saving…' : saved ? 'Saved' : 'Save'}
       </Button>

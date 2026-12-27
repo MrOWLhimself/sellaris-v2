@@ -32,13 +32,13 @@ export function ItemPicture({ name, value, onChange }) {
           <span className="absolute inset-0 flex flex-col items-center justify-center text-center gap-2 p-4">
             <ImagePlus size={26} className="text-[var(--violet)]" />
             <span className="text-[14px] font-semibold">{busy ? 'Getting it ready…' : 'Add a picture'}</span>
-            <span className="text-[12.5px] text-[var(--ink-text-muted)]">JPG or PNG, up to 1 MB. We shrink bigger photos for you.</span>
+            <span className="text-[13.5px] text-[var(--ink-text-muted)]">JPG or PNG, up to 1 MB. We shrink bigger photos for you.</span>
           </span>
         )}
       </label>
-      {shown && <div className="flex gap-4 mt-2.5 text-[13px] font-medium"><label className="text-[var(--violet)] cursor-pointer focus-within:underline">{busy ? 'Getting it ready…' : 'Change picture'}{pick()}</label><button type="button" className="text-[var(--danger)]" onClick={() => onChange({ file: null, image_url: null, representation_type: 'color' })}>Remove</button></div>}
-      {error && <p role="alert" className="text-[13px] text-[var(--danger)] mt-2">{error}</p>}
-      {!shown && <fieldset className="mt-3"><legend className="text-[13px] text-[var(--ink-text-muted)] mb-2">Or show a colour on the till</legend>
+      {shown && <div className="flex gap-4 mt-2.5 text-[14px] font-medium"><label className="text-[var(--violet)] cursor-pointer focus-within:underline">{busy ? 'Getting it ready…' : 'Change picture'}{pick()}</label><button type="button" className="text-[var(--danger)]" onClick={() => onChange({ file: null, image_url: null, representation_type: 'color' })}>Remove</button></div>}
+      {error && <p role="alert" className="text-[14px] text-[var(--danger)] mt-2">{error}</p>}
+      {!shown && <fieldset className="mt-3"><legend className="text-[14px] text-[var(--ink-text-muted)] mb-2">Or show a colour on the till</legend>
         <div className="flex flex-wrap gap-2">{COLOURS.map(([hex, label]) => <button key={hex} type="button" aria-label={label} aria-pressed={color === hex} onClick={() => onChange({ color: hex, representation_type: 'color' })} className={`w-7 h-7 rounded-full ${color === hex ? 'ring-2 ring-offset-2 ring-[var(--ink-text)]' : ''}`} style={{ backgroundColor: hex }} />)}</div></fieldset>}
     </div>
   )

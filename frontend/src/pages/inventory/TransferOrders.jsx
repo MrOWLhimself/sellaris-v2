@@ -109,12 +109,12 @@ export default function TransferOrders() {
     loadAll()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
+  if (loading) return <p className="text-[14px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
-        <p className="text-[13px] text-[var(--ink-text-muted)]">
+        <p className="text-[14px] text-[var(--ink-text-muted)]">
           Move stock from the warehouse to a store. Nothing is sellable until it's transferred here.
         </p>
         <Button variant="primary" onClick={() => setShowForm((s) => !s)}>
@@ -122,10 +122,10 @@ export default function TransferOrders() {
         </Button>
       </div>
 
-      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
+      {error && <p className="text-[14px] text-[var(--danger)] mb-4">{error}</p>}
 
       {showForm && (
-        <form onSubmit={submitTransfer} className="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] p-5 mb-6">
+        <form onSubmit={submitTransfer} className="panel p-5 md:p-6 mb-6">
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div>
               <Label>From</Label>
@@ -177,19 +177,19 @@ export default function TransferOrders() {
         </form>
       )}
 
-      <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
+      <div className="panel overflow-hidden">
         {transfers.length === 0 ? (
-          <p className="text-[13px] text-[var(--ink-text-faint)] p-5">No transfers yet.</p>
+          <p className="text-[14px] text-[var(--ink-text-faint)] p-5">No transfers yet.</p>
         ) : (
           transfers.map((t, i) => (
             <div key={t.id} className={`p-4 ${i !== transfers.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
               <div className="flex justify-between items-center mb-1.5">
-                <span className="text-[13px] font-medium">
+                <span className="text-[14px] font-medium">
                   {t.from?.name} &rarr; {t.to?.name}
                 </span>
                 <Badge tone={t.status === 'completed' ? 'success' : 'warning'}>{t.status}</Badge>
               </div>
-              <div className="text-[12px] text-[var(--ink-text-muted)]">
+              <div className="text-[13px] text-[var(--ink-text-muted)]">
                 {t.transfer_order_items.map((li) => `${li.items?.name} ×${li.qty}`).join(', ')}
               </div>
             </div>

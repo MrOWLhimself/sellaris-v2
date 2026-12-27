@@ -113,11 +113,11 @@ export default function Login() {
   if (staff && !locked && step === 'device') {
     return (
       <AuthShell title="Who uses this device?" intro="You can change this later by signing out.">
-        {setupError && <p role="alert" className="text-[13px] text-[var(--danger)] mb-4">{setupError}</p>}
+        {setupError && <p role="alert" className="text-[14px] text-[var(--danger)] mb-4">{setupError}</p>}
         <div className="grid gap-3">
           {[['own', 'Only me', 'You stay signed in.'], ['shared', 'We share it', 'Each person taps their name and enters a PIN.']].map(([mode, title, text]) => (
             <button key={mode} type="button" onClick={() => chooseDevice(mode)} className="text-left p-5 rounded-[var(--radius)] border border-[var(--line-strong)] hover:border-[var(--violet)] hover:bg-[var(--surface-2)]">
-              <span className="block text-[16px] font-semibold">{title}</span><span className="block text-[13px] text-[var(--ink-text-muted)]">{text}</span>
+              <span className="block text-[16px] font-semibold">{title}</span><span className="block text-[14px] text-[var(--ink-text-muted)]">{text}</span>
             </button>
           ))}
         </div>
@@ -127,9 +127,9 @@ export default function Login() {
   if (staff && !locked && step === 'pin') {
     return (
       <AuthShell title={`${staff.name}, choose a PIN`} intro="Next time on this device, tap your name and enter these four numbers. Do not share them.">
-        {setupError && <p role="alert" className="text-[13px] text-[var(--danger)] mb-4">{setupError}</p>}
+        {setupError && <p role="alert" className="text-[14px] text-[var(--danger)] mb-4">{setupError}</p>}
         <PinPad onComplete={saveNewPin} />
-        {!isFloorOnly(staff) && <button onClick={() => setStep('done')} className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] mt-6">Skip for now</button>}
+        {!isFloorOnly(staff) && <button onClick={() => setStep('done')} className="text-[14px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] mt-6">Skip for now</button>}
       </AuthShell>
     )
   }
@@ -156,14 +156,14 @@ export default function Login() {
       <AuthShell>
         <button
           onClick={() => { setActiveProfile(null); setPinError(null) }}
-          className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] mb-5"
+          className="text-[14px] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)] mb-5"
         >
           Back
         </button>
         <h1 className="font-display text-[28px] font-semibold mb-1.5 text-center">
           {activeProfile.name}
         </h1>
-        <p className="text-[13px] text-[var(--ink-text-muted)] mb-6 text-center">Enter your PIN</p>
+        <p className="text-[14px] text-[var(--ink-text-muted)] mb-6 text-center">Enter your PIN</p>
         <PinPad onComplete={handlePinComplete} error={pinError} busy={pinBusy} />
       </AuthShell>
     )
@@ -174,7 +174,7 @@ export default function Login() {
     return (
       <AuthShell wide>
         <h1 className="font-display text-[28px] font-semibold mb-1.5">Who is using this device?</h1>
-        <p className="text-[13px] text-[var(--ink-text-muted)] mb-6">{pinProfiles[0]?.businessName}</p>
+        <p className="text-[14px] text-[var(--ink-text-muted)] mb-6">{pinProfiles[0]?.businessName}</p>
         <div className="flex flex-wrap gap-3 mb-6">
           {pinProfiles.map((p) => (
             <button
@@ -189,7 +189,7 @@ export default function Login() {
             </button>
           ))}
         </div>
-        <button onClick={() => setShowEmailForm(true)} className="text-[13px] text-[var(--violet)] hover:underline">
+        <button onClick={() => setShowEmailForm(true)} className="text-[14px] text-[var(--violet)] hover:underline">
           Someone else, sign in with email
         </button>
       </AuthShell>
@@ -204,7 +204,7 @@ export default function Login() {
         <Field label="Email"><Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@yourbusiness.com" required className="h-12" /></Field>
         <div>
           <Field label="Password"><PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /></Field>
-          <Link to="/forgot-password" className="inline-block text-[13.5px] font-medium text-[var(--violet)] mt-2.5">Forgot your password?</Link>
+          <Link to="/forgot-password" className="inline-block text-[14.5px] font-medium text-[var(--violet)] mt-2.5">Forgot your password?</Link>
         </div>
         {(error || params.get('problem')) && <p role="alert" className="text-[14px] text-[var(--danger)] bg-[var(--danger-bg)] rounded-[var(--radius-sm)] px-3.5 py-3">{error || `${params.get('problem')}. Ask for a new link.`}</p>}
         <Button variant="primary" size="lg" className="w-full" disabled={busy} type="submit">{busy ? 'Signing in…' : 'Sign in'}</Button>

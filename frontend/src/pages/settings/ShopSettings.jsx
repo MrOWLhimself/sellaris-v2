@@ -24,9 +24,9 @@ function Photo({ label, hint, url, onChange, wide }) {
   const { busy, error, save } = useSave()
   const take = (e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) save(async () => onChange(await uploadItemPicture(staff.tenant_id, await shrinkPicture(file)))) }
   return (
-    <div><span className="block text-[13px] font-medium mb-1.5">{label}</span>
+    <div><span className="block text-[14px] font-medium mb-1.5">{label}</span>
       <div className="flex items-center gap-4">{url ? <img src={url} alt="" className={`object-cover rounded-[var(--radius)] ${wide ? 'w-36 h-20' : 'w-20 h-20'}`} /> : <span aria-hidden="true" className={`rounded-[var(--radius)] bg-[var(--surface-2)] border border-dashed border-[var(--line-strong)] ${wide ? 'w-36 h-20' : 'w-20 h-20'}`} />}
-        <div className="text-[13px]"><label className="text-[var(--violet)] font-medium cursor-pointer focus-within:underline">{busy ? 'Saving…' : url ? 'Change' : 'Choose a picture'}<input type="file" accept="image/jpeg,image/png,image/webp" aria-label={label} className="sr-only" disabled={busy} onChange={take} /></label>{url && <button type="button" className="ml-4 text-[var(--danger)]" onClick={() => onChange('')}>Remove</button>}<Muted className="block mt-0.5">{hint}</Muted></div></div><ErrorText>{error}</ErrorText></div>
+        <div className="text-[14px]"><label className="text-[var(--violet)] font-medium cursor-pointer focus-within:underline">{busy ? 'Saving…' : url ? 'Change' : 'Choose a picture'}<input type="file" accept="image/jpeg,image/png,image/webp" aria-label={label} className="sr-only" disabled={busy} onChange={take} /></label>{url && <button type="button" className="ml-4 text-[var(--danger)]" onClick={() => onChange('')}>Remove</button>}<Muted className="block mt-0.5">{hint}</Muted></div></div><ErrorText>{error}</ErrorText></div>
   )
 }
 function Form({ t, onDone }) {
@@ -41,7 +41,7 @@ function Form({ t, onDone }) {
   return (
     <div className="max-w-[640px]">
       <PageIntro>Your own shop page, in your colour, with your pictures. It sells the same items as your till, so prices and stock always match.</PageIntro>
-      {!t.public_menu_enabled && <p className="mb-4 p-4 rounded-[var(--radius)] bg-[var(--warning-bg)] text-[13.5px]">First turn on “Show my menu online” under <a className="font-semibold text-[var(--violet)]" href="#/settings/online">Online orders</a>.</p>}
+      {!t.public_menu_enabled && <p className="mb-4 p-4 rounded-[var(--radius)] bg-[var(--warning-bg)] text-[14.5px]">First turn on “Show my menu online” under <a className="font-semibold text-[var(--violet)]" href="#/settings/online">Online orders</a>.</p>}
       <form onSubmit={submit} className="grid gap-5">
         <ToggleRow title="Use my branded shop" desc="When it is off, customers see the plain menu." checked={f.on} onChange={(v) => set('on', v)} />
         <div className="grid sm:grid-cols-2 gap-5"><Photo label="Logo" hint="Square works best" url={f.logo_url} onChange={(u) => set('logo_url', u)} /><Photo label="Main picture" hint="Your place, food or goods" wide url={f.cover_url} onChange={(u) => set('cover_url', u)} /></div>

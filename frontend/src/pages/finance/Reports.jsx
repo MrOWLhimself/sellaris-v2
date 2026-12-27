@@ -57,7 +57,7 @@ function Report({ name, load, note, columns, cards, empty = 'No sales in these d
       <ErrorText>{error}</ErrorText>
       {cards && <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">{cards(rows).map(([label, v]) => <MetricCard key={label} label={label} value={v} />)}</div>}
       <DataTable rows={rows} empty={empty} columns={columns} foot={rows.length > 1 && columns.some((c) => c.sum) ? columns.map((c, i) => (i === 0 ? 'Total' : c.sum ? naira(total(rows, c.sum)) : '')) : undefined} />
-      {note && <p className="text-[12.5px] text-[var(--ink-text-muted)] mt-3">{note}</p>}
+      {note && <p className="text-[13.5px] text-[var(--ink-text-muted)] mt-3">{note}</p>}
       {rows.length > 0 && <Button className="mt-4" onClick={() => downloadCsv(`${name}-${from}-to-${to}.csv`, columns.map((c) => c.label), rows.map((r) => columns.map((c) => c.csv(r))))}>Download</Button>}
     </div>
   )
@@ -96,7 +96,7 @@ export function ByStore() {
       <DataTable rows={data || []} empty="Nothing recorded in these dates." columns={[
         { label: 'Store', get: (r) => r.store }, { label: 'Sales, less VAT and refunds', right: true, get: (r) => naira(r.sales) }, { label: 'Cost of goods', right: true, get: (r) => naira(r.goods) }, { label: 'Running costs', right: true, get: (r) => naira(r.costs) }, { label: 'Profit', right: true, get: (r) => naira(r.profit) },
       ]} foot={['Total', naira(sum('sales')), naira(sum('goods')), naira(sum('costs')), naira(sum('profit'))]} />
-      <p className="text-[12px] text-[var(--ink-text-muted)] mt-3">Wages and other costs not tied to one store are under “Shared by all stores”.</p>
+      <p className="text-[13px] text-[var(--ink-text-muted)] mt-3">Wages and other costs not tied to one store are under “Shared by all stores”.</p>
     </>
   )
 }

@@ -49,7 +49,7 @@ function Row({ r, good, value, onChange }) {
       <div className="flex items-center justify-between gap-4 text-[14px]"><span className="min-w-0">{r.name}{onChange && <Muted className="block">Last month {naira(r.before)}</Muted>}</span>
         {onChange ? <Input type="number" min="0" step="any" inputMode="decimal" aria-label={`Budget for ${r.name}`} className="w-[150px] text-right" value={value} placeholder="No plan" onChange={(e) => onChange(e.target.value)} />
           : <span className="text-right tabular-nums"><span className="font-semibold">{naira(actual)}</span><Muted className="block">{budget > 0 ? `of ${naira(budget)}` : 'no plan'}</Muted></span>}</div>
-      {!onChange && budget > 0 && <div className="mt-2 flex items-center gap-3"><div className="flex-1 h-2 rounded-full bg-[var(--surface-3)] overflow-hidden" aria-hidden="true"><div className="h-full rounded-full" style={{ width: `${Math.min(Math.max(part, 0), 1) * 100}%`, backgroundColor: colour }} /></div><span className="text-[12.5px] w-[92px] text-right tabular-nums">{part > 1 && !good ? `${naira(actual - budget)} over` : `${Math.round(part * 100)}%`}</span></div>}
+      {!onChange && budget > 0 && <div className="mt-2 flex items-center gap-3"><div className="flex-1 h-2 rounded-full bg-[var(--surface-3)] overflow-hidden" aria-hidden="true"><div className="h-full rounded-full" style={{ width: `${Math.min(Math.max(part, 0), 1) * 100}%`, backgroundColor: colour }} /></div><span className="text-[13.5px] w-[92px] text-right tabular-nums">{part > 1 && !good ? `${naira(actual - budget)} over` : `${Math.round(part * 100)}%`}</span></div>}
     </li>
   )
 }

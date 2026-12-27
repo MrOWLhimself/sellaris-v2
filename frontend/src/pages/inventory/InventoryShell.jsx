@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router-dom'
-import { Tabs } from '@/components/ui/Kit'
+import { Stage, Tabs } from '@/components/ui/Kit'
 import { useAuth } from '@/context/AuthContext'
 import { hasTool } from '@/lib/tools'
 
@@ -20,5 +20,5 @@ const tabs = [
 
 export default function InventoryShell() {
   const { staff } = useAuth()
-  return <div><h1 className="font-display text-[28px] leading-tight font-semibold mb-4">Inventory</h1><Tabs tabs={tabs.filter((t) => !t.tool || hasTool(staff, t.tool))} /><Outlet /></div>
+  return <div><Stage title="Inventory" tabs={<Tabs tabs={tabs.filter((t) => !t.tool || hasTool(staff, t.tool))} />} /><Outlet /></div>
 }

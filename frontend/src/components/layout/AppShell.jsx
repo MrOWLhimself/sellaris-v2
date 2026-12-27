@@ -23,20 +23,20 @@ function PlanNotice({ staff }) {
     supabase.rpc('my_subscription', { p_tenant_id: staff.tenant_id }).then(({ data }) => { if (live) setSub(data) })
     return () => { live = false }
   }, [staff.tenant_id, pathname])
-  const notice = sub?.notice && <div className="no-print text-[13px] px-4 md:px-8 py-2.5 bg-[var(--info-bg)] text-[var(--info)]">{sub.notice}</div>
-  if (sub?.state === 'paused') return <>{notice}<div role="alert" className="no-print text-[13px] px-4 md:px-8 py-2.5 bg-[var(--danger-bg)] text-[var(--danger)]">Sellaris has paused this business, so the till cannot make new sales. Reason: {sub.paused_reason}</div></>
+  const notice = sub?.notice && <div className="no-print text-[14px] px-4 md:px-8 py-2.5 bg-[var(--info-bg)] text-[var(--info)]">{sub.notice}</div>
+  if (sub?.state === 'paused') return <>{notice}<div role="alert" className="no-print text-[14px] px-4 md:px-8 py-2.5 bg-[var(--danger-bg)] text-[var(--danger)]">Sellaris has paused this business, so the till cannot make new sales. Reason: {sub.paused_reason}</div></>
   const soon = sub && ['trial', 'paid'].includes(sub.state) && new Date(sub.ends_at) - Date.now() < 5 * 86400000
   if (!sub || !(soon || ['grace', 'ended'].includes(sub.state)) || (soon && !can(staff, 'settings'))) return notice || null
   const bad = !soon
   return (
-    <>{notice}<div className={`no-print text-[13px] px-4 md:px-8 py-2.5 ${bad ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--warning-bg)] text-[var(--warning)]'}`}>
+    <>{notice}<div className={`no-print text-[14px] px-4 md:px-8 py-2.5 ${bad ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--warning-bg)] text-[var(--warning)]'}`}>
       {soon ? `Your ${sub.state === 'trial' ? 'free trial' : 'plan'} ends on ${fmtDate(sub.ends_at)}. ` : sub.state === 'grace' ? 'Your Sellaris payment is due. The till will stop soon. ' : 'Your Sellaris plan has ended, so the till cannot make new sales. '}
       {can(staff, 'settings') ? <NavLink to="/settings/billing" className="underline">{sub.state === 'trial' ? 'Choose a plan' : 'Renew now'}</NavLink> : 'Tell the owner.'}
     </div></>
   )
 }
 
-const ITEM = 'px-3 py-2.5 rounded-[var(--radius-sm)] text-[14px] flex items-center gap-3 transition-colors'
+const ITEM = 'px-3.5 h-11 shrink-0 rounded-[var(--radius)] text-[14.5px] flex items-center gap-3 transition-colors'
 
 export function AppShell() {
   const { staff, signOut, lock } = useAuth()
@@ -52,20 +52,20 @@ export function AppShell() {
 
   const store = canSwitch && (
     <label className="block mb-4">
-      <span className="text-[12.5px] text-[var(--ink-text-muted)] mb-1.5 block px-1">Store</span>
-      <select value={activeBranchId || ''} onChange={(e) => setActiveBranchId(e.target.value)} className="w-full h-10 rounded-[var(--radius-sm)] bg-[var(--surface-2)] border border-[var(--line)] px-2.5 text-[13.5px] text-[var(--ink-text)]">
+      <span className="text-[13.5px] text-[var(--ink-text-muted)] mb-1.5 block px-1">Store</span>
+      <select value={activeBranchId || ''} onChange={(e) => setActiveBranchId(e.target.value)} className="w-full h-10 rounded-[var(--radius-sm)] bg-[var(--surface-2)] border border-[var(--line)] px-2.5 text-[14.5px] text-[var(--ink-text)]">
         {availableBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
       </select>
     </label>
   )
   const links = items.map(({ to, end, label, icon: Icon }) => (
-    <NavLink key={to} to={to} end={end} className={({ isActive }) => `${ITEM} ${isActive ? 'bg-[var(--violet)] text-white font-semibold' : 'text-[var(--ink-text-muted)] hover:text-white hover:bg-white/7'}`}><Icon size={18} strokeWidth={1.9} />{label}</NavLink>
+    <NavLink key={to} to={to} end={end} className={({ isActive }) => `${ITEM} ${isActive ? 'bg-white text-[var(--plum)] font-semibold' : 'font-medium text-[var(--ink-text-muted)] hover:text-white hover:bg-white/8'}`}><Icon size={19} strokeWidth={1.9} />{label}</NavLink>
   ))
   const account = (
     <div className="pt-3 mt-3 border-t border-[var(--line)]">
       <div className="flex items-center gap-3 px-1 mb-2">
         <span aria-hidden="true" className="w-9 h-9 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[14px] font-semibold shrink-0">{staff.name.charAt(0).toUpperCase()}</span>
-        <div className="min-w-0"><div className="text-[13.5px] font-semibold truncate">{staff.name}</div><div className="text-[12.5px] text-[var(--ink-text-muted)] capitalize truncate">{staff.roleName || staff.role}</div></div>
+        <div className="min-w-0"><div className="text-[14.5px] font-semibold truncate">{staff.name}</div><div className="text-[13.5px] text-[var(--ink-text-muted)] capitalize truncate">{staff.roleName || staff.role}</div></div>
       </div>
       {shared && <button onClick={lock} className={`${ITEM} w-full text-white hover:bg-white/7`}><Users size={18} />Switch person</button>}
       <button onClick={signOut} className={`${ITEM} w-full text-[var(--ink-text-muted)] hover:text-white hover:bg-white/7`}><LogOut size={18} strokeWidth={1.9} />Sign out</button>
@@ -80,7 +80,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh md:flex">
-      <aside className="no-print sidebar-dark hidden md:flex w-[248px] shrink-0 sticky top-0 h-dvh flex-col p-4">
+      <aside className="no-print sidebar-dark hidden md:flex w-[256px] shrink-0 sticky top-0 h-dvh flex-col p-4">
         <div className="flex items-center justify-between pl-1 mb-6 mt-1"><Logo white className="h-6" />{tools}</div>
         {store}
         <nav className="flex-1 min-h-0 overflow-y-auto grid gap-0.5 content-start [scrollbar-width:thin] [scrollbar-color:#4b3180_transparent]">{links}</nav>
@@ -93,22 +93,22 @@ export function AppShell() {
       )}
       <div aria-label="Main menu" role="navigation" className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[var(--surface)] border-t border-[var(--line)] flex">
         {quick.map(({ to, end, label, short, icon: Icon }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex-1 min-w-0 flex flex-col items-center justify-center gap-1 text-[11.5px] ${isActive && !menu ? 'text-[var(--violet)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}><Icon size={20} strokeWidth={1.9} /><span className="truncate max-w-full px-1">{short || label}</span></NavLink>
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex-1 min-w-0 flex flex-col items-center justify-center gap-1 text-[12.5px] ${isActive && !menu ? 'text-[var(--violet)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}><Icon size={20} strokeWidth={1.9} /><span className="truncate max-w-full px-1">{short || label}</span></NavLink>
         ))}
-        <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} className={`flex-1 flex flex-col items-center justify-center gap-1 text-[11.5px] ${menu || inMenu ? 'text-[var(--violet)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}>{menu ? <X size={20} /> : <Menu size={20} />}{menu ? 'Close' : 'More'}</button>
+        <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} className={`flex-1 flex flex-col items-center justify-center gap-1 text-[12.5px] ${menu || inMenu ? 'text-[var(--violet)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}>{menu ? <X size={20} /> : <Menu size={20} />}{menu ? 'Close' : 'More'}</button>
       </div>
 
       <div className="flex-1 flex flex-col min-w-0">
         <PlanNotice staff={staff} />
         {!isOnline && (
-          <div className="bg-[var(--warning-bg)] text-[var(--warning)] text-[13px] px-4 md:px-8 py-2.5 flex items-center justify-between">
+          <div className="bg-[var(--warning-bg)] text-[var(--warning)] text-[14px] px-4 md:px-8 py-2.5 flex items-center justify-between">
             <span>You are offline. Sales are kept on this device and sent when the internet is back.</span>
             {pending > 0 && <Badge tone="warning">{pending} pending</Badge>}
           </div>
         )}
-        {isOnline && pending > 0 && <div className="bg-[var(--info-bg)] text-[var(--info)] text-[13px] px-4 md:px-8 py-2.5">Sending {pending} offline sale{pending > 1 ? 's' : ''}…</div>}
-        {failedCount > 0 && <div className="bg-[var(--danger-bg)] text-[var(--danger)] text-[13px] px-4 md:px-8 py-2.5">{failedCount} offline sale{failedCount > 1 ? 's' : ''} could not be sent yet. We keep trying. Open the till to see why.</div>}
-        <main className="flex-1 min-w-0 p-4 pb-24 md:p-8"><div className="max-w-[1320px] mx-auto"><Outlet /></div></main>
+        {isOnline && pending > 0 && <div className="bg-[var(--info-bg)] text-[var(--info)] text-[14px] px-4 md:px-8 py-2.5">Sending {pending} offline sale{pending > 1 ? 's' : ''}…</div>}
+        {failedCount > 0 && <div className="bg-[var(--danger-bg)] text-[var(--danger)] text-[14px] px-4 md:px-8 py-2.5">{failedCount} offline sale{failedCount > 1 ? 's' : ''} could not be sent yet. We keep trying. Open the till to see why.</div>}
+        <main className="work flex-1 min-w-0"><div className="max-w-[1440px]"><Outlet /></div></main>
         <AlertStack floating />
       </div>
     </div>

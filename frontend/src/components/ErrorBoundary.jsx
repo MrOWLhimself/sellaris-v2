@@ -35,7 +35,7 @@ export class ErrorBoundary extends Component {
             <h1 className="text-[16px] font-medium mb-2" style={{ color: '#17151F' }}>
               Something went wrong
             </h1>
-            <p className="text-[13px] mb-5" style={{ color: '#6B6580' }}>
+            <p className="text-[14px] mb-5" style={{ color: '#6B6580' }}>
               This has been logged. Try reloading — if it keeps happening, tell your Sellaris admin
               what you were doing when it happened.
             </p>

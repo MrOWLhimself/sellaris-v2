@@ -6,6 +6,7 @@ import { naira } from '@/lib/format'
 import { rpc } from '@/lib/api'
 import { Link } from 'react-router-dom'
 import { can } from '@/lib/permissions'
+import { Stage } from '@/components/ui/Kit'
 import { Button } from '@/components/ui/Button'
 import { Input, Label, Select } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
@@ -16,7 +17,7 @@ const difference = (n) => (Number(n) === 0 ? 'Balanced' : `${naira(Math.abs(n))}
 function TableCash({ staff, branchId }) {
   const [out, setOut] = useState(0)
   useEffect(() => { if (staff.floor?.on) rpc('floor_payments', { p_tenant_id: staff.tenant_id, p_branch_id: branchId }).then((rows) => setOut(rows.filter((p) => p.method === 'cash').reduce((s, p) => s + Number(p.amount), 0))).catch(() => {}) }, [staff, branchId])
-  return out > 0 ? <p className="text-[13px] p-3 mb-3 rounded-[var(--radius)] bg-[var(--warning-bg)]">Waitresses still hold {naira(out)} cash. <Link to="/closing" className="underline">Collect it in Closing</Link> before you count.</p> : null
+  return out > 0 ? <p className="text-[14px] p-3 mb-3 rounded-[var(--radius)] bg-[var(--warning-bg)]">Waitresses still hold {naira(out)} cash. <Link to="/closing" className="underline">Collect it in Closing</Link> before you count.</p> : null
 }
 
 export default function Shifts() {
@@ -122,16 +123,16 @@ export default function Shifts() {
     else load()
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
+  if (loading) return <p className="text-[14px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
-      <h1 className="font-display text-[28px] leading-tight font-semibold mb-6">Shifts</h1>
-      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
+      <Stage title="Shifts" note="Count the drawer when you start and when you finish." />
+      {error && <p className="text-[14px] text-[var(--danger)] mb-4">{error}</p>}
 
       {!myOpenShift ? (
-        <form onSubmit={openShift} className="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] p-5 mb-8 max-w-[380px]">
-          <h2 className="text-[15px] font-medium mb-3">Start your shift</h2>
+        <form onSubmit={openShift} className="panel p-5 md:p-6 mb-8 max-w-[380px]">
+          <h2 className="font-display text-[19px] font-semibold mb-3">Start your shift</h2>
           <Label>Opening cash</Label>
           <Input type="number" min="0" value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} placeholder="0" className="mb-4" />
           <Button type="submit" variant="primary" disabled={saving} className="w-full">
@@ -139,24 +140,24 @@ export default function Shifts() {
           </Button>
         </form>
       ) : (
-        <div className="bg-[var(--surface-2)] border border-[var(--line)] rounded-[var(--radius)] p-5 mb-8 max-w-[480px]">
+        <div className="panel p-5 md:p-6 mb-8 max-w-[480px]">
           <div className="flex justify-between items-center mb-4">
             <div>
-              <h2 className="text-[15px] font-medium">Shift in progress</h2>
-              <p className="text-[12px] text-[var(--ink-text-muted)]">
+              <h2 className="font-display text-[19px] font-semibold">Shift in progress</h2>
+              <p className="text-[13px] text-[var(--ink-text-muted)]">
                 Started {new Date(myOpenShift.opened_at).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })}
               </p>
             </div>
             <Badge tone="success">Open</Badge>
           </div>
-          <p className="text-[13px] text-[var(--ink-text-muted)] mb-4">
+          <p className="text-[14px] text-[var(--ink-text-muted)] mb-4">
             Opening cash: <span className="tabular-nums text-[var(--ink-text)]">{naira(myOpenShift.opening_cash)}</span>
           </p>
 
           {movements.length > 0 && (
             <div className="mb-4">
               {movements.map((m) => (
-                <div key={m.id} className="flex justify-between text-[12.5px] py-1.5 border-b border-[var(--line)]">
+                <div key={m.id} className="flex justify-between text-[13.5px] py-1.5 border-b border-[var(--line)]">
                   <span className="text-[var(--ink-text-muted)]">{m.movement_type === 'cash_in' ? '+ Cash in' : '− Cash out'}: {m.reason || 'No reason'}</span>
                   <span className={`tabular-nums ${m.movement_type === 'cash_in' ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
                     {naira(m.amount)}
@@ -207,38 +208,38 @@ export default function Shifts() {
 
       {pendingApprovals.length > 0 && (
         <>
-          <h2 className="text-[14px] font-medium mb-3">Waiting for approval</h2>
-          <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden mb-8">
+          <h2 className="font-display text-[19px] font-semibold mb-3">Waiting for approval</h2>
+          <div className="panel overflow-hidden mb-8">
             {pendingApprovals.map((s, i) => (
               <div key={s.id} className={`p-4 ${i !== pendingApprovals.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
                 <div className="flex justify-between items-center mb-1.5">
-                  <span className="text-[13px] font-medium">{s.staff?.name}</span>
+                  <span className="text-[14px] font-medium">{s.staff?.name}</span>
                   <Badge tone={Math.abs(s.cash_difference) > 0 ? 'danger' : 'success'}>
                     {difference(s.cash_difference)}
                   </Badge>
                 </div>
-                <div className="text-[12px] text-[var(--ink-text-muted)] mb-2">
+                <div className="text-[13px] text-[var(--ink-text-muted)] mb-2">
                   Expected {naira(s.closing_cash_expected)}, counted {naira(s.closing_cash_actual)}
                 </div>
                 {isFinance
                   ? <Button size="sm" variant="primary" onClick={() => approveShift(s.id)}>Approve</Button>
-                  : <p className="text-[12px] text-[var(--ink-text-muted)]">Waiting for a manager to approve.</p>}
+                  : <p className="text-[13px] text-[var(--ink-text-muted)]">Waiting for a manager to approve.</p>}
               </div>
             ))}
           </div>
         </>
       )}
 
-      <h2 className="text-[14px] font-medium mb-3">Recent shifts</h2>
-      <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
+      <h2 className="font-display text-[19px] font-semibold mb-3">Recent shifts</h2>
+      <div className="panel overflow-hidden">
         {recentShifts.length === 0 ? (
-          <p className="text-[13px] text-[var(--ink-text-faint)] p-5">No closed shifts yet.</p>
+          <p className="text-[14px] text-[var(--ink-text-faint)] p-5">No closed shifts yet.</p>
         ) : (
           recentShifts.map((s, i) => (
             <div key={s.id} className={`flex justify-between items-center p-4 ${i !== recentShifts.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
               <div>
-                <div className="text-[13px] font-medium">{s.staff?.name}</div>
-                <div className="text-[12px] text-[var(--ink-text-muted)]">
+                <div className="text-[14px] font-medium">{s.staff?.name}</div>
+                <div className="text-[13px] text-[var(--ink-text-muted)]">
                   {new Date(s.closed_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
                 </div>
               </div>

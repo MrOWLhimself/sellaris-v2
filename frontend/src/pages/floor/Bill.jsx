@@ -30,21 +30,21 @@ export default function Bill() {
   const done = (text) => { setOpen(null); setSaid(text); reload(); bump() }
 
   if (!isOpen) return (
-    <div className="text-center py-10"><h1 className="text-[24px] font-medium mb-1">{r.status === 'settled' ? `${r.table_label || 'Bill'} is paid` : `${r.table_label || 'This bill'} is closed`}</h1><p className="text-[16px] text-[var(--ink-text-muted)] mb-7">{r.status === 'settled' ? `${naira(r.total)} received and confirmed.` : 'It was cancelled, moved or put on an account.'}</p>
+    <div className="text-center py-10"><h1 className="font-display text-[24px] font-semibold mb-1">{r.status === 'settled' ? `${r.table_label || 'Bill'} is paid` : `${r.table_label || 'This bill'} is closed`}</h1><p className="text-[16px] text-[var(--ink-text-muted)] mb-7">{r.status === 'settled' ? `${naira(r.total)} received and confirmed.` : 'It was cancelled, moved or put on an account.'}</p>
       <div className="grid gap-3 max-w-[360px] mx-auto text-left"><Button variant="primary" className="h-13" onClick={() => navigate('/serve')}>Back to tables</Button>{r.status === 'settled' && <PrintButtons receipt={r} />}</div></div>
   )
   return (
     <div>
-      <div className="flex items-start justify-between gap-3 mb-3"><div><h1 className="text-[22px] font-medium leading-tight">{r.table_label || 'Bill'}</h1><p className="text-[14px] text-[var(--ink-text-muted)]">Bill {r.receipt_no}</p></div><Button variant="ghost" className="h-11" onClick={() => navigate('/serve')}>Tables</Button></div>
+      <div className="flex items-start justify-between gap-3 mb-3"><div><h1 className="font-display text-[22px] font-semibold leading-tight">{r.table_label || 'Bill'}</h1><p className="text-[14px] text-[var(--ink-text-muted)]">Bill {r.receipt_no}</p></div><Button variant="ghost" className="h-11" onClick={() => navigate('/serve')}>Tables</Button></div>
       <GoodText>{said}</GoodText><ErrorText>{error}</ErrorText>
-      <ul className="border-y border-[var(--line)] divide-y divide-[var(--line)]">{r.lines.map((l) => {
+      <div className="ticket bg-white rounded-t-[10px] px-5 pt-2 pb-6 mb-4"><ul className="divide-y divide-[var(--line)]">{r.lines.map((l) => {
         const [text, tone] = STATE[l.status] || ['', '']
         return <li key={l.id} className="py-3 flex justify-between gap-3 text-[16px]"><span>{Number(l.qty)} × {l.name}{l.modifiers.length > 0 && <span className="block text-[14px] text-[var(--ink-text-muted)]">{l.modifiers.map((m) => m.name).join(', ')}</span>}{l.note && <span className="block text-[14px] text-[var(--ink-text-muted)]">“{l.note}”</span>}{text && <span className={`block text-[14px] ${tone}`}>{text}</span>}</span><span className="whitespace-nowrap">{naira(l.qty * l.unit_price)}</span></li>
       })}</ul>
-      <dl className="py-3 text-[15px] text-[var(--ink-text-muted)]">
+      <dl className="pt-3 border-t-2 border-dashed border-[#CFC3E4] text-[15px] text-[var(--ink-text-muted)]">
         {r.discount > 0 && <div className="flex justify-between py-0.5"><dt>Discount</dt><dd>-{naira(r.discount)}</dd></div>}{r.vat > 0 && <div className="flex justify-between py-0.5"><dt>VAT</dt><dd>{naira(r.vat)}</dd></div>}
-        <div className="flex justify-between pt-1.5 text-[22px] font-medium text-[var(--ink-text)]"><dt>Total</dt><dd>{naira(r.total)}</dd></div>
-      </dl>
+        <div className="flex justify-between pt-1.5 font-display text-[28px] tracking-[-0.03em] font-semibold text-[var(--ink-text)]"><dt>Total</dt><dd>{naira(r.total)}</dd></div>
+      </dl></div>
       {r.payments.map((p) => (
         <div key={p.id} className={`flex justify-between items-center gap-3 p-3.5 mb-2 rounded-[var(--radius)] text-[15px] ${p.status === 'confirmed' ? 'bg-[var(--success-bg)]' : p.status === 'pending' ? 'bg-[var(--warning-bg)]' : 'bg-[var(--danger-bg)]'}`}>
           <span>{methodName(p.method)}, {naira(p.amount)}<span className="block text-[14px]">{p.status === 'confirmed' ? 'Received' : p.status === 'pending' ? (p.method === 'cash' ? 'Give it to the cashier, who will confirm it' : 'Waiting for the cashier to confirm') : `Not received${p.answer ? `: ${p.answer}` : ''}`}</span></span>

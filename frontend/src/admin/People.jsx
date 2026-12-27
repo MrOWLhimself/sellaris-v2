@@ -34,7 +34,7 @@ export default function People() {
         { label: 'Password', get: (p) => <Button size="sm" disabled={busy} onClick={() => reset(p)}>Send reset email</Button> }]} />
       {adding && <Modal title="Add an admin" onClose={() => setAdding(false)}>
         <form onSubmit={(e) => { e.preventDefault(); setAdmin(email.trim(), true) }}>
-          <p className="text-[13px] mb-4">They need a confirmed Sellaris login that does not belong to a business. They will be able to see and change every business.</p>
+          <p className="text-[14px] mb-4">They need a confirmed Sellaris login that does not belong to a business. They will be able to see and change every business.</p>
           <Field label="Their email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></Field>
           <div className="mt-4"><ErrorText>{saveError}</ErrorText></div><SaveBar busy={busy} label="Make admin" onCancel={() => setAdding(false)} />
         </form></Modal>}

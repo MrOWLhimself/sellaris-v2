@@ -17,7 +17,7 @@ const NEXT = { new: ['doing', 'Start'], doing: ['ready', 'Mark ready'], ready: [
 export function Due({ j }) {
   if (!j.due_on) return <Muted>No date</Muted>
   const late = j.due_on < today() && ['new', 'doing'].includes(j.status)
-  return late ? <Badge tone="danger">Late, {fmtDate(j.due_on)}</Badge> : <span className="text-[13px]">{j.due_on === today() ? 'Today' : fmtDate(j.due_on)}</span>
+  return late ? <Badge tone="danger">Late, {fmtDate(j.due_on)}</Badge> : <span className="text-[14px]">{j.due_on === today() ? 'Today' : fmtDate(j.due_on)}</span>
 }
 
 export default function Jobs() {
@@ -40,7 +40,7 @@ export default function Jobs() {
           const list = (data || []).filter((j) => j.status === st)
           return (
             <section key={st} className="bg-[var(--surface-3)] rounded-[var(--radius-lg)] p-3">
-              <h2 className="text-[14px] font-semibold px-1 mb-3">{JOB[st][0]} <span className="text-[var(--ink-text-muted)] font-normal">{list.length}</span></h2>
+              <h2 className="font-display text-[19px] font-semibold px-1 mb-3">{JOB[st][0]} <span className="text-[var(--ink-text-muted)] font-normal">{list.length}</span></h2>
               {!list.length && <Muted className="block px-1 pb-2">None</Muted>}
               <div className="grid gap-2.5">{list.map((j) => (
                 <article key={j.id} className="panel p-4">
@@ -91,7 +91,7 @@ export function JobForm({ job, onClose, onDone }) {
           {sizes.length > 0 && <Muted className="block mt-2">These are also kept on the customer for next time.</Muted>}</div>
         <ErrorText>{error}</ErrorText><SaveBar busy={busy} label="Save job" onCancel={onClose} />
       </form>
-      {job.id && <div className="flex flex-wrap gap-4 mt-4 text-[13px] text-[var(--violet)]">{['delivered', 'cancelled'].includes(job.status) ? <button type="button" disabled={busy} onClick={() => setStatus('doing')}>Open this job again</button> : <>{job.status !== 'new' && <button type="button" disabled={busy} onClick={() => setStatus(job.status === 'ready' ? 'doing' : 'new')}>Move back a step</button>}<button type="button" disabled={busy} className="text-[var(--danger)]" onClick={() => setStatus('cancelled')}>Cancel job</button></>}</div>}
+      {job.id && <div className="flex flex-wrap gap-4 mt-4 text-[14px] text-[var(--violet)]">{['delivered', 'cancelled'].includes(job.status) ? <button type="button" disabled={busy} onClick={() => setStatus('doing')}>Open this job again</button> : <>{job.status !== 'new' && <button type="button" disabled={busy} onClick={() => setStatus(job.status === 'ready' ? 'doing' : 'new')}>Move back a step</button>}<button type="button" disabled={busy} className="text-[var(--danger)]" onClick={() => setStatus('cancelled')}>Cancel job</button></>}</div>}
     </Modal>
   )
 }

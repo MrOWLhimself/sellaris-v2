@@ -60,7 +60,7 @@ function RuleForm({ rule, roles, onClose, onDone }) {
         ))}
         <ErrorText>{error}</ErrorText>
         <SaveBar busy={busy} onCancel={onClose} />
-        {rule.id && <button type="button" disabled={busy} className="text-[13px] text-[var(--danger)] justify-self-start" onClick={async () => { if (await save(() => rpc('delete_approval_rule', { p_id: rule.id }))) onDone() }}>Remove rule</button>}
+        {rule.id && <button type="button" disabled={busy} className="text-[14px] text-[var(--danger)] justify-self-start" onClick={async () => { if (await save(() => rpc('delete_approval_rule', { p_id: rule.id }))) onDone() }}>Remove rule</button>}
       </form>
     </Modal>
   )

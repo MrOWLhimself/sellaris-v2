@@ -42,38 +42,38 @@ export default function PurchaseOrders() {
 
   useEffect(() => { loadAll() }, [staff.tenant_id])
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
+  if (loading) return <p className="text-[14px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
-        <p className="text-[13px] text-[var(--ink-text-muted)]">
+        <p className="text-[14px] text-[var(--ink-text-muted)]">
           Plan purchases and send to suppliers. When they arrive, mark them received to add the stock to your warehouse.
         </p>
         <Button variant="primary" onClick={() => { setSaid(null); setShowForm(true) }}>New purchase order</Button>
       </div>
 
-      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
+      {error && <p className="text-[14px] text-[var(--danger)] mb-4">{error}</p>}
 
       <GoodText>{said}</GoodText>
       {showForm && <PurchaseForm onClose={() => setShowForm(false)} onDone={(now) => { setShowForm(false); setSaid(now ? null : WAITING); loadAll() }} />}
 
-      <div className="bg-[var(--surface-2)] rounded-[var(--radius)] overflow-hidden">
+      <div className="panel overflow-hidden">
         {orders.length === 0 ? (
-          <p className="text-[13px] text-[var(--ink-text-faint)] p-5">No purchase orders yet.</p>
+          <p className="text-[14px] text-[var(--ink-text-faint)] p-5">No purchase orders yet.</p>
         ) : (
           orders.map((po, i) => {
             const total = po.purchase_order_items.reduce((s, li) => s + li.qty_ordered * li.unit_cost, 0)
             return (
               <div key={po.id} className={`p-4 ${i !== orders.length - 1 ? 'border-b border-[var(--line)]' : ''}`}>
                 <div className="flex justify-between items-center mb-1.5">
-                  <span className="text-[13px] font-medium">{po.suppliers?.name || 'No supplier'}</span>
+                  <span className="text-[14px] font-medium">{po.suppliers?.name || 'No supplier'}</span>
                   <div className="flex items-center gap-2">
-                    <span className="tabular-nums text-[13px] text-[var(--gold)]">{naira(total)}</span>
+                    <span className="tabular-nums text-[14px] text-[var(--gold)]">{naira(total)}</span>
                     <Badge tone={po.status === 'received' ? 'success' : 'warning'}>{po.status}</Badge>
                   </div>
                 </div>
-                <div className="text-[12px] text-[var(--ink-text-muted)] mb-2">
+                <div className="text-[13px] text-[var(--ink-text-muted)] mb-2">
                   {po.purchase_order_items.map((li) => `${li.items?.name} ×${li.qty_ordered}`).join(', ')}
                 </div>
                 {po.status !== 'received' && (
@@ -104,8 +104,8 @@ function ReceiveForm({ po, branchId, onClose, onDone }) {
   return (
     <Modal title="What arrived?" onClose={onClose}>
       <form onSubmit={submit}>
-        <p className="text-[13px] text-[var(--ink-text-muted)] mb-4">Change anything that differs from the order. The stock goes into your warehouse, and the bill appears in Finance.</p>
-        <div className="grid grid-cols-[1fr_80px_110px] gap-2 items-center text-[13px]">
+        <p className="text-[14px] text-[var(--ink-text-muted)] mb-4">Change anything that differs from the order. The stock goes into your warehouse, and the bill appears in Finance.</p>
+        <div className="grid grid-cols-[1fr_80px_110px] gap-2 items-center text-[14px]">
           <Muted>Item</Muted><Muted>Quantity</Muted><Muted>Cost each</Muted>
           {lines.map((l, i) => <Fragment key={l.id}><span>{l.name}</span>
             <Input type="number" min="0" step="any" aria-label={`${l.name} quantity`} value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} />

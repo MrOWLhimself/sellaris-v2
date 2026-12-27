@@ -37,8 +37,8 @@ export default function QuotePage() {
         {q.status === 'declined' && <p role="status" className="text-[14px]">You declined this quotation.</p>}
         {q.expired && <p className="text-[14px] text-[var(--danger)]">This quotation has expired. Ask {q.business.name} for a new one.</p>}
         {inv && left > 0 && inv.status === 'on_account' && <>{q.can_pay && <Button variant="primary" size="lg" className="w-full mb-3" disabled={busy} onClick={pay}>{busy ? 'Opening…' : `Pay ${naira(left)} online`}</Button>}
-          {q.bank && <p className="text-[13.5px] p-4 rounded-[var(--radius)] bg-[var(--surface-3)]">To pay by transfer, send {naira(left)} to <span className="font-medium">{q.bank.number}</span>, {q.bank.bank}, {q.bank.name}. Write {inv.number} as the reason.</p>}</>}
-        <button type="button" className="text-[13.5px] text-[var(--violet)] mt-5" onClick={() => window.print()}>Print or save as PDF</button>
+          {q.bank && <p className="text-[14.5px] p-4 rounded-[var(--radius)] bg-[var(--surface-3)]">To pay by transfer, send {naira(left)} to <span className="font-medium">{q.bank.number}</span>, {q.bank.bank}, {q.bank.name}. Write {inv.number} as the reason.</p>}</>}
+        <button type="button" className="text-[14.5px] text-[var(--violet)] mt-5" onClick={() => window.print()}>Print or save as PDF</button>
       </div>
     </PublicFrame>
   )
@@ -49,12 +49,12 @@ function Sheet({ q }) {
   const row = (l, v, strong) => <div className={`flex justify-between py-1 ${strong ? 'font-semibold text-[18px] pt-2' : ''}`}><span>{l}</span><span className="tabular-nums">{naira(v)}</span></div>
   return (
     <div className="text-[14px]">
-      <div className="flex justify-between gap-5 mb-6"><div><div className="font-display text-[22px] font-semibold leading-tight">{q.business.name}</div><div className="text-[13px] text-[var(--ink-text-muted)]">{q.business.address}{q.business.phone && <div>{q.business.phone}</div>}</div></div>
-        <div className="text-right shrink-0"><div className="font-semibold text-[16px]">{inv ? 'Invoice' : 'Quotation'} {inv ? inv.number : q.number}</div><div className="text-[13px] text-[var(--ink-text-muted)]">{fmtDate(inv ? inv.date : q.created_at)}</div></div></div>
-      <div className="flex justify-between gap-5 mb-5"><div><div className="text-[13px] text-[var(--ink-text-muted)]">For</div><div className="font-medium">{q.customer}</div>{q.title}</div>
-        {(inv ? inv.due : q.valid_until) && <div className="text-right"><div className="text-[13px] text-[var(--ink-text-muted)]">{inv ? 'Pay by' : 'Good until'}</div><div className="font-medium">{fmtDate(inv ? inv.due : q.valid_until)}</div></div>}</div>
-      <table className="w-full mb-3"><thead><tr className="text-left text-[13px] text-[var(--ink-text-muted)] border-b border-[var(--line-strong)]"><th className="font-medium py-2">Description</th><th className="font-medium py-2 text-right">Quantity</th><th className="font-medium py-2 text-right">Amount</th></tr></thead>
-        <tbody>{lines.map((l, i) => <tr key={i} className="border-b border-[var(--line)] align-top"><td className="py-2.5 pr-3">{l.name}{Number(l.qty) !== 1 && <span className="block text-[12.5px] text-[var(--ink-text-muted)]">{naira(l.price)} each</span>}</td><td className="py-2.5 text-right">{Number(l.qty)}</td><td className="py-2.5 text-right tabular-nums">{naira(l.qty * l.price)}</td></tr>)}</tbody></table>
+      <div className="flex justify-between gap-5 mb-6"><div><div className="font-display text-[22px] font-semibold leading-tight">{q.business.name}</div><div className="text-[14px] text-[var(--ink-text-muted)]">{q.business.address}{q.business.phone && <div>{q.business.phone}</div>}</div></div>
+        <div className="text-right shrink-0"><div className="font-semibold text-[16px]">{inv ? 'Invoice' : 'Quotation'} {inv ? inv.number : q.number}</div><div className="text-[14px] text-[var(--ink-text-muted)]">{fmtDate(inv ? inv.date : q.created_at)}</div></div></div>
+      <div className="flex justify-between gap-5 mb-5"><div><div className="text-[14px] text-[var(--ink-text-muted)]">For</div><div className="font-medium">{q.customer}</div>{q.title}</div>
+        {(inv ? inv.due : q.valid_until) && <div className="text-right"><div className="text-[14px] text-[var(--ink-text-muted)]">{inv ? 'Pay by' : 'Good until'}</div><div className="font-medium">{fmtDate(inv ? inv.due : q.valid_until)}</div></div>}</div>
+      <table className="w-full mb-3"><thead><tr className="text-left text-[14px] text-[var(--ink-text-muted)] border-b border-[var(--line-strong)]"><th className="font-medium py-2">Description</th><th className="font-medium py-2 text-right">Quantity</th><th className="font-medium py-2 text-right">Amount</th></tr></thead>
+        <tbody>{lines.map((l, i) => <tr key={i} className="border-b border-[var(--line)] align-top"><td className="py-2.5 pr-3">{l.name}{Number(l.qty) !== 1 && <span className="block text-[13.5px] text-[var(--ink-text-muted)]">{naira(l.price)} each</span>}</td><td className="py-2.5 text-right">{Number(l.qty)}</td><td className="py-2.5 text-right tabular-nums">{naira(l.qty * l.price)}</td></tr>)}</tbody></table>
       {row('Subtotal', t.subtotal)}{Number(t.discount) > 0 && row('Discount', -t.discount)}{Number(t.vat) > 0 && row(`VAT (${(Number(q.vat_rate) * 100).toFixed(1)}%)`, t.vat)}{row('Total', t.total, true)}
       {inv && Number(inv.paid) > 0 && <>{row('Paid', inv.paid)}{row('Left to pay', inv.total - inv.paid, true)}</>}
       {q.note && <p className="mt-5 pt-4 border-t border-[var(--line)] whitespace-pre-wrap">{q.note}</p>}

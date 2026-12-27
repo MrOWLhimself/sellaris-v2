@@ -21,7 +21,7 @@ export function GiftPage() {
       <div className={`rounded-[var(--radius-lg)] p-6 text-white bg-[var(--violet)] mt-5 ${used || g.over ? 'opacity-60' : ''}`}>
         <div className="flex items-center gap-3">{g.logo && <img src={g.logo} alt="" className="w-10 h-10 rounded-full object-cover bg-white" />}<span className="text-[15px] font-semibold">{g.business}</span></div>
         <div className="font-display text-[44px] font-semibold leading-none mt-8">{naira(g.left)}</div>
-        <div className="text-[13.5px] opacity-85 mt-1.5">{used ? 'All used' : Number(g.left) < Number(g.amount) ? `left of ${naira(g.amount)}` : 'Gift card'}</div>
+        <div className="text-[14.5px] opacity-85 mt-1.5">{used ? 'All used' : Number(g.left) < Number(g.amount) ? `left of ${naira(g.amount)}` : 'Gift card'}</div>
         <div className="tabular-nums text-[20px] font-semibold tracking-wide mt-8">{g.code.replace(/(.{4})(?=.)/g, '$1 ')}</div></div>
       {g.over ? <p className="mt-5 text-[14px]">This card can no longer be used.</p> : !used && <div className="mt-6 flex flex-wrap gap-5 items-center"><QrCode text={g.code} size={130} label="Gift card code" /><div className="flex-1 min-w-[180px] text-[14px]"><p>Show this page when you pay at {g.business}. You can use it bit by bit.</p>{g.expires_on && <p className="mt-2">Use it by <span className="font-semibold">{fmtDate(g.expires_on)}</span>.</p>}{g.address && <Muted className="block mt-2">{g.address}</Muted>}{g.phone && <a className={`${linkButton} mt-3`} href={`tel:${g.phone}`}>Call {g.business}</a>}</div></div>}
     </PublicFrame>

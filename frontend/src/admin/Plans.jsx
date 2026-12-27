@@ -41,7 +41,7 @@ function Prices({ data, onDone }) {
               <Field label="Plan name"><Input value={p.name} onChange={(e) => set(i, 'name', e.target.value)} required /></Field>
               <Field label="Price a month (₦)"><Input type="number" min="100" value={p.price} onChange={(e) => set(i, 'price', e.target.value)} required /></Field>
               <div className="grid grid-cols-2 gap-3"><Field label="Stores"><Input type="number" min="1" value={p.branch_limit} placeholder="No limit" onChange={(e) => set(i, 'branch_limit', e.target.value)} /></Field><Field label="Staff logins"><Input type="number" min="1" value={p.staff_limit} placeholder="No limit" onChange={(e) => set(i, 'staff_limit', e.target.value)} /></Field></div>
-              <label className="text-[13px] flex gap-2 items-center"><input type="checkbox" className="w-4 h-4 accent-[var(--violet)]" checked={p.active} onChange={(e) => set(i, 'active', e.target.checked)} />Offer this plan</label>
+              <label className="text-[14px] flex gap-2 items-center"><input type="checkbox" className="w-4 h-4 accent-[var(--violet)]" checked={p.active} onChange={(e) => set(i, 'active', e.target.checked)} />Offer this plan</label>
             </fieldset>
           ))}
         </div>

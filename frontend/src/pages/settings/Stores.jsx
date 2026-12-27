@@ -44,7 +44,7 @@ function StoreForm({ store, onClose, onDone }) {
         <div className="grid grid-cols-2 gap-4">{field('city', 'City')}{field('state', 'State')}{field('phone', 'Phone', { type: 'tel' })}{field('country', 'Country')}</div>
         {field('description', 'Note', { placeholder: 'Optional' })}
         <ErrorText>{error}</ErrorText><SaveBar busy={busy} label="Save store" onCancel={onClose} />
-        {store.id && !store.is_warehouse && <button type="button" disabled={busy} onClick={archive} className="text-[13px] text-left text-[var(--danger)]">{store.archived_at ? 'Open this store again' : 'Close this store'}</button>}
+        {store.id && !store.is_warehouse && <button type="button" disabled={busy} onClick={archive} className="text-[14px] text-left text-[var(--danger)]">{store.archived_at ? 'Open this store again' : 'Close this store'}</button>}
       </form>
     </Modal>
   )

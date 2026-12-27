@@ -39,7 +39,7 @@ export default function Entries() {
       <DataTable rows={journals} empty="Nothing recorded yet." columns={[
         { label: 'Date', get: (j) => fmtDate(j.day) }, { label: 'For', get: (j) => <>{j.memo}<Muted className="block">{j.journal_lines.map((l) => `${name(l.code)} ${l.debit > 0 ? '+' : '−'}`).join(', ')}</Muted></> },
         { label: 'Amount', right: true, get: (j) => naira(j.journal_lines.reduce((s, l) => s + Number(l.debit), 0)) },
-        { label: '', right: true, get: (j) => (undone.has(j.id) ? <Badge>Undone</Badge> : j.reverses ? '' : <button disabled={busy} className="text-[13px] text-[var(--violet)]" onClick={() => undo(j)}>Undo</button>) },
+        { label: '', right: true, get: (j) => (undone.has(j.id) ? <Badge>Undone</Badge> : j.reverses ? '' : <button disabled={busy} className="text-[14px] text-[var(--violet)]" onClick={() => undo(j)}>Undo</button>) },
       ]} />
       {adding === 'move' && <MoveForm onClose={() => setAdding(null)} onDone={() => { setAdding(null); reload() }} />}
       {adding === 'full' && <JournalForm accounts={accounts.filter((a) => a.manual)} onClose={() => setAdding(null)} onDone={() => { setAdding(null); reload() }} />}
@@ -90,7 +90,7 @@ function JournalForm({ accounts, onClose, onDone }) {
   return (
     <Modal title="Accountant’s entry" onClose={onClose} wide>
       <form onSubmit={submit}>
-        <p className="text-[13px] text-[var(--ink-text-muted)] mb-4">For opening balances and corrections. Debits and credits must be equal. Sales, stock, supplier bills and customers owing fill in by themselves.</p>
+        <p className="text-[14px] text-[var(--ink-text-muted)] mb-4">For opening balances and corrections. Debits and credits must be equal. Sales, stock, supplier bills and customers owing fill in by themselves.</p>
         <div className="grid grid-cols-[160px_1fr] gap-4 mb-4"><Field label="Date"><Input type="date" max={today()} value={day} onChange={(e) => setDay(e.target.value)} required /></Field><Field label="What it is for"><Input value={memo} onChange={(e) => setMemo(e.target.value)} required /></Field></div>
         {lines.map((l, i) => (
           <div key={i} className="grid grid-cols-[1.6fr_1fr_1fr] gap-2 mb-2">
@@ -99,7 +99,7 @@ function JournalForm({ accounts, onClose, onDone }) {
             <Input aria-label="Credit" type="number" min="0" step="0.01" placeholder="Credit" value={l.credit} onChange={(e) => set(i, { credit: e.target.value, debit: '' })} />
           </div>
         ))}
-        <div className="flex justify-between items-center text-[13px] mb-3"><Button type="button" size="sm" onClick={() => setLines([...lines, { code: '', debit: '', credit: '' }])}>Add line</Button>
+        <div className="flex justify-between items-center text-[14px] mb-3"><Button type="button" size="sm" onClick={() => setLines([...lines, { code: '', debit: '', credit: '' }])}>Add line</Button>
           <span className={even ? 'text-[var(--success)]' : 'text-[var(--ink-text-muted)]'}>Debits {naira(sum('debit'))}, credits {naira(sum('credit'))}</span></div>
         <ErrorText>{error}</ErrorText><SaveBar busy={busy} disabled={!even} label="Save entry" onCancel={onClose} />
       </form>

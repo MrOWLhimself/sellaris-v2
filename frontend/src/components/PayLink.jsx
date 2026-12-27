@@ -32,12 +32,12 @@ export function PayLink({ kind, id, amount, phone, business, onPaid, onClose }) 
           <div className="flex justify-center mb-3"><QrCode text={link.url} label="Code to scan and pay" /></div>
           <Muted className="block mb-4">This checks by itself every few seconds.</Muted>
           <div className="flex flex-wrap justify-center gap-2">
-            <a className="inline-flex items-center h-8 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[13px] font-medium" target="_blank" rel="noreferrer" href={whatsappLink(phone, `Pay ${naira(link.amount)} to ${business} here: ${link.url}`)}>Send on WhatsApp</a>
+            <a className="inline-flex items-center h-8 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-medium" target="_blank" rel="noreferrer" href={whatsappLink(phone, `Pay ${naira(link.amount)} to ${business} here: ${link.url}`)}>Send on WhatsApp</a>
             <Button size="sm" disabled={checking} onClick={() => { setError(null); check(false) }}>{checking ? 'Checking…' : 'Check now'}</Button>
           </div>
         </>
       )}
-      <button type="button" className="text-[13px] text-[var(--ink-text-muted)] mt-4" onClick={onClose}>Close</button>
+      <button type="button" className="text-[14px] text-[var(--ink-text-muted)] mt-4" onClick={onClose}>Close</button>
     </div>
   )
 }

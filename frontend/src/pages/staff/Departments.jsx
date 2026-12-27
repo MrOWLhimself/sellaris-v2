@@ -48,7 +48,7 @@ function DepartmentForm({ row, employees, onClose, onDone }) {
         <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
         <Field label="Led by"><Select value={manager} onChange={(e) => setManager(e.target.value)}><option value="">Nobody yet</option>{employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</Select></Field>
         <ErrorText>{error}</ErrorText><SaveBar busy={busy} onCancel={onClose} />
-        {row.id && !employees.some((e) => e.department === row.name) && <button type="button" disabled={busy} className="text-[13px] text-[var(--danger)] justify-self-start" onClick={async () => { if (await save(() => get(supabase.from('departments').delete().eq('id', row.id)))) onDone() }}>Remove department</button>}
+        {row.id && !employees.some((e) => e.department === row.name) && <button type="button" disabled={busy} className="text-[14px] text-[var(--danger)] justify-self-start" onClick={async () => { if (await save(() => get(supabase.from('departments').delete().eq('id', row.id)))) onDone() }}>Remove department</button>}
       </form>
     </Modal>
   )

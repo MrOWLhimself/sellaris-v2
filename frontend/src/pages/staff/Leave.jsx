@@ -37,7 +37,7 @@ export default function Leave() {
         { label: 'Dates', get: (l) => <span className="whitespace-nowrap">{fmtDate(l.start_date)} to {fmtDate(l.end_date)}</span> }, { label: 'Days', right: true, get: (l) => Number(l.days) },
         { label: 'Status', get: (l) => (l.status === 'pending'
           ? <span className="flex gap-1.5"><Button size="sm" variant="primary" disabled={busy} onClick={() => decide(l, 'approved')}>Approve</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => decide(l, 'declined')}>Decline</Button></span>
-          : <span className="flex gap-2 items-center"><Badge tone={LEAVE_TONE[l.status]}>{LEAVE_NAME[l.status]}</Badge>{l.status === 'approved' && l.start_date > today() && <button className="text-[13px] text-[var(--violet)]" onClick={() => decide(l, 'cancelled')}>Cancel</button>}</span>) },
+          : <span className="flex gap-2 items-center"><Badge tone={LEAVE_TONE[l.status]}>{LEAVE_NAME[l.status]}</Badge>{l.status === 'approved' && l.start_date > today() && <button className="text-[14px] text-[var(--violet)]" onClick={() => decide(l, 'cancelled')}>Cancel</button>}</span>) },
       ]} />
       <LeaveCalendar leave={leave.filter((l) => ['approved', 'pending'].includes(l.status))} />
       {adding && <LeaveForm employees={employees} onClose={() => setAdding(false)} onDone={() => { setAdding(false); reload() }} />}
@@ -52,8 +52,8 @@ function LeaveCalendar({ leave }) {
   const shift = (n) => { const d = new Date(y, m - 1 + n, 1); setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
   return (
     <section className="mt-8">
-      <div className="flex justify-between items-center mb-3"><h2 className="text-[14px] font-medium">Who is away, {fmtMonth(`${month}-01`)}</h2><div className="flex gap-1"><Button size="sm" onClick={() => shift(-1)}>Earlier</Button><Button size="sm" onClick={() => shift(1)}>Later</Button></div></div>
-      <div className="grid grid-cols-7 gap-px bg-[var(--line)] rounded-[var(--radius)] overflow-hidden border border-[var(--line)] text-[12px]">
+      <div className="flex justify-between items-center mb-3"><h2 className="font-display text-[19px] font-semibold">Who is away, {fmtMonth(`${month}-01`)}</h2><div className="flex gap-1"><Button size="sm" onClick={() => shift(-1)}>Earlier</Button><Button size="sm" onClick={() => shift(1)}>Later</Button></div></div>
+      <div className="grid grid-cols-7 gap-px bg-[var(--line)] rounded-[var(--radius)] overflow-hidden border border-[var(--line)] text-[13px]">
         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <div key={d} className="bg-[var(--surface-2)] px-2 py-1.5 text-[var(--ink-text-muted)]">{d}</div>)}
         {Array.from({ length: first }, (_, i) => <div key={`x${i}`} className="bg-[var(--surface)]" />)}
         {Array.from({ length: days }, (_, i) => {

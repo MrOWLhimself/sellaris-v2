@@ -42,9 +42,9 @@ export function FloorShell() {
 
   const row = 'block w-full text-left px-4 py-3.5 text-[15px] hover:bg-[var(--surface-2)]'
   return (
-    <div className="h-dvh flex flex-col bg-[var(--surface)]">
-      <header className="no-print sidebar-dark flex items-center gap-1 pl-4 pr-2 h-14 shrink-0">
-        <Link to={floorHome(staff)} className="mr-auto min-w-0"><span className="block text-[16px] font-medium truncate">{staff.name}</span><span className="block text-[12px] text-[var(--ink-text-muted)] truncate">{staff.businessName}</span></Link>
+    <div className="h-dvh flex flex-col bg-[var(--ink)]">
+      <header className="no-print sidebar-dark relative z-30 flex items-center gap-1 pl-4 pr-2 h-16 shrink-0 bg-[radial-gradient(22rem_10rem_at_75%_0%,#6A3CB5_0%,transparent_75%)]!">
+        <Link to={floorHome(staff)} className="mr-auto min-w-0"><span className="block font-display text-[19px] font-semibold leading-tight truncate">{staff.name}</span><span className="block text-[13px] text-[var(--ink-text-muted)] truncate">{staff.businessName}</span></Link>
         {on && <SoundButton />}
         <Bell tenantId={staff.tenant_id} />
         {shared && servesTables(staff) && <button type="button" onClick={lock} className="h-10 px-3.5 rounded-[var(--radius)] bg-white text-[var(--violet)] text-[14px] font-medium">Done</button>}
@@ -65,7 +65,7 @@ export function FloorShell() {
       </header>
       {!isOnline && <p role="status" className="shrink-0 bg-[var(--warning-bg)] text-[#7A5806] text-[14px] px-4 py-2.5">No internet. {servesTables(staff) ? 'New orders wait on this phone, so tell the kitchen and bar yourself.' : 'New orders will not show until it is back.'}</p>}
       <AlertStack />
-      <main className="flex-1 min-h-0 overflow-auto flex flex-col">
+      <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
         <div className={pathname === '/bar-flow' ? 'p-3 md:p-4' : pathname.startsWith('/serve') ? 'flex-1 flex flex-col' : 'p-4 w-full max-w-[760px] mx-auto'}><Outlet /></div>
       </main>
     </div>

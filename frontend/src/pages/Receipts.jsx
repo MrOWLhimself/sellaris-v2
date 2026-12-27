@@ -43,7 +43,7 @@ export default function Receipts() {
           { label: 'When', get: (r) => fmtTime(r.opened_at) },
           { label: 'Staff', get: (r) => r.staff },
           { label: 'Status', get: (r) => <Badge tone={STATUS[r.status]?.[1]}>{Number(r.pending) > 0 && r.status !== 'settled' ? 'To confirm' : STATUS[r.status]?.[0]}</Badge> },
-          { label: 'Total', right: true, get: (r) => <>{naira(r.total)}{Number(r.refunded) > 0 && <span className="block text-[11px] text-[var(--danger)]">{naira(r.refunded)} refunded</span>}</> },
+          { label: 'Total', right: true, get: (r) => <>{naira(r.total)}{Number(r.refunded) > 0 && <span className="block text-[12px] text-[var(--danger)]">{naira(r.refunded)} refunded</span>}</> },
         ]} />
       )}
       <div className="flex gap-2 mt-4">

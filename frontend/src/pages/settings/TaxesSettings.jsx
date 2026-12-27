@@ -26,11 +26,11 @@ export default function TaxesSettings() {
     setSaved(!problem)
   }
 
-  if (loading) return <p className="text-[13px] text-[var(--ink-text-muted)]">Loading…</p>
+  if (loading) return <p className="text-[14px] text-[var(--ink-text-muted)]">Loading…</p>
 
   return (
-    <div className="max-w-[420px] bg-[var(--surface-2)] rounded-[var(--radius)] p-5">
-      <h2 className="text-[15px] font-medium mb-4">VAT</h2>
+    <div className="max-w-[420px] panel p-5">
+      <h2 className="font-display text-[19px] font-semibold mb-4">VAT</h2>
       <Label>Rate (%)</Label>
       <Input
         type="number"
@@ -40,11 +40,11 @@ export default function TaxesSettings() {
         onChange={(e) => { setVatPct(e.target.value); setSaved(false) }}
         className="mb-2"
       />
-      <p className="text-[12px] text-[var(--ink-text-faint)] mb-5">
+      <p className="text-[13px] text-[var(--ink-text-faint)] mb-5">
         Applied automatically at the till and used across all Finance reports and settlement math.
         Standard Nigerian VAT is 7.5%.
       </p>
-      {error && <p className="text-[13px] text-[var(--danger)] mb-4">{error}</p>}
+      {error && <p className="text-[14px] text-[var(--danger)] mb-4">{error}</p>}
       <Button variant="primary" onClick={save} disabled={saving}>
         {saving ? 'Saving…' : saved ? 'Saved' : 'Save'}
       </Button>

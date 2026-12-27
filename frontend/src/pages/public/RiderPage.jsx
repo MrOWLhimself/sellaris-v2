@@ -40,12 +40,12 @@ export default function RiderPage() {
       {moving && 'geolocation' in navigator && <ToggleRow title="Let the customer see where I am" desc="Only while a delivery is on the way. Keep this page open." checked={share} onChange={(v) => { setError(null); setShare(v) }} />}
       <div className="grid gap-4 mt-4">{d.jobs.map((j) => (
         <article key={j.id} className="panel p-5">
-          <div className="flex justify-between gap-3"><h2 className="text-[17px] font-semibold">{j.name}</h2><Muted>{j.number}</Muted></div>
-          <p className="text-[15px] my-1.5">{j.address}</p>{j.what && <p className="text-[13.5px] text-[var(--ink-text-muted)]">{j.what}</p>}{j.note && <p className="text-[13.5px] mt-1">“{j.note}”</p>}
+          <div className="flex justify-between gap-3"><h2 className="font-display text-[17px] font-semibold">{j.name}</h2><Muted>{j.number}</Muted></div>
+          <p className="text-[15px] my-1.5">{j.address}</p>{j.what && <p className="text-[14.5px] text-[var(--ink-text-muted)]">{j.what}</p>}{j.note && <p className="text-[14.5px] mt-1">“{j.note}”</p>}
           <p className={`text-[15px] mt-3 ${Number(j.collect) > 0 ? 'font-semibold' : 'text-[var(--success)]'}`}>{Number(j.collect) > 0 ? `Collect ${naira(j.collect)}` : 'Already paid. Collect nothing.'}</p>
           <div className="flex flex-wrap gap-2 my-4"><a className={linkButton} href={`tel:${j.phone}`}>Call</a><a className={linkButton} target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(j.address)}`}>Directions</a></div>
           {j.status === 'given' ? <Button variant="primary" size="lg" className="w-full" disabled={busy} onClick={async () => { setSaid(null); await update(j, 'picked') }}>I have picked it up{j.from ? ` from ${j.from}` : ''}</Button> : <Button variant="primary" size="lg" className="w-full" onClick={() => { setError(null); setAct({ job: j, how: 'delivered' }) }}>Delivered</Button>}
-          <button type="button" className="text-[13.5px] text-[var(--danger)] mt-4" onClick={() => { setError(null); setAct({ job: j, how: 'failed' }) }}>I could not deliver it</button>
+          <button type="button" className="text-[14.5px] text-[var(--danger)] mt-4" onClick={() => { setError(null); setAct({ job: j, how: 'failed' }) }}>I could not deliver it</button>
         </article>))}</div>
       {act && <Finish {...act} busy={busy} error={error} onClose={() => setAct(null)} onSave={async (name, cash) => { if (await update(act.job, act.how, name, cash)) { setSaid(act.how === 'delivered' ? `Delivered to ${act.job.name}.` : 'The business has been told.'); setAct(null) } }} />}
     </PublicFrame>

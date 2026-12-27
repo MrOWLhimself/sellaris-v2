@@ -90,14 +90,14 @@ function InviteShare({ invite, onClose, onDone }) {
   }
   return (
     <Modal title="Send them the link" onClose={onClose}>
-      <p className="text-[13px] text-[var(--ink-text-muted)] mb-4">Sellaris does not email the invite. Send this link yourself. If they already have a login, they only need to sign in with {invite.email}.</p>
+      <p className="text-[14px] text-[var(--ink-text-muted)] mb-4">Sellaris does not email the invite. Send this link yourself. If they already have a login, they only need to sign in with {invite.email}.</p>
       <Input readOnly value={link} aria-label="Invite link" onFocus={(e) => e.target.select()} className="mb-4" />
       <ErrorText>{error}</ErrorText>
       <div className="grid grid-cols-2 gap-2">
         <Button onClick={async () => { try { await navigator.clipboard.writeText(message); setCopied(true) } catch { setCopied(false) } }}>{copied ? 'Copied' : 'Copy message'}</Button>
         <a href={whatsappLink('', message)} target="_blank" rel="noreferrer" className="h-10 rounded-[var(--radius)] bg-[var(--violet)] text-white text-[14px] font-medium flex items-center justify-center">Send on WhatsApp</a>
       </div>
-      {invite.id && <button disabled={busy} onClick={cancel} className="text-[13px] text-[var(--danger)] mt-5">Cancel this invite</button>}
+      {invite.id && <button disabled={busy} onClick={cancel} className="text-[14px] text-[var(--danger)] mt-5">Cancel this invite</button>}
     </Modal>
   )
 }
@@ -132,8 +132,8 @@ function StaffForm({ person, roles, branches, onClose, onDone }) {
           <ToggleRow title="Has set work times" desc="Shows when they are late, miss a day or work extra." checked={!!times} onChange={(v) => setTimes(v ? { days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00' } : null)} />
           {times && (
             <div className="grid grid-cols-2 gap-4 mt-3">
-              <fieldset className="col-span-2"><legend className="text-[13px] text-[var(--ink-text-muted)] mb-1.5">Work days</legend><div className="flex flex-wrap gap-1.5">{DAYS.map((d, i) => { const on = times.days.includes(i + 1); return (
-                <button key={d} type="button" aria-pressed={on} onClick={() => setTimes({ ...times, days: on ? times.days.filter((x) => x !== i + 1) : [...times.days, i + 1].sort() })} className={`w-11 h-9 rounded-[var(--radius)] text-[13px] ${on ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface-3)]'}`}>{d}</button>) })}</div></fieldset>
+              <fieldset className="col-span-2"><legend className="text-[14px] text-[var(--ink-text-muted)] mb-1.5">Work days</legend><div className="flex flex-wrap gap-1.5">{DAYS.map((d, i) => { const on = times.days.includes(i + 1); return (
+                <button key={d} type="button" aria-pressed={on} onClick={() => setTimes({ ...times, days: on ? times.days.filter((x) => x !== i + 1) : [...times.days, i + 1].sort() })} className={`w-11 h-9 rounded-[var(--radius)] text-[14px] ${on ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface-3)]'}`}>{d}</button>) })}</div></fieldset>
               <Field label="Starts"><Input type="time" value={times.start} onChange={(e) => setTimes({ ...times, start: e.target.value })} required /></Field>
               <Field label="Ends" hint={times.end < times.start ? 'The next morning' : undefined}><Input type="time" value={times.end} onChange={(e) => setTimes({ ...times, end: e.target.value })} required /></Field>
             </div>

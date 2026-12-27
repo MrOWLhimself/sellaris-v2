@@ -62,7 +62,7 @@ function RoleForm({ role, onClose, onDone }) {
         {RIGHTS.map(([k, title, desc]) => <ToggleRow key={k} title={title} desc={desc} checked={!!p[k]} onChange={(v) => setP({ ...p, [k]: v })} />)}
         <ErrorText>{error}</ErrorText>
         <SaveBar busy={busy} label="Save role" onCancel={onClose} />
-        {role.id && !role.people && <button type="button" disabled={busy} onClick={remove} className="text-[13px] text-[var(--danger)]">Delete role</button>}
+        {role.id && !role.people && <button type="button" disabled={busy} onClick={remove} className="text-[14px] text-[var(--danger)]">Delete role</button>}
       </form>
     </Modal>
   )

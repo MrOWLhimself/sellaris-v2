@@ -306,24 +306,25 @@ export default function POS() {
   if (loadError) {
     return (
       <div className="min-h-[400px] flex flex-col items-center justify-center text-center gap-3">
-        <p className="text-[13px] text-[var(--danger)] max-w-[360px]">{loadError}</p>
+        <p className="text-[14px] text-[var(--danger)] max-w-[360px]">{loadError}</p>
         <Button size="sm" onClick={() => setReloadKey((k) => k + 1)}>Try again</Button>
       </div>
     )
   }
-  if (!till) return <div className="min-h-[400px] flex items-center justify-center text-[13px] text-[var(--ink-text-muted)]">Loading menu…</div>
+  if (!till) return <div className="min-h-[400px] flex items-center justify-center text-[14px] text-[var(--ink-text-muted)]">Loading menu…</div>
 
   const limit = Number(settings.till_discount_limit || 0)
   const types = ORDER_TYPES.filter((t) => hasTables || !t.tables)
-  const chip = (on) => `shrink-0 px-3.5 h-9 rounded-full text-[13px] transition-colors ${on ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--line-strong)] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'}`
+  const chip = (on) => `shrink-0 px-4 h-10 rounded-full text-[14.5px] transition-colors ${on ? 'bg-[var(--fill)] text-[var(--on-fill)] font-semibold' : 'bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--line-strong)] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'}`
   const count = cart.reduce((s, l) => s + (Number.isInteger(l.qty) ? l.qty : 1), 0)
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] -mx-4 -mt-4 md:-m-8 md:min-h-dvh">
-      <div className="p-4 md:p-7 md:border-r border-[var(--line)] md:pb-7">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <div className="night-glow grid grid-cols-1 md:grid-cols-[minmax(0,1.55fr)_minmax(340px,1fr)] -mx-4 -mt-4 md:-m-8 md:min-h-dvh">
+      <div className="flex flex-col min-w-0">
+        <div className="on-night px-4 pt-5 md:px-7 md:pt-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h1 className="font-display text-[28px] leading-tight font-semibold">{ticket ? `Adding to ${ticket.label}` : 'New sale'}</h1>
+            <h1 className="font-display text-[32px] md:text-[38px] leading-[1.05] tracking-[-0.035em] font-semibold">{ticket ? `Adding to ${ticket.label}` : 'New sale'}</h1>
             <Muted>{branchName}</Muted>
           </div>
           <div className="flex gap-2">
@@ -333,36 +334,38 @@ export default function POS() {
           </div>
         </div>
 
-        <form onSubmit={submitSearch} className="flex gap-2 mb-3">
+        <form onSubmit={submitSearch} className="paper flex gap-2 mb-4">
           <Input ref={searchRef} value={search} onChange={(e) => { setSearch(e.target.value); setScanNote(null) }} placeholder="Search or scan a barcode" aria-label="Search or scan" autoComplete="off" />
           {canScan() && <Button type="button" onClick={() => setDialog('scan')}>Scan</Button>}
         </form>
-        {scanNote && <p role="status" className={`text-[13px] mb-3 ${scanNote.bad ? 'text-[var(--danger)]' : 'text-[var(--success)]'}`}>{scanNote.text}</p>}
+        {scanNote && <p role="status" className={`text-[14px] mb-3 ${scanNote.bad ? 'text-[var(--danger)]' : 'text-[var(--success)]'}`}>{scanNote.text}</p>}
 
         {!search.trim() && (
-          <div className="flex gap-2 mb-5 overflow-x-auto pb-1">
+          <div className="no-bar flex gap-2 overflow-x-auto pb-5">
             {['All', ...till.categories.map((c) => c.name)].map((c) => <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)} className={chip(category === c)}>{c}</button>)}
           </div>
         )}
+        </div>
+        <div className="flex-1 bg-[var(--ink)] rounded-t-[26px] md:rounded-t-[32px] p-4 pt-5 md:p-7">
 
         {visible.length === 0 ? (
-          <p className="text-[13px] text-[var(--ink-text-muted)]">{search.trim() ? 'Nothing matches that search.' : menu.length ? 'No items in this category yet.' : 'No items yet. Add them in Inventory.'}</p>
+          <p className="text-[14px] text-[var(--ink-text-muted)]">{search.trim() ? 'Nothing matches that search.' : menu.length ? 'No items in this category yet.' : 'No items yet. Add them in Inventory.'}</p>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(172px,1fr))] gap-3 md:gap-4">
             {visible.map((item) => {
               const out = soldOut(item)
               const low = !item.hasVariants && item.track_stock !== false && stockOf(item) <= item.low_stock_threshold
               const prices = item.variants.map((v) => v.price)
               return (
                 <button key={item.id} onClick={() => tapItem(item)} disabled={out}
-                  className={`flex flex-col items-stretch justify-start text-left bg-[var(--surface)] border border-[var(--line)] shadow-[var(--shadow-card)] rounded-[var(--radius)] overflow-hidden transition-colors ${out ? 'opacity-40 cursor-not-allowed' : 'hover:border-[var(--violet-bright)]'}`}>
+                  className={`flex flex-col items-stretch justify-start text-left bg-[var(--surface)] border border-[var(--line)] shadow-[var(--shadow-card)] rounded-[20px] overflow-hidden transition-[border-color,transform] active:scale-[0.98] ${out ? 'opacity-40 cursor-not-allowed' : 'hover:border-[var(--violet-bright)]'}`}>
                   {item.representation_type === 'image' && item.image_url
-                    ? <img src={item.image_url} alt="" loading="lazy" className="w-full h-28 object-cover" />
-                    : <div className="w-full h-28 flex items-center justify-center font-display text-[34px] font-semibold text-white" style={{ backgroundColor: item.color || '#6A3CB5' }}>{item.name.charAt(0).toUpperCase()}</div>}
-                  <div className="p-3">
-                    <div className="text-[14px] font-semibold mb-1 leading-snug">{item.name}</div>
+                    ? <img src={item.image_url} alt="" loading="lazy" className="w-full h-32 object-cover" />
+                    : <div className="w-full h-32 flex items-center justify-center font-display text-[44px] font-semibold text-white bg-[radial-gradient(120%_120%_at_85%_0%,rgba(255,255,255,0.28)_0%,transparent_60%)]" style={{ backgroundColor: item.color || '#6A3CB5' }}>{item.name.charAt(0).toUpperCase()}</div>}
+                  <div className="p-3.5">
+                    <div className="text-[15px] font-semibold mb-1 leading-snug">{item.name}</div>
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="tabular-nums text-[13px]">{prices.length ? `${Math.min(...prices) !== Math.max(...prices) ? 'from ' : ''}${naira(Math.min(...prices))}` : naira(item.price)}</span>
+                      <span className="tabular-nums text-[14.5px]">{prices.length ? `${Math.min(...prices) !== Math.max(...prices) ? 'from ' : ''}${naira(Math.min(...prices))}` : naira(item.price)}</span>
                       {out ? <Badge tone="danger">Out of stock</Badge> : !done && inCart(item.id) > 0 ? <Badge tone="info">{inCart(item.id)} added</Badge> : low ? <Badge tone="warning">{stockOf(item)} left</Badge> : null}
                     </div>
                   </div>
@@ -371,34 +374,36 @@ export default function POS() {
             })}
           </div>
         )}
+        </div>
       </div>
 
-      <div ref={showCart} className="p-4 md:p-7 bg-[var(--surface)] flex flex-col scroll-mt-14 md:sticky md:top-0 md:max-h-[100dvh] md:overflow-auto">
+      <div ref={showCart} className="max-md:bg-[var(--ink)] p-4 md:px-6 md:py-7 flex flex-col scroll-mt-14 md:sticky md:top-0 md:max-h-[100dvh] md:overflow-auto">
+        <div className="slot md:flex-1 flex flex-col drop-shadow-[0_26px_30px_rgba(14,4,32,0.35)]"><div className="paper ticket mx-2 flex-1 flex flex-col bg-white px-4 md:px-5 pt-5 pb-8">
         {done ? (
           <DonePanel {...{ done, hasTables, openDrawer: done.receipt.payments?.some((p) => p.method === 'cash') }} onNew={resetOrder} onOpen={() => setOpenReceipt(done.receipt.id)} />
         ) : (
           <>
             <div className="flex justify-between items-center mb-3">
-              <h2 className="font-display text-[20px] font-semibold">Order</h2>
-              {(cart.length > 0 || ticket) && <button onClick={() => { if (!cart.length || window.confirm('Clear this order?')) resetOrder() }} className="text-[13px] text-[var(--ink-text-muted)] hover:text-[var(--danger)]">Clear</button>}
+              <h2 className="font-display text-[24px] font-semibold">Order</h2>
+              {(cart.length > 0 || ticket) && <button onClick={() => { if (!cart.length || window.confirm('Clear this order?')) resetOrder() }} className="text-[14px] text-[var(--ink-text-muted)] hover:text-[var(--danger)]">Clear</button>}
             </div>
             {!ticket && (
               <div className="grid grid-cols-2 gap-2 mb-4">
                 <Input value={label} onChange={(e) => { setLabel(e.target.value); changed() }} placeholder={hasTables ? 'Table or name' : 'Name (optional)'} aria-label="Table or name" className="bg-[var(--surface)]" />
                 {(hasTables || settings.dining_options) && <Select value={orderType} onChange={(e) => { setOrderType(e.target.value); changed() }} aria-label="Order type" className="bg-[var(--surface)]">{types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</Select>}
                 <div className="col-span-2">
-                  <Input type="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setCustomer(null); changed() }} onBlur={lookUpCustomer} placeholder="Customer phone, for points and accounts (optional)" aria-label="Customer phone" className="bg-[var(--surface)]" />
+                  <Input type="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setCustomer(null); changed() }} onBlur={lookUpCustomer} placeholder="Customer phone (optional)" aria-label="Customer phone" className="bg-[var(--surface)]" />
                   {customer && <Muted className="block mt-1">{customer.name}, {customer.points} points{customer.wallet > 0 ? `, ${naira(customer.wallet)} in their wallet` : ''}</Muted>}
                 </div>
               </div>
             )}
 
             {cart.length === 0 ? (
-              <p className="flex-1 text-[13px] text-[var(--ink-text-muted)] py-10 text-center">Tap or scan an item to start.</p>
+              <p className="flex-1 text-[14px] text-[var(--ink-text-muted)] py-10 text-center">Tap or scan an item to start.</p>
             ) : (
               <ul className="flex-1">
                 {cart.map((l) => (
-                  <li key={l.key} className="flex items-center justify-between gap-2 py-2.5 border-b border-[var(--line)] text-[13.5px]">
+                  <li key={l.key} className="flex items-center justify-between gap-2 py-2.5 border-b border-[var(--line)] text-[14.5px]">
                     <div className="flex-1 min-w-0">
                       <div>{l.name}</div>
                       {(l.modifiers.length > 0 || l.note) && <Muted className="block">{[...l.modifiers.map((m) => m.name), l.note && `“${l.note}”`].filter(Boolean).join(', ')}</Muted>}
@@ -406,9 +411,9 @@ export default function POS() {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button onClick={() => setQty(l.key, l.qty - 1)} aria-label={`Remove one ${l.name}`} className="w-9 h-9 rounded-full bg-[var(--surface-3)] text-[16px]">−</button>
-                      <input type="number" step="0.01" min="0" aria-label={`Quantity of ${l.name}`} value={l.qty} onFocus={(e) => e.target.select()} onChange={(e) => e.target.value !== '' && Number(e.target.value) > 0 && setQty(l.key, Number(e.target.value))} className="w-11 h-9 text-center bg-transparent tabular-nums text-[13px] rounded-[var(--radius-sm)] focus:outline-2 focus:outline-[var(--violet-bright)] [appearance:textfield]" />
+                      <input type="number" step="0.01" min="0" aria-label={`Quantity of ${l.name}`} value={l.qty} onFocus={(e) => e.target.select()} onChange={(e) => e.target.value !== '' && Number(e.target.value) > 0 && setQty(l.key, Number(e.target.value))} className="w-11 h-9 text-center bg-transparent tabular-nums text-[14px] rounded-[var(--radius-sm)] focus:outline-2 focus:outline-[var(--violet-bright)] [appearance:textfield]" />
                       <button onClick={() => setQty(l.key, l.qty + 1)} aria-label={`Add one ${l.name}`} className="w-9 h-9 rounded-full bg-[var(--surface-3)] text-[16px]">+</button>
-                      <span className="tabular-nums text-[13px] w-[72px] text-right">{naira(l.price * l.qty)}</span>
+                      <span className="tabular-nums text-[14px] w-[72px] text-right">{naira(l.price * l.qty)}</span>
                     </div>
                   </li>
                 ))}
@@ -421,7 +426,7 @@ export default function POS() {
                 <Row label={<button onClick={() => setDialog('discount')} className="text-[var(--violet)]">{discount ? `Discount${discount.type === 'percent' ? ` ${discount.value}%` : ''}, change` : '+ Add discount'}</button>} value={discount ? `-${naira(totals.discount)}` : ''} />
               )}
               <Row label={`VAT (${(till.vatRate * 100).toFixed(1)}%)`} value={naira(totals.vat)} />
-              <div className="flex justify-between font-display text-[28px] font-semibold mt-2 pt-2.5 border-t border-[var(--line)]"><span>{ticket ? 'To add' : 'Total'}</span><span>{naira(totals.total)}</span></div>
+              <div className="flex justify-between font-display text-[34px] leading-tight tracking-[-0.035em] font-semibold mt-3 pt-3 border-t-2 border-dashed border-[#CFC3E4]"><span>{ticket ? 'To add' : 'Total'}</span><span>{naira(totals.total)}</span></div>
               <div className="mt-4">
                 {dialog !== 'pay' && <ErrorText>{saleError}</ErrorText>}
                 {ticket ? (
@@ -439,11 +444,11 @@ export default function POS() {
 
         {queuedSales.length > 0 && (
           <section className="mt-6 pt-4 border-t border-[var(--line)]">
-            <h2 className="text-[13px] font-medium mb-2">Waiting to send ({queuedSales.length})</h2>
+            <h2 className="font-display text-[19px] font-semibold mb-2">Waiting to send ({queuedSales.length})</h2>
             {queuedSales.map((s) => (
               <div key={s.localId} className="bg-[var(--surface-3)] rounded-[var(--radius-sm)] p-3 mb-2">
-                <div className="flex justify-between items-center"><span className="text-[13px] tabular-nums">{naira(s.total)}</span><Badge tone={s.status === 'failed' ? 'danger' : 'warning'}>{s.status === 'failed' ? 'Refused' : 'Waiting'}</Badge></div>
-                {s.errorMessage && <p className="text-[12px] text-[var(--danger)] mt-1">{s.errorMessage} It will be tried again automatically.</p>}
+                <div className="flex justify-between items-center"><span className="text-[14px] tabular-nums">{naira(s.total)}</span><Badge tone={s.status === 'failed' ? 'danger' : 'warning'}>{s.status === 'failed' ? 'Refused' : 'Waiting'}</Badge></div>
+                {s.errorMessage && <p className="text-[13px] text-[var(--danger)] mt-1">{s.errorMessage} It will be tried again automatically.</p>}
                 {s.status === 'failed' && (
                   <div className="flex gap-2 mt-2">
                     <Button size="sm" disabled={retrying === s.localId} onClick={() => retry(s.localId)}>{retrying === s.localId ? 'Trying…' : 'Try now'}</Button>
@@ -454,6 +459,7 @@ export default function POS() {
             ))}
           </section>
         )}
+        </div></div>
       </div>
 
       {!done && !cartInView && cart.length > 0 && (
@@ -476,7 +482,7 @@ export default function POS() {
   )
 }
 
-const Row = ({ label, value }) => <div className="flex justify-between text-[13px] text-[var(--ink-text-muted)] mb-2"><span>{label}</span><span className="tabular-nums">{value}</span></div>
+const Row = ({ label, value }) => <div className="flex justify-between text-[14px] text-[var(--ink-text-muted)] mb-2"><span>{label}</span><span className="tabular-nums">{value}</span></div>
 
 function DonePanel({ done, hasTables, onNew, onOpen, openDrawer }) {
   const r = done.receipt
@@ -485,14 +491,14 @@ function DonePanel({ done, hasTables, onNew, onOpen, openDrawer }) {
   const waiting = (r.payments || []).some((p) => p.status === 'pending')
   return (
     <div role="status">
-      <h2 className="text-[20px] font-medium mb-1">{done.offline ? 'Saved on this device' : done.added ? 'Added to the ticket' : left > 0 ? (hasTables ? 'Order sent' : 'Saved for later') : 'Sale complete'}</h2>
-      <p className="text-[13px] text-[var(--ink-text-muted)] mb-5">
+      <h2 className="font-display text-[26px] font-semibold leading-tight mb-1">{done.offline ? 'Saved on this device' : done.added ? 'Added to the ticket' : left > 0 ? (hasTables ? 'Order sent' : 'Saved for later') : 'Sale complete'}</h2>
+      <p className="text-[14px] text-[var(--ink-text-muted)] mb-5">
         {done.offline ? 'It will be sent by itself when the internet returns.' : `Receipt ${r.receipt_no}${r.table_label ? `, ${r.table_label}` : ''}.${waiting ? ' A manager still has to confirm the payment.' : ''}`}
       </p>
-      <div className="flex justify-between text-[24px] font-medium mb-1"><span>{done.offline && done.added ? 'Added' : 'Total'}</span><span>{naira(r.total)}</span></div>
+      <div className="flex justify-between font-display text-[32px] tracking-[-0.03em] font-semibold mb-1"><span>{done.offline && done.added ? 'Added' : 'Total'}</span><span>{naira(r.total)}</span></div>
       {done.change > 0 && <div className="flex justify-between text-[20px] font-medium text-[var(--success)]"><span>Change to give</span><span>{naira(done.change)}</span></div>}
       {left > 0 && <div className="flex justify-between text-[14px] text-[var(--warning)]"><span>Left to pay</span><span>{naira(left)}</span></div>}
-      {!done.offline && r.lines?.some((l) => l.track_serials && l.serials.length < l.qty) && <button type="button" onClick={onOpen} className="w-full text-left mt-4 p-3 rounded-[var(--radius)] bg-[var(--warning-bg)] text-[var(--warning)] text-[13.5px] font-medium">Add the serial numbers of what was sold</button>}
+      {!done.offline && r.lines?.some((l) => l.track_serials && l.serials.length < l.qty) && <button type="button" onClick={onOpen} className="w-full text-left mt-4 p-3 rounded-[var(--radius)] bg-[var(--warning-bg)] text-[var(--warning)] text-[14.5px] font-medium">Add the serial numbers of what was sold</button>}
       <div className="grid gap-3 mt-6">
         <Button variant="primary" size="lg" onClick={onNew}>New sale</Button>
         <PrintButtons receipt={r} openDrawer={openDrawer} />
@@ -522,8 +528,8 @@ function DiscountDialog({ discount, customer, isFinance, limit, subtotal, onSave
           <Field label={type === 'percent' ? 'Percent off' : 'Naira off'}><Input type="number" min="0" step="any" value={value} onChange={(e) => setValue(e.target.value)} /></Field>
         </div>
         <Field label="Reason"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Optional" /></Field>
-        {over && <p className="text-[13px] text-[var(--danger)] mt-3">You can give up to {limit}% off. Ask a manager for more.</p>}
-        {bad && <p className="text-[13px] text-[var(--danger)] mt-3">The discount is more than the sale.</p>}</>}
+        {over && <p className="text-[14px] text-[var(--danger)] mt-3">You can give up to {limit}% off. Ask a manager for more.</p>}
+        {bad && <p className="text-[14px] text-[var(--danger)] mt-3">The discount is more than the sale.</p>}</>}
         <div className="flex justify-end gap-2 mt-5">
           {discount && <Button type="button" variant="ghost" onClick={() => onSave(null)}>Remove discount</Button>}
           <Button type="submit" variant="primary" disabled={busy || (!code.trim() && (over || bad))}>{busy ? 'Checking…' : 'Apply'}</Button>
@@ -553,11 +559,11 @@ function Tables({ tables, tenantId, branchId, onFree, onAdd, onView, onClose }) 
     <Modal title="Tables" onClose={onClose} wide>
       <ErrorText>{error}</ErrorText>
       {!open ? !error && <Muted>Loading…</Muted> : areas.map((a) => (
-        <section key={a} className="mb-5"><h3 className="text-[13px] font-medium mb-2">{a}</h3>
+        <section key={a} className="mb-5"><h3 className="text-[14px] font-medium mb-2">{a}</h3>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">{tables.filter((t) => t.area === a).map((t) => {
             const bills = at(t); const total = bills.reduce((s, o) => s + Number(o.total) - Number(o.paid), 0)
             return <button key={t.id} onClick={() => (bills.length ? setChosen(t) : onFree(t.name))} className={`min-h-20 p-3 rounded-[var(--radius)] text-left border ${bills.length ? 'bg-[var(--violet)] border-[var(--violet)] text-white' : 'bg-[var(--surface-2)] border-[var(--line)] hover:border-[var(--violet)]'}`}>
-              <span className="block text-[14px] font-medium">{t.name}</span><span className="block text-[12px] opacity-85">{bills.length ? naira(total) : `Free${t.seats ? `, ${t.seats} seats` : ''}`}</span></button>
+              <span className="block text-[14px] font-medium">{t.name}</span><span className="block text-[13px] opacity-85">{bills.length ? naira(total) : `Free${t.seats ? `, ${t.seats} seats` : ''}`}</span></button>
           })}</div></section>
       ))}
     </Modal>
@@ -574,7 +580,7 @@ function Tickets({ tenantId, branchId, onView, onAdd, onClose }) {
     <Modal title="Open tickets" onClose={onClose}>
       <ErrorText>{error}</ErrorText>
       {!rows && !error && <Muted>Loading…</Muted>}
-      {rows?.length === 0 && <p className="text-[13px] text-[var(--ink-text-muted)]">There are no open tickets in this store.</p>}
+      {rows?.length === 0 && <p className="text-[14px] text-[var(--ink-text-muted)]">There are no open tickets in this store.</p>}
       <ul className="divide-y divide-[var(--line)]">
         {rows?.map((t) => (
           <li key={t.id} className="py-3 flex items-center justify-between gap-3">

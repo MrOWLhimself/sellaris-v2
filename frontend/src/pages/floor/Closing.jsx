@@ -48,7 +48,7 @@ export default function Closing() {
       </div>
 
       {waiting.length > 0 && <section className="mb-8"><Heading>Money from tables to confirm</Heading>
-        <ul className="rounded-[var(--radius)] bg-[var(--surface-2)] divide-y divide-[var(--line)]">{waiting.map((p) => (
+        <ul className="panel divide-y divide-[var(--line)]">{waiting.map((p) => (
           <li key={p.id} className="p-4 flex flex-wrap items-center justify-between gap-3"><div><div className="text-[15px] font-medium">{naira(p.amount)} {methodName(p.method).toLowerCase().replace('pos', 'POS')}, {p.label}</div><Muted>{[p.taker, p.reference, fmtTime(p.at)].filter(Boolean).join(', ')}</Muted></div>
             {p.mine && !finance ? <Muted>Someone else must confirm this</Muted> : <span className="flex flex-wrap gap-1.5"><ConfirmButtons payment={p} onError={setError} onDone={(ok) => { setError(null); done(ok ? `${naira(p.amount)} received.` : `${p.label} is owing again and ${p.taker} was told.`) }} />{finance && p.method === 'cash' && <Button variant="ghost" disabled={busy} onClick={() => charge(p)}>Charge to {p.taker}</Button>}</span>}</li>
         ))}</ul></section>}
@@ -58,7 +58,7 @@ export default function Closing() {
         { label: 'Person', get: (r) => r.name }, { label: 'Bills', right: true, get: (r) => r.bills }, { label: 'Sales', right: true, get: (r) => naira(r.sales) }, { label: 'Confirmed', right: true, get: (r) => naira(r.confirmed) },
         { label: 'Waiting', right: true, get: (r) => naira(r.waiting) }, { label: 'Not paid', right: true, get: (r) => naira(r.unpaid) }, { label: 'Cash not handed in', right: true, get: (r) => (Number(r.cash) > 0 ? <span className="text-[var(--danger)] font-medium">{naira(r.cash)}</span> : naira(0)) },
       ]} />
-      {can(staff, 'shifts') && <p className="text-[13px] mt-5"><Link to="/shifts" className="text-[var(--violet)]">Count the drawer and close the shift</Link></p>}
+      {can(staff, 'shifts') && <p className="text-[14px] mt-5"><Link to="/shifts" className="text-[var(--violet)]">Count the drawer and close the shift</Link></p>}
 
       {shown && <Modal title={shown.name} onClose={() => setPerson(null)}>
         <dl className="text-[14px]">{[['Sales', shown.sales], ...Object.entries(shown.ways).map(([m, v]) => [`Received, ${methodName(m).toLowerCase().replace('pos', 'POS')}`, v]), ['Waiting to be confirmed', shown.waiting], ['Not paid', shown.unpaid]].map(([k, v]) => <div key={k} className="flex justify-between py-2 border-b border-[var(--line)]"><dt>{k}</dt><dd className="font-medium">{naira(v)}</dd></div>)}</dl>
