@@ -11,8 +11,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/bodoni-moda": "^6.0.0",
     "@fontsource-variable/bricolage-grotesque": "^6.0.0",
     "@fontsource-variable/plus-jakarta-sans": "^6.0.0",
+    "@fontsource-variable/source-serif-4": "^6.0.2",
+    "@fontsource/marcellus": "^6.0.0",
+    "@fontsource/young-serif": "^6.0.1",
     "@simplewebauthn/browser": "^13.3.0",
     "@supabase/supabase-js": "^2.112.3",
     "clsx": "^2.1.1",

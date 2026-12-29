@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { rpc } from '@/lib/api'
 import { addDays, clock12, dayIn, longDay, naira, today } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
@@ -15,7 +15,8 @@ export function Book() {
   const { slug } = useParams()
   const navigate = useNavigate()
   const { data: shop, error, loading } = useLoad(() => rpc('booking_shop', { p_slug: slug }), [slug])
-  const [items, setItems] = useState([])
+  const [params] = useSearchParams()
+  const [items, setItems] = useState(params.get('service') ? [params.get('service')] : [])
   const [who, setWho] = useState('')
   const [day, setDay] = useState(today())
   const [at, setAt] = useState(null)

@@ -45,7 +45,6 @@ import GiftCards from '@/pages/customers/GiftCards'
 import Offers from '@/pages/customers/Offers'
 import Messages from '@/pages/customers/Messages'
 import { GiftPage, StopPage } from '@/pages/public/Gift'
-import ShopSettings from '@/pages/settings/ShopSettings'
 import Shifts from '@/pages/shifts/Shifts'
 import PublicMenu from '@/pages/PublicMenu'
 import Signup from '@/pages/Signup'
@@ -95,6 +94,8 @@ import Appointments from '@/pages/tools/Appointments'
 import Rooms from '@/pages/tools/Rooms'
 import Hotel from '@/pages/hotel/Hotel'
 import AddOns from '@/pages/settings/AddOns'
+import Website, { WebsiteMessages } from '@/pages/website/Website'
+import Site, { SitePreview } from '@/pages/site/Site'
 import { Book, VisitPage } from '@/pages/public/Book'
 import { HotelBook, StayPage } from '@/pages/public/Hotel'
 import QuotePage from '@/pages/public/QuotePage'
@@ -120,6 +121,8 @@ export default function App() {
           <Route path="/display" element={<CustomerDisplay />} />
           <Route path="/menu/:slug" element={<PublicMenu />} />
           <Route path="/shop/:slug" element={<PublicMenu />} />
+          <Route path="/site/:name" element={<Site />} />
+          <Route path="/site-preview" element={<SitePreview />} />
           <Route path="/work/:slug" element={<Work />} />
           <Route path="/gift/:token" element={<GiftPage />} />
           <Route path="/stop/:token" element={<StopPage />} />
@@ -145,6 +148,8 @@ export default function App() {
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/online-orders" element={<RequirePermission any={['sales']}><OnlineOrders /></RequirePermission>} />
             <Route path="/appointments" element={<RequirePermission any={['sales']}><Appointments /></RequirePermission>} />
+            <Route path="/website" element={<RequirePermission any={['settings']}><Website /></RequirePermission>} />
+            <Route path="/website/messages" element={<RequirePermission any={['sales', 'settings']}><WebsiteMessages /></RequirePermission>} />
             <Route path="/hotel" element={<RequirePermission any={['sales', 'finance']}><Hotel /></RequirePermission>} />
             <Route path="/rooms" element={<RequirePermission any={['sales']}><Rooms /></RequirePermission>} />
             <Route path="/quotes" element={<RequirePermission any={['sales']}><Quotes /></RequirePermission>} />
@@ -235,7 +240,7 @@ export default function App() {
               <Route path="approvals" element={<ApprovalRules />} />
               <Route path="alerts" element={<Alerts />} />
               <Route path="online" element={<OnlineSettings />} />
-              <Route path="shop" element={<ShopSettings />} />
+              <Route path="shop" element={<Navigate to="/website" replace />} />
               <Route path="tables" element={<Tables />} />
               <Route path="service" element={<ServiceSettings />} />
               <Route path="tools" element={<Tools />} />

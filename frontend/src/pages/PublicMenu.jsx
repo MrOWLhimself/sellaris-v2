@@ -1,23 +1,18 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { rpc } from '@/lib/api'
 import { naira } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Logo } from '@/components/ui/Logo'
-import { Shop } from '@/pages/public/Shop'
-import { brandColours } from '@/lib/colour'
 import { ErrorText, Field, Modal, Muted, useLoad, useSave } from '@/components/ui/Kit'
 
 const readSaved = (k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* private window */ } }
 export const PublicFrame = ({ children }) => <div className="min-h-screen bg-[var(--ink)] text-[var(--ink-text)] px-4 py-8"><div className="max-w-[620px] mx-auto">{children}<div className="flex items-center justify-center gap-2 text-[13px] text-[var(--ink-text-muted)] mt-12 pb-20">Powered by <Logo className="h-4" /></div></div></div>
 
-export default function PublicMenu() {
-  const { slug } = useParams()
-  const [params] = useSearchParams()
-  const table = params.get('table')
-  const { data: shop, error, loading } = useLoad(() => rpc('public_shop', { p_slug: slug }), [slug])
+// The basket, kept on the phone until the order is sent. Used by the menu and by every shop template.
+export function useBasket(shop, slug, table) {
   const cartKey = `sellaris-basket-${slug}`
   const [cart, setCartState] = useState(() => readSaved(cartKey) || [])
   const [choosing, setChoosing] = useState(null)
@@ -28,9 +23,7 @@ export default function PublicMenu() {
     for (const i of shop?.items || []) { const k = i.category || 'Menu'; by.set(k, [...(by.get(k) || []), i]) }
     return [...by]
   }, [shop])
-  if (loading) return <PublicFrame><Muted className="block text-center pt-16">Loading menu…</Muted></PublicFrame>
-  if (!shop) return <PublicFrame><p className="text-center pt-16 text-[14px]">{error || 'This menu is not available. Check the link with the business.'}</p></PublicFrame>
-  const known = new Set(shop.items.flatMap((i) => [i.id, ...i.variants.map((v) => v.id)]))
+  const known = new Set((shop?.items || []).flatMap((i) => [i.id, ...i.variants.map((v) => v.id)]))
   const basket = cart.filter((c) => known.has(c.item_id))
   const count = basket.reduce((s, c) => s + c.qty, 0); const sum = basket.reduce((s, c) => s + c.qty * c.price, 0)
   function add(line) {
@@ -38,7 +31,20 @@ export default function PublicMenu() {
     setCart(basket.some(same) ? basket.map((c) => (same(c) ? { ...c, qty: c.qty + line.qty } : c)) : [...basket, line]); setChoosing(null)
   }
   const choose = (i) => (i.variants.length || i.groups.length ? setChoosing(i) : add({ item_id: i.id, name: i.name, price: Number(i.price), qty: 1, options: [], extras: [] }))
-  if (shop.brand && !table) return <><Shop {...{ shop, slug, groups, count, sum }} onChoose={choose} onBasket={() => setCheckout(true)} /><div style={brandColours(shop.brand.colour)}>{choosing && <Choose item={choosing} onClose={() => setChoosing(null)} onAdd={add} />}{checkout && <Checkout {...{ shop, slug, table, basket, setCart, sum }} onClose={() => setCheckout(false)} />}</div></>
+  const sheets = <>{choosing && <Choose item={choosing} onClose={() => setChoosing(null)} onAdd={add} />}{checkout && <Checkout {...{ shop, slug, table, basket, setCart, sum }} onClose={() => setCheckout(false)} />}</>
+  return { groups, basket, count, sum, choose, open: () => setCheckout(true), sheets }
+}
+
+export default function PublicMenu() {
+  const { slug } = useParams()
+  const [params] = useSearchParams()
+  const table = params.get('table')
+  const { data: shop, error, loading } = useLoad(() => rpc('public_shop', { p_slug: slug }), [slug])
+  const { groups, count, sum, choose, open, sheets } = useBasket(shop, slug, table)
+  if (loading) return <PublicFrame><Muted className="block text-center pt-16">Loading menu…</Muted></PublicFrame>
+  if (!shop) return <PublicFrame><p className="text-center pt-16 text-[14px]">{error || 'This menu is not available. Check the link with the business.'}</p></PublicFrame>
+  // Links and codes made before websites existed still open the business's own page.
+  if (shop.brand && shop.brand.kind !== 'pro' && !table) return <Navigate to={`/site/${slug}`} replace />
   return (
     <PublicFrame>
       <header className="mb-8">
@@ -60,9 +66,8 @@ export default function PublicMenu() {
               </li>)
           })}</ul></section>
       ))}
-      {shop.ordering && count > 0 && <div className="fixed inset-x-0 bottom-0 p-3 bg-[var(--surface)] border-t border-[var(--line)]"><Button variant="primary" size="lg" className="w-full max-w-[620px] mx-auto flex justify-between" onClick={() => setCheckout(true)}><span>See your order, {count} {count === 1 ? 'item' : 'items'}</span><span>{naira(sum)}</span></Button></div>}
-      {choosing && <Choose item={choosing} onClose={() => setChoosing(null)} onAdd={add} />}
-      {checkout && <Checkout {...{ shop, slug, table, basket, setCart, sum }} onClose={() => setCheckout(false)} />}
+      {shop.ordering && count > 0 && <div className="fixed inset-x-0 bottom-0 p-3 bg-[var(--surface)] border-t border-[var(--line)]"><Button variant="primary" size="lg" className="w-full max-w-[620px] mx-auto flex justify-between" onClick={open}><span>See your order, {count} {count === 1 ? 'item' : 'items'}</span><span>{naira(sum)}</span></Button></div>}
+      {sheets}
     </PublicFrame>
   )
 }

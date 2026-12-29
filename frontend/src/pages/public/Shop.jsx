@@ -30,8 +30,8 @@ function Item({ item, onChoose, big }) {
 }
 
 // A business's own shop: its colour, pictures and words, over the same items the till sells.
-export function Shop({ shop, slug, groups, count, sum, onChoose, onBasket }) {
-  const b = shop.brand
+export function Shop({ shop, slug, groups, count, sum, onChoose, onBasket, extra }) {
+  const b = shop.brand || {}
   const [q, setQ] = useState('')
   const [cat, setCat] = useState(null)
   useEffect(() => { const was = document.title; document.title = shop.name; return () => { document.title = was } }, [shop.name])
@@ -68,6 +68,7 @@ export function Shop({ shop, slug, groups, count, sum, onChoose, onBasket }) {
           {!shown.length && <p className="text-[15px] py-8">{shop.items.length ? 'Nothing matches that. Try another word.' : 'Nothing is listed yet. Come back soon.'}</p>}
         </section>
         {b.about && <section id="about" className="py-12 border-t border-[var(--line)] scroll-mt-14 grid md:grid-cols-[1fr_2fr] gap-4"><h2 className="font-display text-[26px] font-semibold">About us</h2><p className="text-[16px] leading-relaxed whitespace-pre-wrap max-w-[65ch]">{b.about}</p></section>}
+        {extra}
         <section id="visit" className="py-12 border-t border-[var(--line)] scroll-mt-14 grid md:grid-cols-[1fr_2fr] gap-4"><h2 className="font-display text-[26px] font-semibold">Visit us</h2>
           <div className="text-[16px] grid gap-4">{shop.store?.address && <p>{shop.store.address}</p>}{b.hours && <p className="whitespace-pre-wrap">{b.hours}</p>}
             <div className="flex flex-wrap gap-2">{shop.store?.address && <a className={linkButton} target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name}, ${shop.store.address}`)}`}>Get directions</a>}{shop.store?.phone && <a className={linkButton} href={`tel:${shop.store.phone}`}>Call us</a>}{phone && <a className={linkButton} target="_blank" rel="noreferrer" href={whatsappLink(phone, `Hello ${shop.name}, `)}>WhatsApp</a>}
