@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShoppingBag } from 'lucide-react'
 import { rpc } from '@/lib/api'
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
 import { ErrorText, Field, useSave } from '@/components/ui/Kit'
 import { Logo } from '@/components/ui/Logo'
+import { openNow, weekLines, weekOf } from '@/lib/site'
 
 export const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 export const soldOut = (i) => (i.variants.length ? i.variants.every((v) => v.out) : i.out)
@@ -33,7 +34,7 @@ export function Name({ s, className = '' }) {
 }
 export function linksOf(s) {
   const b = s.brand
-  return [s.shop && ['Shop', 'shop'], !s.shop && servicesOf(s).length > 0 && ['Services', 'services'], b.about && ['About', 'about'], pagesOf(s).length > 0 && ['Photos', 'photos'], ['Visit us', 'visit']].filter(Boolean)
+  return [s.shop && [['restaurant', 'bar_lounge'].includes(s.type) ? 'Menu' : 'Shop', 'shop'], !s.shop && servicesOf(s).length > 0 && ['Services', 'services'], b.about && ['About', 'about'], pagesOf(s).length > 0 && ['Photos', 'photos'], ['Visit us', 'visit']].filter(Boolean)
 }
 export const Links = ({ s, className = '' }) => <nav aria-label="Main" className={`flex gap-6 text-[15px] ${className}`}>{linksOf(s).map(([l, id]) => <button key={id} type="button" className="hover:text-[var(--brand)] whitespace-nowrap" onClick={() => go(id)}>{l}</button>)}</nav>
 export const BasketButton = ({ s, basket, className = '' }) => s.shop?.ordering && <button type="button" onClick={basket.open} disabled={!basket.count} aria-label={`Basket, ${basket.count} ${basket.count === 1 ? 'item' : 'items'}`} className={`inline-flex items-center gap-2 h-11 px-4 rounded-[var(--radius)] text-[15px] font-semibold shrink-0 ${basket.count ? 'bg-[var(--brand)] text-white' : 'border border-[var(--line-strong)]'} ${className}`}><ShoppingBag size={18} /><span className="tabular-nums">{basket.count ? naira(basket.sum) : 'Basket'}</span></button>
@@ -56,7 +57,17 @@ export function Reviews({ s, ...p }) {
   const list = full(s.brand.reviews, 'text')
   return list.length > 0 && <Section id="reviews" title="What customers say" {...p}><ul className="grid md:grid-cols-2 gap-x-10 gap-y-9">{list.map((x, i) => <li key={i}><blockquote className="font-display text-[21px] md:text-[24px] leading-[1.4]">“{x.text}”</blockquote>{x.name && <p className="text-[15px] text-[var(--ink-text-muted)] mt-3">{x.name}</p>}</li>)}</ul></Section>
 }
-export const Hours = ({ s }) => s.brand.hours && <p className="whitespace-pre-wrap">{s.brand.hours}</p>
+export function Hours({ s }) {
+  const week = weekOf(s.brand)
+  if (!week) return s.brand.hours ? <p className="whitespace-pre-wrap">{s.brand.hours}</p> : null
+  return <div><Status s={s} /><dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-0.5">{weekLines(week).map(([d, t]) => <Fragment key={d}><dt>{d}</dt><dd className="opacity-75">{t}</dd></Fragment>)}</dl></div>
+}
+export function Status({ s, className = '' }) {
+  const [, tick] = useState(0)
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 60000); return () => clearInterval(t) }, [])
+  const now = openNow(weekOf(s.brand))
+  return now && <p className={`flex items-center gap-2.5 font-semibold ${className}`}><span aria-hidden="true" className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: now.open ? '#22A05A' : '#C2790A' }} />{now.text}</p>
+}
 export const mapLink = (s) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.name}, ${s.store.address}`)}`
 export function Visit({ s, ...p }) {
   const b = s.brand; const wa = b.whatsapp || s.store?.phone
@@ -65,7 +76,7 @@ export function Visit({ s, ...p }) {
     <div className="grid gap-4 content-start">{s.store?.address && <p>{s.store.address}<br /><a className={a} target="_blank" rel="noreferrer" href={mapLink(s)}>Get directions</a></p>}<Hours s={s} />{s.shop && (s.booking || s.rooms) && <p><Link to={s.booking ? `/book/${s.slug}` : `/stay/${s.slug}`} className={solid}>{s.booking ? 'Book a visit' : 'Book a room'}</Link></p>}</div>
     <ul className="grid gap-2.5 content-start">{s.store?.phone && <li><a className={a} href={`tel:${s.store.phone}`}>Call {s.store.phone}</a></li>}{wa && <li><a className={a} target="_blank" rel="noreferrer" href={whatsappLink(wa, `Hello ${s.name}, `)}>Chat on WhatsApp</a></li>}{Object.entries(social).map(([k, [l, base]]) => b[k] && <li key={k}><a className={a} target="_blank" rel="noreferrer" href={base + encodeURIComponent(b[k].replace(/^@/, ''))}>{l}</a></li>)}</ul></div></Section>
 }
-export function Message({ s, preview, ...p }) {
+export function Message({ s, preview, title, ...p }) {
   const [key] = useState(() => crypto.randomUUID())
   const { busy, error, save } = useSave()
   const [f, setF] = useState({ name: '', phone: '', about: '', body: '' })
@@ -74,7 +85,7 @@ export function Message({ s, preview, ...p }) {
   const list = servicesOf(s)
   if (s.brand.messages === false) return null
   const submit = async (e) => { e.preventDefault(); if (!preview && await save(() => rpc('web_message', { p_name: s.slug, p: f, p_key: key }))) setSent(true) }
-  return <Section id="message" title={s.shop ? 'Ask us anything' : 'Send us a message'} {...p}>{sent ? <p role="status" className="text-[18px]">Thank you, {f.name.trim().split(' ')[0]}. {s.name} has your message and will reach you on {f.phone}.</p>
+  return <Section id="message" title={title || (s.type === 'pharmacy' ? 'Ask the pharmacist' : s.shop ? 'Ask us anything' : 'Send us a message')} {...p}>{sent ? <p role="status" className="text-[18px]">Thank you, {f.name.trim().split(' ')[0]}. {s.name} has your message and will reach you on {f.phone}.</p>
     : <form onSubmit={submit} className="grid gap-4 max-w-[560px] p-5 md:p-7 rounded-[var(--radius-lg)] bg-[var(--surface)] text-[var(--ink-text)] border border-[var(--line)]">
       <div className="grid sm:grid-cols-2 gap-4"><Field label="Your name"><Input value={f.name} onChange={on('name')} autoComplete="name" minLength={2} maxLength={60} required /></Field><Field label="Phone number"><Input type="tel" value={f.phone} onChange={on('phone')} autoComplete="tel" required placeholder="0803 000 0000" /></Field></div>
       {!s.shop && list.length > 1 && <Field label="What is it about?"><select value={f.about} onChange={on('about')} className="w-full h-11 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] bg-[var(--surface)] text-[15px]"><option value="">Anything else</option>{list.map((x, i) => <option key={i}>{x.name}</option>)}</select></Field>}

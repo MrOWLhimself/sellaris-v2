@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Hours } from '@/pages/site/parts'
 import { Link } from 'react-router-dom'
 import { Search, ShoppingBag } from 'lucide-react'
 import { naira, whatsappLink } from '@/lib/format'
@@ -70,7 +71,7 @@ export function Shop({ shop, slug, groups, count, sum, onChoose, onBasket, extra
         {b.about && <section id="about" className="py-12 border-t border-[var(--line)] scroll-mt-14 grid md:grid-cols-[1fr_2fr] gap-4"><h2 className="font-display text-[26px] font-semibold">About us</h2><p className="text-[16px] leading-relaxed whitespace-pre-wrap max-w-[65ch]">{b.about}</p></section>}
         {extra}
         <section id="visit" className="py-12 border-t border-[var(--line)] scroll-mt-14 grid md:grid-cols-[1fr_2fr] gap-4"><h2 className="font-display text-[26px] font-semibold">Visit us</h2>
-          <div className="text-[16px] grid gap-4">{shop.store?.address && <p>{shop.store.address}</p>}{b.hours && <p className="whitespace-pre-wrap">{b.hours}</p>}
+          <div className="text-[16px] grid gap-4">{shop.store?.address && <p>{shop.store.address}</p>}<Hours s={{ brand: b }} />
             <div className="flex flex-wrap gap-2">{shop.store?.address && <a className={linkButton} target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name}, ${shop.store.address}`)}`}>Get directions</a>}{shop.store?.phone && <a className={linkButton} href={`tel:${shop.store.phone}`}>Call us</a>}{phone && <a className={linkButton} target="_blank" rel="noreferrer" href={whatsappLink(phone, `Hello ${shop.name}, `)}>WhatsApp</a>}
               {Object.entries(social).map(([k, [l, base]]) => b[k] && <a key={k} className={linkButton} target="_blank" rel="noreferrer" href={base + encodeURIComponent(b[k].replace(/^@/, ''))}>{l}</a>)}</div></div></section>
       </main>

@@ -32,7 +32,9 @@ export function useBasket(shop, slug, table) {
   }
   const choose = (i) => (i.variants.length || i.groups.length ? setChoosing(i) : add({ item_id: i.id, name: i.name, price: Number(i.price), qty: 1, options: [], extras: [] }))
   const sheets = <>{choosing && <Choose item={choosing} onClose={() => setChoosing(null)} onAdd={add} />}{checkout && <Checkout {...{ shop, slug, table, basket, setCart, sum }} onClose={() => setCheckout(false)} />}</>
-  return { groups, basket, count, sum, choose, open: () => setCheckout(true), sheets }
+  // For a basket shown beside the shelves: one more, one fewer, or gone.
+  const setQty = (line, qty) => setCart(qty > 0 ? basket.map((c) => (c === line ? { ...c, qty } : c)) : basket.filter((c) => c !== line))
+  return { groups, basket, count, sum, choose, setQty, open: () => setCheckout(true), sheets }
 }
 
 export default function PublicMenu() {

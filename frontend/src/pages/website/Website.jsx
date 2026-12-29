@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext'
 import { get, getAll, patchSettings, rpc, updateRow } from '@/lib/api'
 import { shrinkPicture, uploadItemPicture } from '@/lib/image'
 import { brandColours } from '@/lib/colour'
-import { siteLink, suggested, TEMPLATES, templateOf } from '@/lib/site'
+import { DAYS, siteLink, suggested, suggestedPremium, TEMPLATES, templateOf, weekOf } from '@/lib/site'
 import { fmtTime, whatsappLink } from '@/lib/format'
 import { hasTool } from '@/lib/tools'
 import { can } from '@/lib/permissions'
@@ -53,6 +53,12 @@ function Sketch({ id }) {
     classic: [box(0, 0, 120, 34, a, 0), box(7, 17, 48, 6, '#fff'), box(7, 26, 18, 5, '#fff'), ...rows(4, (i) => box(6 + i * 28, 40, 25, 25, g)), ...rows(4, (i) => box(6 + i * 28, 69, 18, 3, g))],
     studio: [box(0, 0, 120, 46, l, 0), box(7, 14, 44, 6, t), box(7, 24, 26, 4, g), box(7, 32, 20, 7, a, 4), <path key="arch" d="M74 46V24a17 17 0 0 1 34 0v22z" fill={a} />, ...rows(3, (i) => box(30, 53 + i * 9, 83, 3, g))],
     practice: [box(7, 12, 74, 7, t), box(7, 23, 56, 7, t), box(7, 36, 20, 6, a), ...rows(4, (i) => box(7 + (i % 2) * 55, 52 + Math.floor(i / 2) * 14, 50, 2, t)), ...rows(4, (i) => box(7 + (i % 2) * 55, 57 + Math.floor(i / 2) * 14, 38, 3, g))],
+    'p-atelier': [box(0, 0, 120, 50, a, 0), <text key="w" x="4" y="47" textLength="112" lengthAdjust="spacingAndGlyphs" fontSize="26" fontWeight="800" fill="#fff" className="font-display">Atelier</text>, box(5, 55, 62, 27, g, 0), box(72, 66, 43, 16, g, 0)],
+    'p-supper': [box(0, 0, 120, 82, '#17110d', 0), box(0, 0, 56, 82, a, 0), <circle key="p" cx="28" cy="41" r="19" fill="#f1dfc8" />, <circle key="q" cx="28" cy="41" r="12" fill="#d98b45" />, box(64, 11, 32, 8, '#f1dfc8'), ...rows(4, (i) => box(64, 29 + i * 12, 38, 3, '#a8998a')), ...rows(4, (i) => <circle key={`c${i}`} cx="110" cy={30.5 + i * 12} r="3.4" fill="none" stroke="#f1dfc8" />)],
+    'p-counter': [box(0, 0, 120, 82, l, 0), box(6, 5, 74, 26, a, 6), ...rows(3, (i) => box(6 + i * 25.5, 35, 23, 13, '#fff', 4)), ...rows(3, (i) => box(6 + i * 25.5, 53, 23, 22, g, 4)), box(85, 5, 29, 70, '#fff', 6), ...rows(3, (i) => box(89, 13 + i * 9, 21, 3, g)), box(89, 62, 21, 8, a, 4)],
+    'p-ritual': [box(6, 6, 70, 8, t), box(6, 18, 46, 8, t), box(6, 34, 50, 43, a, 6), ...rows(3, (i) => box(59 + i * 19, 34, 16, 43, i % 2 ? l : g, 6))],
+    'p-chambers': [box(6, 7, 56, 8, t, 0), box(6, 19, 44, 8, t, 0), box(74, 0, 46, 38, g, 0), box(0, 38, 120, 44, a, 0), ...rows(3, (i) => box(6, 45 + i * 12, [66, 48, 58][i], 5, '#fff', 0)), ...rows(3, (i) => box(6, 54 + i * 12, 108, 0.6, '#fff', 0))],
+    'p-residence': [box(0, 0, 120, 58, a, 0), box(8, 20, 62, 9, '#fff', 0), box(8, 38, 80, 13, '#fff', 1), box(66, 38, 22, 13, t, 1), box(0, 62, 74, 20, g, 0), box(80, 66, 30, 5, t, 0)],
     showcase: [box(6, 6, 52, 40, a), box(61, 6, 25, 18.5, g), box(89, 6, 25, 18.5, g), box(61, 27.5, 25, 18.5, g), box(89, 27.5, 25, 18.5, g), box(6, 53, 56, 7, t), box(6, 64, 30, 4, g), box(80, 54, 34, 4, g)],
   }
   return <svg viewBox="0 0 120 82" className="w-full block bg-[var(--surface)]" aria-hidden="true">{art[id]}</svg>
@@ -97,7 +103,8 @@ function Editor({ d, t, items, onDone }) {
   const dirty = JSON.stringify(f) !== kept
   const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setSaved(null) }
   const on = (k) => (e) => set(k, e.target.value)
-  const shop = f.kind === 'shop'; const tpl = templateOf(f)
+  const shop = f.kind === 'shop'; const tpl = templateOf(f, d.type); const locked = tpl.premium && !d.premium; const best = suggestedPremium(d.type)
+  const [asked, setAsked] = useState(false)
   const site = { ...d, brand: f, shop: shop ? d.shop || { items: [] } : null }
   useEffect(() => { if (!dirty) return; const ask = (e) => e.preventDefault(); window.addEventListener('beforeunload', ask); return () => window.removeEventListener('beforeunload', ask) }, [dirty])
   // The other kind has its own templates; keep the one that suits this trade.
@@ -122,13 +129,16 @@ function Editor({ d, t, items, onDone }) {
         <div className="grid gap-6">
           {part === 'look' && <>
             <div><Heading>What is it for?</Heading><div className="grid grid-cols-2 gap-3">{[['shop', 'Sell online', 'Your items and prices, with a basket.'], ['pro', 'Show my business', booking ? 'Services, booking and messages.' : 'Services, photos and messages.']].map(([k, l, x]) => <button key={k} type="button" aria-pressed={f.kind === k} onClick={() => f.kind !== k && kind(k)} className={`${card(f.kind === k)} p-4`}><span className="block text-[16px] font-semibold">{l}</span><Muted>{x}</Muted></button>)}</div></div>
-            <div><Heading>Choose a template</Heading><div className="grid grid-cols-2 gap-3" style={brandColours(f.colour)}>{TEMPLATES.filter((x) => x.kind === f.kind).map((x) => <button key={x.id} type="button" aria-pressed={tpl.id === x.id} onClick={() => set('template', x.id)} className={card(tpl.id === x.id)}><Sketch id={x.id} /><span className="block p-3 border-t border-[var(--line)]"><span className="block text-[15.5px] font-semibold">{x.name}</span><Muted>{x.text}</Muted></span></button>)}</div></div>
+            <div><Heading>Choose a template</Heading><div className="grid grid-cols-2 gap-3" style={brandColours(f.colour)}>{TEMPLATES.filter((x) => x.kind === f.kind && !x.premium).map((x) => <button key={x.id} type="button" aria-pressed={tpl.id === x.id} onClick={() => set('template', x.id)} className={card(tpl.id === x.id)}><Sketch id={x.id} /><span className="block p-3 border-t border-[var(--line)]"><span className="block text-[15.5px] font-semibold">{x.name}</span><Muted>{x.text}</Muted></span></button>)}</div></div>
+            <div><Heading>Premium designs</Heading><Muted className="block mb-3">{d.premium ? 'Yours to use. Change between them whenever you like.' : 'Try any of them here with your own words and pictures. Nothing changes for visitors until premium is on.'}</Muted><div className="grid grid-cols-2 gap-3" style={brandColours(f.colour)}>{TEMPLATES.filter((x) => x.kind === f.kind && x.premium).sort((x, y) => (y === best) - (x === best)).map((x) => <button key={x.id} type="button" aria-pressed={tpl.id === x.id} onClick={() => set('template', x.id)} className={card(tpl.id === x.id)}><Sketch id={x.id} /><span className="block p-3 border-t border-[var(--line)]"><span className="flex flex-wrap items-center gap-2 text-[15.5px] font-semibold">{x.name}{x === best && <Badge tone="info">For your trade</Badge>}</span><Muted>{x.text}</Muted></span></button>)}</div>
+              {locked && <Panel className="p-4 mt-3 flex flex-wrap items-center justify-between gap-3 text-[14.5px]"><span className="flex-1 min-w-[220px]">{asked ? 'We have your request. Sellaris will contact you, and premium turns on in your account.' : `You are trying ${tpl.name}. Until premium is on, visitors see an included design.`}</span>{!asked && <Button type="button" variant="primary" disabled={busy} onClick={async () => { if (await save(() => rpc('premium_ask', { p_tenant_id: staff.tenant_id }))) setAsked(true) }}>Ask for premium</Button>}</Panel>}</div>
             <Field label="Your colour" hint="We darken pale colours so words stay easy to read."><span className="flex items-center gap-3"><input type="color" value={f.colour} onChange={on('colour')} aria-label="Your colour" className="w-14 h-11 rounded-[var(--radius)] border border-[var(--line-strong)] bg-transparent p-1" /><span style={brandColours(f.colour)}><span className="inline-flex items-center h-11 px-5 rounded-[var(--radius)] bg-[var(--brand)] text-white text-[14px] font-semibold">How buttons will look</span></span></span></Field>
             <div className="grid sm:grid-cols-2 gap-5"><Photo label="Logo" hint="Square works best" url={f.logo_url} onChange={(u) => set('logo_url', u)} /><Photo label="Main picture" hint="Your place, food or work" shape="w-32 h-20" url={f.cover_url} onChange={(u) => set('cover_url', u)} /></div></>}
           {part === 'words' && <>
             <Field label="Headline" hint="The first words people read. Your name is used if you leave it empty."><Input value={f.tagline} maxLength={70} onChange={on('tagline')} placeholder={shop ? 'e.g. Pepper soup, cold drinks and good company' : 'e.g. Braids that last, done with care'} /></Field>
             <Field label="About your business"><Textarea rows={5} maxLength={1200} value={f.about} onChange={on('about')} placeholder="How you started, what you are known for" /></Field>
-            <Field label="Opening hours"><Textarea rows={3} maxLength={300} value={f.hours} onChange={on('hours')} placeholder={'Mon to Fri, 10am to 10pm\nSat and Sun, noon to midnight'} /></Field>
+            <Week b={f} onChange={(v) => set('week', v)} />
+            <Field label={weekOf(f) ? 'Anything else about your hours' : 'Or write your hours yourself'}><Textarea rows={3} maxLength={300} value={f.hours} onChange={on('hours')} placeholder={'Mon to Fri, 10am to 10pm\nSat and Sun, noon to midnight'} /></Field>
             {shop ? <>
               {items.length === 0 ? <Panel className="p-4 text-[14.5px]">You have no items yet. <Link className="text-[var(--brand)] font-semibold" to="/inventory">Add items with pictures</Link> and they show here by themselves.</Panel> : <Panel className="p-4 text-[14.5px]">Your items, prices and stock come from the till, so they always match. {!d.shop?.ordering && <>Customers can look but not order yet. <Link className="text-[var(--brand)] font-semibold" to="/settings/online">Turn on online orders</Link></>}</Panel>}
               {['boutique', 'classic'].includes(tpl.id) && <Field label="Name for your list of items"><Input value={f.shop_title} maxLength={40} onChange={on('shop_title')} placeholder={tpl.id === 'boutique' ? 'See the collection' : 'e.g. Our menu'} /></Field>}
@@ -136,7 +146,8 @@ function Editor({ d, t, items, onDone }) {
               {f.featured.length > 0 && <ul className="flex flex-wrap gap-2 -mt-3">{f.featured.map((id) => { const n = items.find((i) => i.id === id).name; return <li key={id}><Button size="sm" type="button" aria-label={`Take out ${n}`} onClick={() => set('featured', f.featured.filter((x) => x !== id))}>{n} ✕</Button></li> })}</ul>}</>
               : <>
                 {booking ? <Panel className="p-4 text-[14.5px]">Your services, prices and free times come from <Link className="text-[var(--brand)] font-semibold" to="/appointments">Appointments</Link>. Customers can book from the page.</Panel> : <>{<Panel className="p-4 text-[14.5px]">Want customers to choose a day and time themselves? {hasTool(staff, 'appointments') ? <>Turn on online booking in <Link className="text-[var(--brand)] font-semibold" to="/appointments">Appointments</Link>.</> : <>Turn on Appointments in <Link className="text-[var(--brand)] font-semibold" to="/settings/tools">Business tools</Link>.</>}</Panel>}
-                  <Rows label="Services" hint="What you do. Leave the price empty if it depends." rows={f.services} max={24} add="Add a service" onChange={(v) => set('services', v)} fields={[['name', 'Name of the service', { max: 80 }], ['text', 'A few words about it', { max: 240, long: true }], ['price', 'Price from', { type: 'number' }]]} /></>}
+                  <Rows label="Services" hint="What you do. Leave the price empty if it depends." rows={f.services} max={24} add="Add a service" onChange={(v) => set('services', v)} fields={[['name', 'Name of the service', { max: 80 }], ['text', 'A few words about it', { max: 240, long: true }], ['price', 'Price from', { type: 'number' }], ['photo', 'Picture', { photo: true }]]} /></>}
+                {booking && <Muted className="-mt-3">Pictures for your services: add them in Photos, in the same order as your services.</Muted>}
                 <Rows label="Your people" rows={f.people} max={12} add="Add a person" onChange={(v) => set('people', v)} fields={[['name', 'Name', { max: 60 }], ['role', 'What they do', { max: 60 }], ['photo', 'Picture', { photo: true }]]} /></>}
             <Rows label="What customers say" hint="Use real words from real customers, with their permission." rows={f.reviews} max={6} add="Add a comment" onChange={(v) => set('reviews', v)} fields={[['text', 'What they said', { max: 280, long: true }], ['name', 'Their name', { max: 60 }]]} /></>}
           {part === 'photos' && <Gallery list={f.gallery} onChange={(v) => { setF((x) => ({ ...x, gallery: typeof v === 'function' ? v(x.gallery) : v })); setSaved(null) }} />}
@@ -153,6 +164,15 @@ function Editor({ d, t, items, onDone }) {
       {seeing && <Modal title="How it looks" onClose={() => setSeeing(false)}><Preview site={site} phone /></Modal>}
     </div>
   )
+}
+
+// Each day has its own times, so the page can say when you are open right now.
+function Week({ b, onChange }) {
+  const week = weekOf(b)
+  const set = (d, v) => { const next = [...(week || Array(7).fill(null))]; next[d] = v; onChange(next.some(Boolean) ? next : null) }
+  if (!week) return <div><span className="block text-[14px] font-semibold">Opening hours</span><Muted className="block mb-2">Your website can say “Open now, until 9pm”.</Muted><Button size="sm" type="button" onClick={() => onChange([null, ...Array(6).fill({ o: '09:00', c: '18:00' })])}>Set the time for each day</Button></div>
+  const time = (d, k, l) => <Input type="time" value={week[d][k]} aria-label={`${DAYS[d]} ${l}`} required onChange={(e) => e.target.value && set(d, { ...week[d], [k]: e.target.value })} className="w-[122px]!" />
+  return <fieldset><legend className="text-[14px] font-semibold mb-2">Opening hours</legend><ul className="grid gap-2">{[1, 2, 3, 4, 5, 6, 0].map((d) => <li key={d} className="flex flex-wrap items-center gap-x-3 gap-y-1 min-h-11"><label className="flex items-center gap-2.5 w-[124px] text-[14.5px]"><input type="checkbox" checked={!!week[d]} onChange={(e) => set(d, e.target.checked ? week.find(Boolean) || { o: '09:00', c: '18:00' } : null)} className="w-4 h-4 accent-[var(--brand)]" />{DAYS[d]}</label>{week[d] ? <span className="flex items-center gap-2 text-[14.5px]">{time(d, 'o', 'opens')} to {time(d, 'c', 'closes')}</span> : <Muted>Closed</Muted>}</li>)}</ul></fieldset>
 }
 
 function Gallery({ list, onChange }) {

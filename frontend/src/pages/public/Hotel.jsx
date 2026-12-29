@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { rpc } from '@/lib/api'
 import { addDays, daysBetween, longDay, naira, today } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
@@ -13,8 +13,10 @@ const time = (t) => { const [h, m] = t.split(':'); return `${h % 12 || 12}${m ==
 export function HotelBook() {
   const { slug } = useParams()
   const navigate = useNavigate()
-  const [from, setFrom] = useState(today())
-  const [to, setTo] = useState(addDays(today(), 1))
+  const [asked] = useSearchParams()
+  const day = (k) => (/^\d{4}-\d\d-\d\d$/.test(asked.get(k) || '') ? asked.get(k) : '')
+  const [from, setFrom] = useState(() => (day('arrive') >= today() ? day('arrive') : today()))
+  const [to, setTo] = useState(() => (day('leave') > from ? day('leave') : addDays(from, 1)))
   const [pick, setPick] = useState(null)
   const [f, setF] = useState({ name: '', phone: '', guests: 1, note: '' })
   const [key] = useState(() => crypto.randomUUID())
