@@ -69,7 +69,7 @@ export function Modal({ title, onClose, children, wide }) {
   return (
     <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { if (e.target !== ref.current) return; e.preventDefault(); onClose() }}
       onMouseDown={(e) => { if (e.target === ref.current) onClose() }}
-      className={`m-auto w-[calc(100%-24px)] ${wide ? 'max-w-[760px]' : 'max-w-[480px]'} max-h-[92dvh] overflow-auto rounded-[var(--radius-lg)] bg-[var(--surface)] text-[var(--ink-text)] p-0 shadow-[var(--shadow-lift)] backdrop:bg-[#1B0D35]/55`}>
+      className={`m-auto w-[calc(100%-24px)] ${wide ? 'max-w-[760px]' : 'max-w-[480px]'} max-h-[92dvh] overflow-auto rounded-[var(--radius-lg)] bg-[var(--surface)] text-[var(--ink-text)] p-0 shadow-[var(--shadow-lift)] backdrop:bg-[var(--night)]/55`}>
       <div className="p-5 md:p-7">
         <div className="no-print flex items-start justify-between gap-4 mb-4">
           <h2 id={id} className="font-display text-[26px] font-semibold leading-tight">{title}</h2>
