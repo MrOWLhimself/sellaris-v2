@@ -132,7 +132,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
 
       {r.payments.map((p) => (
         <div key={p.id} className="flex justify-between items-center gap-2 text-[13px] mt-2">
-          <span className="capitalize">{p.method === 'loyalty' ? 'Points' : p.method}, {naira(p.amount)}{p.at_table && <Muted className="block normal-case">Taken at the table by {p.by}</Muted>}{p.reference && !p.reference.startsWith('pay_') && <Muted className="block normal-case">Reference {p.reference}</Muted>}</span>
+          <span className="capitalize">{p.method === 'loyalty' ? 'Points' : p.method === 'hotel' ? 'Hotel desk' : p.method}, {naira(p.amount)}{p.at_table && <Muted className="block normal-case">Taken at the table by {p.by}</Muted>}{p.reference && !p.reference.startsWith('pay_') && <Muted className="block normal-case">Reference {p.reference}</Muted>}</span>
           {p.status === 'pending' && p.at_table ? <ConfirmButtons size="sm" payment={p} onError={setError} onDone={(ok) => run(async () => {}, ok ? 'Money received.' : 'Not received. The table is owing again.')} /> : p.status === 'pending' && isFinance ? (
             <span className="flex gap-1.5">
               <Button size="sm" variant="primary" disabled={busy} onClick={() => decide(p, 'confirmed')}>Confirm</Button>
@@ -157,7 +157,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
             {open && isFinance && <Button size="sm" onClick={() => setAction('account')}>Pay later</Button>}
             {owing && live.length === 0 && <Button size="sm" onClick={() => setAction('void')}>{isFinance ? 'Void' : 'Ask to void'}</Button>}
             {r.status === 'settled' && <Button size="sm" onClick={() => setAction('refund')}>{isFinance ? 'Refund' : 'Ask to refund'}</Button>}
-            {open && hasTool(staff, 'rooms') && can(staff, 'sales') && !r.table_label?.startsWith('Room ') && <Button size="sm" onClick={() => setAction('room')}>Put on a room</Button>}
+            {open && (hasTool(staff, 'rooms') || hasTool(staff, 'hotelpass')) && can(staff, 'sales') && !r.table_label?.startsWith('Room ') && <Button size="sm" onClick={() => setAction('room')}>Put on a room</Button>}
             {hasTool(staff, 'deliveries') && can(staff, 'sales') && !['voided', 'merged'].includes(r.status) && <Button size="sm" onClick={() => setAction('deliver')}>Send for delivery</Button>}
           </div>
         </>

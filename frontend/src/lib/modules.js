@@ -10,6 +10,7 @@ export const CORE_NAV_ITEMS = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard', end: true },
   { to: '/appointments', icon: CalendarDays, label: 'Appointments', short: 'Bookings', needs: ['sales'], when: (s) => hasTool(s, 'appointments') },
   { to: '/rooms', icon: BedDouble, label: 'Rooms', needs: ['sales'], when: (s) => hasTool(s, 'rooms') },
+  { to: '/hotel', icon: BedDouble, label: 'Hotel', needs: ['sales', 'finance'], when: (s) => hasTool(s, 'hotelpass') },
   { to: '/receipts', icon: ReceiptText, label: 'Receipts', needs: ['sales', 'finance'] },
   { to: '/online-orders', icon: ShoppingBag, label: 'Online orders', needs: ['sales'], when: (s) => s.onlineOrders },
   { to: '/quotes', icon: FileText, label: 'Quotes and invoices', short: 'Quotes', needs: ['sales'], when: (s) => hasTool(s, 'quotes') },

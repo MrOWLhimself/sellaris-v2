@@ -93,6 +93,8 @@ import Jobs from '@/pages/tools/Jobs'
 import Deliveries from '@/pages/tools/Deliveries'
 import Appointments from '@/pages/tools/Appointments'
 import Rooms from '@/pages/tools/Rooms'
+import Hotel from '@/pages/hotel/Hotel'
+import AddOns from '@/pages/settings/AddOns'
 import { Book, VisitPage } from '@/pages/public/Book'
 import { HotelBook, StayPage } from '@/pages/public/Hotel'
 import QuotePage from '@/pages/public/QuotePage'
@@ -143,6 +145,7 @@ export default function App() {
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/online-orders" element={<RequirePermission any={['sales']}><OnlineOrders /></RequirePermission>} />
             <Route path="/appointments" element={<RequirePermission any={['sales']}><Appointments /></RequirePermission>} />
+            <Route path="/hotel" element={<RequirePermission any={['sales', 'finance']}><Hotel /></RequirePermission>} />
             <Route path="/rooms" element={<RequirePermission any={['sales']}><Rooms /></RequirePermission>} />
             <Route path="/quotes" element={<RequirePermission any={['sales']}><Quotes /></RequirePermission>} />
             <Route path="/jobs" element={<RequirePermission any={['sales']}><Jobs /></RequirePermission>} />
@@ -236,6 +239,7 @@ export default function App() {
               <Route path="tables" element={<Tables />} />
               <Route path="service" element={<ServiceSettings />} />
               <Route path="tools" element={<Tools />} />
+              <Route path="add-ons" element={<AddOns />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

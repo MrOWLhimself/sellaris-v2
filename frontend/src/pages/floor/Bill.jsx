@@ -4,12 +4,14 @@ import { useAuth } from '@/context/AuthContext'
 import { useLive } from '@/context/FloorContext'
 import { rpc } from '@/lib/api'
 import { submitAction } from '@/lib/actions'
-import { methodName } from '@/lib/floor'
+import { deviceKey, methodName } from '@/lib/floor'
 import { naira } from '@/lib/format'
 import { PrintButtons } from '@/components/ReceiptSheet'
 import { CollectPayment } from '@/components/floor/CollectPayment'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { hasTool } from '@/lib/tools'
+import { RoomPicker } from '@/components/LineExtras'
 import { ErrorText, Field, GoodText, Loading, Modal, SaveBar, useSave } from '@/components/ui/Kit'
 import { useServe } from '@/pages/floor/Serve'
 
@@ -27,11 +29,12 @@ export default function Bill() {
   if (!r) return <div><p role="alert" className="text-[16px] mb-4">{error}</p><Button onClick={() => navigate('/serve')}>Back to tables</Button></div>
   const live = r.payments.filter((p) => p.status !== 'rejected'); const left = Math.round((r.total - live.reduce((s, p) => s + Number(p.amount), 0)) * 100) / 100
   const isOpen = ['open', 'sent_to_bar'].includes(r.status); const waiting = live.some((p) => p.status === 'pending')
+  const onRoom = r.status === 'on_account' && r.table_label?.startsWith('Room ')
   const done = (text) => { setOpen(null); setSaid(text); reload(); bump() }
 
   if (!isOpen) return (
-    <div className="text-center py-10"><h1 className="font-display text-[24px] font-semibold mb-1">{r.status === 'settled' ? `${r.table_label || 'Bill'} is paid` : `${r.table_label || 'This bill'} is closed`}</h1><p className="text-[16px] text-[var(--ink-text-muted)] mb-7">{r.status === 'settled' ? `${naira(r.total)} received and confirmed.` : 'It was cancelled, moved or put on an account.'}</p>
-      <div className="grid gap-3 max-w-[360px] mx-auto text-left"><Button variant="primary" className="h-13" onClick={() => navigate('/serve')}>Back to tables</Button>{r.status === 'settled' && <PrintButtons receipt={r} />}</div></div>
+    <div className="text-center py-10"><h1 className="font-display text-[24px] font-semibold mb-1">{onRoom ? `Charged to ${r.table_label.replace('Room', 'room')}` : r.status === 'settled' ? `${r.table_label || 'Bill'} is paid` : `${r.table_label || 'This bill'} is closed`}</h1><p className="text-[16px] text-[var(--ink-text-muted)] mb-7">{onRoom ? `${naira(r.total)}. The guest pays at the front desk.` : r.status === 'settled' ? `${naira(r.total)} received and confirmed.` : 'It was cancelled, moved or put on an account.'}</p>
+      <div className="grid gap-3 max-w-[360px] mx-auto text-left"><Button variant="primary" className="h-13" onClick={() => navigate('/serve')}>Back to tables</Button>{(r.status === 'settled' || onRoom) && <PrintButtons receipt={r} />}</div></div>
   )
   return (
     <div>
@@ -52,11 +55,13 @@ export default function Bill() {
       ))}
       <div className="grid gap-2.5 mt-5">
         {left > 0 && <Button variant="primary" className="h-14 text-[17px]" onClick={() => { setSaid(null); setOpen('pay') }}>Collect {live.length ? `the last ${naira(left)}` : 'payment'}</Button>}
+        {left > 0 && !waiting && hasTool(staff, 'hotelpass') && <Button className="h-14 text-[17px]" onClick={() => { setSaid(null); setOpen('room') }}>Charge to room</Button>}
         {left <= 0 && waiting && <p className="text-[16px] font-medium text-center py-2">All paid. The table closes when the money is confirmed.</p>}
         <Button className="h-14 text-[17px]" onClick={() => navigate(`/serve/add/${id}`)}>Add items</Button>
         <Button variant="ghost" className="h-12" onClick={() => setOpen('more')}>More</Button>
       </div>
       {open === 'pay' && <CollectPayment {...{ r, left, home }} business={staff.businessName} onClose={() => { setOpen(null); reload(); bump() }} onDone={done} />}
+      {open === 'room' && <RoomPicker title="Charge to room" amount={left} charge={(stay) => rpc('floor_room', { p_order_id: r.id, p_stay_id: stay, p_device: deviceKey() })} onClose={() => setOpen(null)} onDone={(room) => done(`Charged to ${room}.`)} />}
       {open === 'more' && <Modal title={r.table_label || 'Bill'} onClose={() => setOpen(null)}><div className="grid gap-2.5"><PrintButtons receipt={r} />{home.people.length > 0 && <Button className="h-12" onClick={() => setOpen('pass')}>Hand this table to someone else</Button>}{live.length === 0 && <Button className="h-12" onClick={() => setOpen('remove')}>Ask a manager to remove items</Button>}</div></Modal>}
       {open === 'pass' && <Pass {...{ r, people: home.people }} onClose={() => setOpen(null)} onDone={() => { bump(); navigate('/serve', { replace: true }) }} />}
       {open === 'remove' && <Remove {...{ r, staff }} onClose={() => setOpen(null)} onDone={() => done('Sent to the manager. The items stay on the bill until they agree.')} />}
