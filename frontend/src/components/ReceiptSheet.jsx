@@ -95,6 +95,8 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
 
   const open = ['open', 'sent_to_bar'].includes(r.status)
   const owing = open || r.status === 'on_account'
+  // A connected hotel takes the money for rooms once, at its front desk.
+  const onRoom = hasTool(staff, 'hotelpass') && r.status === 'on_account' && !!r.table_label?.startsWith('Room ')
   const live = r.payments.filter((p) => p.status !== 'rejected')
   const left = r.total - live.reduce((s, p) => s + Number(p.amount), 0)
   const payWith = [...methods, ...(wallet > 0 ? ['wallet'] : []), ...(hasTool(staff, 'gift_cards') ? ['gift card'] : [])]; const refundWith = customerId ? [...methods, 'wallet'] : methods
@@ -143,14 +145,15 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
       ))}
       {r.refunds.map((f, i) => <Sum key={i} label={`Refund, ${f.method}${f.reason ? `, ${f.reason}` : ''}`} value={-f.amount} />)}
 
+      {onRoom && left > 0 && <p className="text-[14.5px] mt-3">The guest pays this at the front desk.</p>}
       <div className="mt-4"><ErrorText>{error}</ErrorText><GoodText>{done}</GoodText></div>
 
       {!action && (
         <>
           <PrintButtons receipt={r} />
           <div className="flex flex-wrap gap-2 mt-3">
-            {owing && left > 0 && <Button size="sm" variant="primary" onClick={() => setAction('pay')}>Take payment</Button>}
-            {owing && left > 0 && online && <Button size="sm" onClick={() => setAction('link')}>Pay by QR or link</Button>}
+            {owing && !onRoom && left > 0 && <Button size="sm" variant="primary" onClick={() => setAction('pay')}>Take payment</Button>}
+            {owing && !onRoom && left > 0 && online && <Button size="sm" onClick={() => setAction('link')}>Pay by QR or link</Button>}
             {open && <Button size="sm" onClick={() => setAction('discount')}>Discount</Button>}
             {open && live.length === 0 && <Button size="sm" onClick={() => setAction('move')}>Split or move</Button>}
             {open && <Button size="sm" onClick={() => setAction('rename')}>Rename</Button>}
