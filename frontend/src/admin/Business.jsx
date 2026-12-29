@@ -27,7 +27,7 @@ export default function Business() {
   return (
     <>
       <Stage title={b.name} note={[typeName(b.type), b.owner && `run by ${b.owner}`].filter(Boolean).join(', ')} />
-      <Link to="/businesses" className="text-[14px] font-semibold text-[var(--violet)]">Back to businesses</Link>
+      <Link to="/businesses" className="text-[14px] font-semibold text-[var(--brand)]">Back to businesses</Link>
       <div className="flex flex-wrap items-center gap-3 mt-3 mb-5">
         <StateBadge state={b.state} />
         <div className="flex flex-wrap gap-2 md:ml-auto">

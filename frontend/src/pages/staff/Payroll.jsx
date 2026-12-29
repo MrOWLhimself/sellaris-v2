@@ -61,7 +61,7 @@ function Run({ run, onBack, onChanged }) {
   const cost = sum('gross') + sum('pension_employer') + sum('nsitf')
   return (
     <div>
-      <button onClick={onBack} className="text-[14px] text-[var(--violet)] mb-4">Back to all months</button>
+      <button onClick={onBack} className="text-[14px] text-[var(--brand)] mb-4">Back to all months</button>
       <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
         <h2 className="font-display text-[18px] font-semibold flex items-center gap-3">{fmtMonth(run.month)} <Badge tone={STATUS[run.status][1]}>{STATUS[run.status][0]}{run.paid_on ? ` ${fmtDate(run.paid_on)}` : ''}</Badge></h2>
         <div className="flex flex-wrap gap-2">
@@ -107,7 +107,7 @@ function SlipForm({ slip, onClose, onDone, onView }) {
         <Field label="Note on the payslip" className="col-span-2"><Input value={f.note} onChange={on('note')} placeholder="Optional" /></Field>
         <div className="col-span-2"><ToggleRow title="Skip the loan repayment this month" checked={f.skip} onChange={(v) => setF({ ...f, skip: v })} />
           <ErrorText>{error}</ErrorText><SaveBar busy={busy} onCancel={onClose} />
-          <button type="button" onClick={onView} className="text-[14px] text-[var(--violet)]">See the payslip as it stands</button></div>
+          <button type="button" onClick={onView} className="text-[14px] text-[var(--brand)]">See the payslip as it stands</button></div>
       </form>
     </Modal>
   )

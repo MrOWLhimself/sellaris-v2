@@ -29,7 +29,7 @@ export default function ForgotPassword() {
           <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>{busy ? 'Sending…' : 'Send the link'}</Button>
         </form>
       )}
-      <p className="text-[14px] mt-4 text-center"><Link to="/login" className="text-[var(--violet)]">Back to sign in</Link></p>
+      <p className="text-[14px] mt-4 text-center"><Link to="/login" className="text-[var(--brand)]">Back to sign in</Link></p>
     </AuthShell>
   )
 }

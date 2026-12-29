@@ -50,7 +50,7 @@ export function PayDialog({ total, methods: usual, bank, customer, pointValue, o
         {rows.length === 1 && rows[0].method === 'cash' && notes.length > 0 && (
           <div className="flex gap-2 mb-3">{notes.map((n) => <Button key={n} type="button" size="sm" onClick={() => set(0, { amount: String(n) })}>{naira(n)}</Button>)}</div>
         )}
-        <button type="button" className="text-[14px] text-[var(--violet)] mb-4" onClick={() => setRows([...rows.map((r, i) => ({ ...r, amount: String(typed[i] || '') })), { method: methods.find((m) => !rows.some((r) => r.method === m)) || methods[0], amount: '' }])}>+ Split between payment types</button>
+        <button type="button" className="text-[14px] text-[var(--brand)] mb-4" onClick={() => setRows([...rows.map((r, i) => ({ ...r, amount: String(typed[i] || '') })), { method: methods.find((m) => !rows.some((r) => r.method === m)) || methods[0], amount: '' }])}>+ Split between payment types</button>
 
         {change > 0 && <p className="flex justify-between items-baseline text-[20px] font-medium mb-3"><span>Change to give</span><span>{naira(change)}</span></p>}
         {left > 0 && <p className="text-[14px] text-[var(--warning)] mb-3">{naira(left)} will stay unpaid on this ticket.</p>}

@@ -24,7 +24,7 @@ export default function ResetPassword() {
   }
   if (loading) return null
   if (!session) {
-    return <AuthShell title="This link has expired" intro="Reset links work once and only for a short time."><Link to="/forgot-password" className="text-[14px] text-[var(--violet)]">Send a new link</Link></AuthShell>
+    return <AuthShell title="This link has expired" intro="Reset links work once and only for a short time."><Link to="/forgot-password" className="text-[14px] text-[var(--brand)]">Send a new link</Link></AuthShell>
   }
   return (
     <AuthShell title="Choose a new password" intro={`For ${session.user.email}`}>

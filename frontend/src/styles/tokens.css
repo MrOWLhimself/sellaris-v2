@@ -13,26 +13,25 @@
 /* Windows and paper lying on the dark stage go back to the light set. */
 :root, dialog, .paper {
   /* Surfaces */
-  --ink: #F6F2FC;
+  --ink: #F4F7F9;
   --surface: #FFFFFF;
-  --surface-2: #F6F3FB;
-  --surface-3: #EEE9F7;
-  --line: rgba(45, 22, 88, 0.09);
-  --line-strong: rgba(45, 22, 88, 0.17);
+  --surface-2: #F1F5F9;
+  --surface-3: #E4EFEC;
+  --line: rgba(15, 23, 42, 0.09);
+  --line-strong: rgba(15, 23, 42, 0.18);
 
-  /* Brand */
-  --night: #1B0D35;
-  --plum: #2E1660;
-  --violet: #6A3CB5;
-  --violet-deep: #55299B;
-  --violet-bright: #7C4FCB;
-  --amber: #FFC53D;
+  /* Brand. The emerald is --brand-bright; --brand is the same green, deep enough to read on white. */
+  --night: #0F1117;
+  --navy: #1A1F2E;
+  --brand: #047857;
+  --brand-deep: #065F46;
+  --brand-bright: #10B981;
   --gold: #8A6A14;
 
   /* Text */
-  --ink-text: #1D1131;
-  --ink-text-muted: #685D7D;
-  --ink-text-faint: #978DAA;
+  --ink-text: #0F1117;
+  --ink-text-muted: #475569;
+  --ink-text-faint: #7B8794;
 
   /* Status (functional only, never brand) */
   --success: #1F7A48;
@@ -45,16 +44,16 @@
   --info-bg: #E9EFFA;
 
   /* The one filled button, and the open tab */
-  --fill: var(--violet);
-  --fill-hover: var(--violet-deep);
-  --on-fill: #FFFFFF;
+  --fill: #10B981;
+  --fill-hover: #0CA874;
+  --on-fill: #03140D;
 
   /* Shape and depth */
   --radius-sm: 10px;
   --radius: 13px;
   --radius-lg: 24px;
-  --shadow-card: 0 1px 2px rgba(45, 22, 88, 0.04), 0 18px 40px -28px rgba(45, 22, 88, 0.32);
-  --shadow-lift: 0 24px 60px -20px rgba(27, 13, 53, 0.45);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px -28px rgba(15, 23, 42, 0.28);
+  --shadow-lift: 0 24px 60px -20px rgba(15, 17, 23, 0.45);
 }
 
 body {
@@ -65,15 +64,15 @@ body {
 }
 
 /*
-  The sidebar is deep brand purple with white text while the main
+  The sidebar is dark navy with white text while the main
   content area is light. Rather than special-case every text color inside the sidebar,
   scope a local override of the shared tokens so var(--ink-text) etc.
   resolve correctly for BOTH contexts depending on where they're used.
 */
 .sidebar-dark {
   --ink-text: #FFFFFF;
-  --ink-text-muted: #CDBEE9;
-  --surface-2: #3A2071;
+  --ink-text-muted: rgba(255, 255, 255, 0.66);
+  --surface-2: #262D40;
   --line: rgba(255, 255, 255, 0.16);
   --line-strong: rgba(255, 255, 255, 0.28);
   background-color: var(--night) !important;
@@ -82,7 +81,7 @@ body {
 
 .font-display { letter-spacing: -0.02em; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow-card); }
-.auth-night { background: radial-gradient(90% 70% at 85% 0%, #6A3CB5 0%, rgba(106, 60, 181, 0) 70%), radial-gradient(70% 60% at 0% 100%, #4C2A85 0%, rgba(76, 42, 133, 0) 72%), var(--night); }
+.auth-night { background: radial-gradient(80% 60% at 100% 45%, rgba(16, 185, 129, 0.28) 0%, transparent 72%), linear-gradient(135deg, #1A1F2E 0%, #0F1117 70%); }
 /* Paper torn off the till roll */
 .ticket { -webkit-mask: radial-gradient(circle at 8px 100%, transparent 6px, #000 6.5px) -8px 0 / 16px 100%; mask: radial-gradient(circle at 8px 100%, transparent 6px, #000 6.5px) -8px 0 / 16px 100%; }
 
@@ -99,26 +98,24 @@ body {
   --line: rgba(255, 255, 255, 0.14);
   --line-strong: rgba(255, 255, 255, 0.28);
   --ink-text: #FFFFFF;
-  --ink-text-muted: #D3C5EE;
-  --ink-text-faint: #B9A8DB;
-  --fill: #FFFFFF;
-  --fill-hover: #EDE5FA;
-  --on-fill: #2E1660;
+  --ink-text-muted: rgba(255, 255, 255, 0.66);
+  --ink-text-faint: rgba(255, 255, 255, 0.55);
+  --fill-hover: #34D399;
   --danger: #FFB9BE;
   color: var(--ink-text);
   color-scheme: dark;
 }
 dialog, .paper { color: var(--ink-text); color-scheme: light; }
 .stage { position: relative; isolation: isolate; margin-top: calc(var(--pad, 16px) * -1); padding-block: 22px 50px; }
-.stage::before { content: ""; position: absolute; z-index: -2; inset: 0 -100vw; background: radial-gradient(38rem 24rem at calc(100% - 100vw - 6rem) 0%, #7A49CC 0%, rgba(106, 60, 181, 0.5) 38%, transparent 74%), var(--night); }
+.stage::before { content: ""; position: absolute; z-index: -2; inset: 0 -100vw; background: radial-gradient(38rem 24rem at calc(100% - 100vw - 6rem) 0%, rgba(16, 185, 129, 0.28) 0%, transparent 74%), linear-gradient(100deg, #0F1117 48%, #1A1F2E 60%, #0F1117 100%); }
 .stage::after { content: ""; position: absolute; z-index: -1; bottom: -1px; height: 27px; left: calc(var(--pad, 16px) * -1); right: calc(var(--pad, 16px) * -1); background: var(--ink); border-radius: 26px 26px 0 0; }
 @media (min-width: 768px) {
   .stage { padding-block: 30px 60px; }
   .stage::after { height: 33px; right: -100vw; border-radius: 32px 0 0 0; }
 }
-.night-glow { background: radial-gradient(34rem 30rem at 70% 18%, #7A49CC 0%, rgba(106, 60, 181, 0.5) 38%, transparent 74%), var(--night); }
-.slot { border-top: 9px solid #12071F; border-radius: 8px 8px 0 0; }
+.night-glow { background: radial-gradient(34rem 30rem at 85% 30%, rgba(16, 185, 129, 0.28) 0%, transparent 74%), linear-gradient(135deg, #1A1F2E 0%, #0F1117 70%); }
+.slot { border-top: 9px solid #05070B; border-radius: 8px 8px 0 0; }
 .no-bar { scrollbar-width: none; }
 .no-bar::-webkit-scrollbar { display: none; }
 /* A page still loading keeps its dark top, so moving between pages never flashes. */
-.work > div > .loading:only-child { margin: calc(var(--pad, 16px) * -1); padding: 0 var(--pad, 16px); min-height: 132px; color: #D3C5EE; background: var(--night); --violet: #FFFFFF; }
+.work > div > .loading:only-child { margin: calc(var(--pad, 16px) * -1); padding: 0 var(--pad, 16px); min-height: 132px; color: rgba(255, 255, 255, 0.66); background: var(--night); --brand: #FFFFFF; }

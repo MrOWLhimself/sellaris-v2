@@ -1,7 +1,7 @@
 import white from '@/assets/logo-white.png'
-import purple from '@/assets/logo-purple.png'
+import green from '@/assets/logo-green.png'
 
-// White logo on brand purple, purple logo on light backgrounds.
-export function Logo({ white: onPurple, className = 'h-8' }) {
-  return <img src={onPurple ? white : purple} alt="Sellaris" className={`w-auto ${className}`} />
+// White logo on brand green, green logo on light backgrounds.
+export function Logo({ white: onDark, className = 'h-8' }) {
+  return <img src={onDark ? white : green} alt="Sellaris" className={`w-auto ${className}`} />
 }

@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/Input'
 import { ErrorText, Field, GoodText, Loading, Modal, SaveBar, useSave } from '@/components/ui/Kit'
 import { useServe } from '@/pages/floor/Serve'
 
-const STATE = { sent_to_bar: ['Sent', 'text-[var(--ink-text-muted)]'], preparing: ['Being made', 'text-[var(--info)]'], ready: ['Ready', 'text-[#1E6B41] font-medium'], served: ['', ''] }
+const STATE = { sent_to_bar: ['Sent', 'text-[var(--ink-text-muted)]'], preparing: ['Being made', 'text-[var(--info)]'], ready: ['Ready', 'text-[var(--warning)] font-medium'], served: ['', ''] }
 
 export default function Bill() {
   const { id } = useParams()
@@ -41,7 +41,7 @@ export default function Bill() {
         const [text, tone] = STATE[l.status] || ['', '']
         return <li key={l.id} className="py-3 flex justify-between gap-3 text-[16px]"><span>{Number(l.qty)} × {l.name}{l.modifiers.length > 0 && <span className="block text-[14px] text-[var(--ink-text-muted)]">{l.modifiers.map((m) => m.name).join(', ')}</span>}{l.note && <span className="block text-[14px] text-[var(--ink-text-muted)]">“{l.note}”</span>}{text && <span className={`block text-[14px] ${tone}`}>{text}</span>}</span><span className="whitespace-nowrap">{naira(l.qty * l.unit_price)}</span></li>
       })}</ul>
-      <dl className="pt-3 border-t-2 border-dashed border-[#CFC3E4] text-[15px] text-[var(--ink-text-muted)]">
+      <dl className="pt-3 border-t-2 border-dashed border-[#CBD5E1] text-[15px] text-[var(--ink-text-muted)]">
         {r.discount > 0 && <div className="flex justify-between py-0.5"><dt>Discount</dt><dd>-{naira(r.discount)}</dd></div>}{r.vat > 0 && <div className="flex justify-between py-0.5"><dt>VAT</dt><dd>{naira(r.vat)}</dd></div>}
         <div className="flex justify-between pt-1.5 font-display text-[28px] tracking-[-0.03em] font-semibold text-[var(--ink-text)]"><dt>Total</dt><dd>{naira(r.total)}</dd></div>
       </dl></div>
@@ -77,7 +77,7 @@ function Remove({ r, staff, onClose, onDone }) {
   async function submit(e) { e.preventDefault(); if (await save((key) => submitAction(staff, 'void', { order_id: r.id, lines, reason: why.trim(), restock: r.lines.filter((l) => picked[l.id]).every((l) => l.status === 'sent_to_bar') }, why.trim(), key))) onDone() }
   return (
     <Modal title="Remove items" onClose={onClose}><form onSubmit={submit}>
-      <ul className="divide-y divide-[var(--line)] mb-3">{r.lines.map((l) => <li key={l.id}><label className="flex items-center gap-3 py-3 text-[16px]"><input type="checkbox" className="w-5 h-5 accent-[var(--violet)]" checked={!!picked[l.id]} onChange={(e) => setPicked({ ...picked, [l.id]: e.target.checked })} />{Number(l.qty)} × {l.name}</label></li>)}</ul>
+      <ul className="divide-y divide-[var(--line)] mb-3">{r.lines.map((l) => <li key={l.id}><label className="flex items-center gap-3 py-3 text-[16px]"><input type="checkbox" className="w-5 h-5 accent-[var(--brand)]" checked={!!picked[l.id]} onChange={(e) => setPicked({ ...picked, [l.id]: e.target.checked })} />{Number(l.qty)} × {l.name}</label></li>)}</ul>
       <Field label="Why"><Input value={why} onChange={(e) => setWhy(e.target.value)} required maxLength={200} placeholder="e.g. Customer changed their mind" className="h-12 text-[16px]" /></Field>
       <ErrorText>{error}</ErrorText><SaveBar busy={busy} disabled={!lines.length} label="Ask the manager" busyLabel="Sending…" onCancel={onClose} />
     </form></Modal>

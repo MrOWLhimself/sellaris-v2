@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 /*
   Status pills — settled/pending orders, stock levels, plan tiers.
   Keep to functional colors (success/warning/danger/info), never brand
-  violet/gold here — those are reserved for actions and key numbers.
+  green/gold here — those are reserved for actions and key numbers.
 */
 const tones = {
   success: 'bg-[var(--success-bg)] text-[var(--success)]',

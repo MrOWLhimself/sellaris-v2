@@ -16,6 +16,6 @@ export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 export function WeekDays({ value, onChange }) {
   return (
     <div className="flex flex-wrap gap-1.5">{DAYS.map((d, i) => { const on = value.includes(i + 1); return (
-      <button key={d} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter((x) => x !== i + 1) : [...value, i + 1].sort())} className={`w-12 h-10 rounded-[var(--radius)] text-[14px] font-medium ${on ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface-2)]'}`}>{d}</button>) })}</div>
+      <button key={d} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter((x) => x !== i + 1) : [...value, i + 1].sort())} className={`w-12 h-10 rounded-[var(--radius)] text-[14px] font-medium ${on ? 'bg-[var(--fill)] text-[var(--on-fill)]' : 'bg-[var(--surface-2)]'}`}>{d}</button>) })}</div>
   )
 }

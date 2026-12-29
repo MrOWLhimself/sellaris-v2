@@ -26,14 +26,14 @@ function Photo({ label, hint, url, onChange, wide }) {
   return (
     <div><span className="block text-[14px] font-medium mb-1.5">{label}</span>
       <div className="flex items-center gap-4">{url ? <img src={url} alt="" className={`object-cover rounded-[var(--radius)] ${wide ? 'w-36 h-20' : 'w-20 h-20'}`} /> : <span aria-hidden="true" className={`rounded-[var(--radius)] bg-[var(--surface-2)] border border-dashed border-[var(--line-strong)] ${wide ? 'w-36 h-20' : 'w-20 h-20'}`} />}
-        <div className="text-[14px]"><label className="text-[var(--violet)] font-medium cursor-pointer focus-within:underline">{busy ? 'Saving…' : url ? 'Change' : 'Choose a picture'}<input type="file" accept="image/jpeg,image/png,image/webp" aria-label={label} className="sr-only" disabled={busy} onChange={take} /></label>{url && <button type="button" className="ml-4 text-[var(--danger)]" onClick={() => onChange('')}>Remove</button>}<Muted className="block mt-0.5">{hint}</Muted></div></div><ErrorText>{error}</ErrorText></div>
+        <div className="text-[14px]"><label className="text-[var(--brand)] font-medium cursor-pointer focus-within:underline">{busy ? 'Saving…' : url ? 'Change' : 'Choose a picture'}<input type="file" accept="image/jpeg,image/png,image/webp" aria-label={label} className="sr-only" disabled={busy} onChange={take} /></label>{url && <button type="button" className="ml-4 text-[var(--danger)]" onClick={() => onChange('')}>Remove</button>}<Muted className="block mt-0.5">{hint}</Muted></div></div><ErrorText>{error}</ErrorText></div>
   )
 }
 function Form({ t, onDone }) {
   const { staff } = useAuth()
   const { busy, error, save } = useSave()
   const [saved, setSaved] = useState(false)
-  const [f, setF] = useState({ on: false, colour: '#6A3CB5', tagline: '', about: '', hours: '', shop_title: '', whatsapp: '', instagram: '', facebook: '', tiktok: '', logo_url: '', cover_url: '', ...t.settings?.shop, featured: (t.settings?.shop?.featured || []).filter((id) => t.items.some((i) => i.id === id)) })
+  const [f, setF] = useState({ on: false, colour: '#047857', tagline: '', about: '', hours: '', shop_title: '', whatsapp: '', instagram: '', facebook: '', tiktok: '', logo_url: '', cover_url: '', ...t.settings?.shop, featured: (t.settings?.shop?.featured || []).filter((id) => t.items.some((i) => i.id === id)) })
   const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setSaved(false) }
   const on = (k) => (e) => set(k, e.target.value)
   const submit = async (e) => { e.preventDefault(); if (await save(() => patchSettings(staff.tenant_id, { shop: f }))) { setSaved(true); onDone() } }
@@ -41,11 +41,11 @@ function Form({ t, onDone }) {
   return (
     <div className="max-w-[640px]">
       <PageIntro>Your own shop page, in your colour, with your pictures. It sells the same items as your till, so prices and stock always match.</PageIntro>
-      {!t.public_menu_enabled && <p className="mb-4 p-4 rounded-[var(--radius)] bg-[var(--warning-bg)] text-[14.5px]">First turn on “Show my menu online” under <a className="font-semibold text-[var(--violet)]" href="#/settings/online">Online orders</a>.</p>}
+      {!t.public_menu_enabled && <p className="mb-4 p-4 rounded-[var(--radius)] bg-[var(--warning-bg)] text-[14.5px]">First turn on “Show my menu online” under <a className="font-semibold text-[var(--brand)]" href="#/settings/online">Online orders</a>.</p>}
       <form onSubmit={submit} className="grid gap-5">
         <ToggleRow title="Use my branded shop" desc="When it is off, customers see the plain menu." checked={f.on} onChange={(v) => set('on', v)} />
         <div className="grid sm:grid-cols-2 gap-5"><Photo label="Logo" hint="Square works best" url={f.logo_url} onChange={(u) => set('logo_url', u)} /><Photo label="Main picture" hint="Your place, food or goods" wide url={f.cover_url} onChange={(u) => set('cover_url', u)} /></div>
-        <Field label="Your colour" hint="We darken pale colours so words stay easy to read."><span className="flex items-center gap-3"><input type="color" value={f.colour} onChange={on('colour')} aria-label="Your colour" className="w-14 h-11 rounded-[var(--radius)] border border-[var(--line-strong)] bg-transparent p-1" /><span style={brandColours(f.colour)}><span className="inline-flex items-center h-11 px-5 rounded-[var(--radius)] bg-[var(--violet)] text-white text-[14px] font-semibold">How buttons will look</span></span></span></Field>
+        <Field label="Your colour" hint="We darken pale colours so words stay easy to read."><span className="flex items-center gap-3"><input type="color" value={f.colour} onChange={on('colour')} aria-label="Your colour" className="w-14 h-11 rounded-[var(--radius)] border border-[var(--line-strong)] bg-transparent p-1" /><span style={brandColours(f.colour)}><span className="inline-flex items-center h-11 px-5 rounded-[var(--radius)] bg-[var(--brand)] text-white text-[14px] font-semibold">How buttons will look</span></span></span></Field>
         <Field label="Headline" hint="The first words people read. Your name is used if you leave it empty."><Input value={f.tagline} maxLength={70} onChange={on('tagline')} placeholder="e.g. Pepper soup, cold drinks and good company" /></Field>
         <Field label="About your business"><Textarea rows={4} maxLength={1200} value={f.about} onChange={on('about')} placeholder="How you started, what you are known for" /></Field>
         <div className="grid sm:grid-cols-2 gap-4"><Field label="Opening hours"><Textarea rows={3} maxLength={300} value={f.hours} onChange={on('hours')} placeholder={'Mon to Fri, 10am to 10pm\nSat and Sun, noon to midnight'} /></Field><Field label="Name for your list of items"><Input value={f.shop_title} maxLength={40} onChange={on('shop_title')} placeholder="e.g. Our menu" /></Field></div>

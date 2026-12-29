@@ -39,7 +39,7 @@ export default function Entries() {
       <DataTable rows={journals} empty="Nothing recorded yet." columns={[
         { label: 'Date', get: (j) => fmtDate(j.day) }, { label: 'For', get: (j) => <>{j.memo}<Muted className="block">{j.journal_lines.map((l) => `${name(l.code)} ${l.debit > 0 ? '+' : '−'}`).join(', ')}</Muted></> },
         { label: 'Amount', right: true, get: (j) => naira(j.journal_lines.reduce((s, l) => s + Number(l.debit), 0)) },
-        { label: '', right: true, get: (j) => (undone.has(j.id) ? <Badge>Undone</Badge> : j.reverses ? '' : <button disabled={busy} className="text-[14px] text-[var(--violet)]" onClick={() => undo(j)}>Undo</button>) },
+        { label: '', right: true, get: (j) => (undone.has(j.id) ? <Badge>Undone</Badge> : j.reverses ? '' : <button disabled={busy} className="text-[14px] text-[var(--brand)]" onClick={() => undo(j)}>Undo</button>) },
       ]} />
       {adding === 'move' && <MoveForm onClose={() => setAdding(null)} onDone={() => { setAdding(null); reload() }} />}
       {adding === 'full' && <JournalForm accounts={accounts.filter((a) => a.manual)} onClose={() => setAdding(null)} onDone={() => { setAdding(null); reload() }} />}

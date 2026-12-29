@@ -34,7 +34,7 @@ export default function OrderStatus() {
       <Muted>{o.business}, order {o.code}{o.table_label ? `, ${o.table_label}` : ''}</Muted>
       <h1 className="font-display text-[28px] font-medium mt-1">{title}</h1>
       <p className="text-[14px] mt-1 mb-6" aria-live="polite">{o.status === 'declined' ? o.reason : typeof text === 'string' ? text : text[o.kind]}</p>
-      {o.delivery && <p className="mb-5"><Link to={`/track/${o.delivery}`} className="text-[14px] font-semibold text-[var(--violet)]">Follow your delivery</Link></p>}
+      {o.delivery && <p className="mb-5"><Link to={`/track/${o.delivery}`} className="text-[14px] font-semibold text-[var(--brand)]">Follow your delivery</Link></p>}
       {params.get('paid') && <GoodText>Your payment was received.</GoodText>}
       <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)] text-[14px] mb-4">{o.lines.map((l, i) => <li key={i} className="py-2.5 flex justify-between gap-3"><span>{l.qty} × {l.name}{l.modifiers?.length > 0 && <Muted className="block">{l.modifiers.map((m) => m.name).join(', ')}</Muted>}</span>{naira(l.qty * l.price)}</li>)}</ul>
       <div className="text-[14.5px] grid gap-1 mb-6">{Number(o.discount) > 0 && <div className="flex justify-between"><span>Offer</span>-{naira(o.discount)}</div>}{Number(o.vat) > 0 && <div className="flex justify-between"><span>VAT</span>{naira(o.vat)}</div>}<div className="flex justify-between font-medium text-[16px]"><span>Total</span>{naira(o.total)}</div>{Number(o.paid) > 0 && <div className="flex justify-between"><span>Paid</span>{naira(o.paid)}</div>}</div>
@@ -45,7 +45,7 @@ export default function OrderStatus() {
         {o.bank && <p className="text-[14.5px] p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">To pay by transfer, send {naira(left)} to <span className="font-medium">{o.bank.number}</span>, {o.bank.bank}, {o.bank.name}. Write {o.code} as the reason.</p>}
         {o.status === 'waiting' ? <Muted>You can pay once the order is accepted.</Muted> : !o.can_pay && !o.bank && <Muted>You pay {o.business} directly.</Muted>}
       </>}
-      <div className="flex flex-wrap gap-5 mt-7 text-[14.5px]">{o.phone && <a href={`tel:${o.phone}`} className="text-[var(--violet)]">Call {o.business}</a>}<Link to={`/menu/${o.slug}${o.table_label ? `?table=${encodeURIComponent(o.table_label)}` : ''}`} className="text-[var(--violet)]">Order something else</Link></div>
+      <div className="flex flex-wrap gap-5 mt-7 text-[14.5px]">{o.phone && <a href={`tel:${o.phone}`} className="text-[var(--brand)]">Call {o.business}</a>}<Link to={`/menu/${o.slug}${o.table_label ? `?table=${encodeURIComponent(o.table_label)}` : ''}`} className="text-[var(--brand)]">Order something else</Link></div>
     </PublicFrame>
   )
 }

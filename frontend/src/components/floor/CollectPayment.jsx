@@ -23,7 +23,7 @@ export function CollectPayment({ r, left, home, business, onClose, onDone }) {
   }
   if (!how) return (
     <Modal title={`Collect ${naira(left)}`} onClose={onClose}>
-      <div className="grid gap-2.5">{ways.map((m) => <button key={m} type="button" onClick={() => setHow(m)} className="min-h-16 px-4 py-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-left hover:border-[var(--violet)]"><span className="block text-[17px] font-medium">{m === 'online' ? 'Pay online' : methodName(m)}</span>{HELP[m] && <span className="block text-[14px] text-[var(--ink-text-muted)]">{HELP[m]}</span>}</button>)}</div>
+      <div className="grid gap-2.5">{ways.map((m) => <button key={m} type="button" onClick={() => setHow(m)} className="min-h-16 px-4 py-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-left hover:border-[var(--brand)]"><span className="block text-[17px] font-medium">{m === 'online' ? 'Pay online' : methodName(m)}</span>{HELP[m] && <span className="block text-[14px] text-[var(--ink-text-muted)]">{HELP[m]}</span>}</button>)}</div>
     </Modal>
   )
   if (how === 'online') return <Modal title="Pay online" onClose={onClose}><PayLink kind="order" id={r.id} phone={r.customer?.phone} business={business} onClose={onClose} /></Modal>

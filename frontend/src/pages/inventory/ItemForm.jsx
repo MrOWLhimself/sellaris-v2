@@ -20,7 +20,7 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
   const [id, setId] = useState(item.id) // set as soon as the item exists, so a retry can't add it twice
   const [f, setF] = useState({
     name: item.name || '', description: item.description || '', category_id: item.category_id || '', price: item.price ?? '', sku: item.sku || '', barcode: item.barcode || '',
-    low_stock_threshold: item.low_stock_threshold ?? 10, track_stock: item.track_stock ?? true, representation_type: item.representation_type || 'color', color: item.color || '#6A3CB5', image_url: item.image_url || null, file: null,
+    low_stock_threshold: item.low_stock_threshold ?? 10, track_stock: item.track_stock ?? true, representation_type: item.representation_type || 'color', color: item.color || '#047857', image_url: item.image_url || null, file: null,
     track_expiry: !!item.track_expiry, track_serials: !!item.track_serials, warranty_months: item.warranty_months || 0,
     service: !!item.duration_min, duration_min: item.duration_min || 30, commission_pct: item.commission_pct ?? '',
   })
@@ -139,7 +139,7 @@ export function ItemForm({ item, variantsOf: children, categories, groups, total
           <div>
             <Heading>Extras to offer with this item</Heading>
             <div className="flex flex-wrap gap-x-5 gap-y-2">{groups.map((g) => (
-              <label key={g.id} className="text-[14.5px] flex items-center gap-2"><input type="checkbox" className="w-4 h-4 accent-[var(--violet)]" checked={extras.includes(g.id)} onChange={(e) => setExtras(e.target.checked ? [...extras, g.id] : extras.filter((x) => x !== g.id))} />{g.name}</label>
+              <label key={g.id} className="text-[14.5px] flex items-center gap-2"><input type="checkbox" className="w-4 h-4 accent-[var(--brand)]" checked={extras.includes(g.id)} onChange={(e) => setExtras(e.target.checked ? [...extras, g.id] : extras.filter((x) => x !== g.id))} />{g.name}</label>
             ))}</div>
           </div>
         )}

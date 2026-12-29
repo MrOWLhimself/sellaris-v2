@@ -77,7 +77,7 @@ function SignIn() {
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
-      <p className="text-[14px] mt-4 text-center"><a href="https://v.sellarisapp.com/#/forgot-password" className="text-[var(--violet)]">Forgot your password?</a></p>
+      <p className="text-[14px] mt-4 text-center"><a href="https://v.sellarisapp.com/#/forgot-password" className="text-[var(--brand)]">Forgot your password?</a></p>
     </Panel>
   )
 }

@@ -33,7 +33,7 @@ function Form({ settings }) {
   }
   return (
     <form onSubmit={submit}>
-      <PageIntro>Waitresses take orders at the table, the bar and kitchen see them at once, and the cashier confirms the money. Give people the Waitress, Barman or Kitchen role in <Link to="/staff" className="text-[var(--violet)]">Staff</Link>.</PageIntro>
+      <PageIntro>Waitresses take orders at the table, the bar and kitchen see them at once, and the cashier confirms the money. Give people the Waitress, Barman or Kitchen role in <Link to="/staff" className="text-[var(--brand)]">Staff</Link>.</PageIntro>
       <ToggleRow title="Table service" desc="Turns on table ordering, alerts with sound, and the Closing page." checked={f.on} onChange={(v) => set('on', v)} />
       {f.on && <>
         <Heading className="mt-6">How waitresses sign in</Heading>
@@ -42,7 +42,7 @@ function Form({ settings }) {
         {f.shared && <Field label="Lock a shared tablet after" className="max-w-[240px] mt-3"><Select value={String(f.lock_seconds)} onChange={(e) => set('lock_seconds', Number(e.target.value))}>{[[30, '30 seconds'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes'], ...([30, 60, 120, 300].includes(Number(f.lock_seconds)) ? [] : [[f.lock_seconds, `${f.lock_seconds} seconds`]])].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Select></Field>}
         <Heading className="mt-6">Money at the table</Heading>
         <ToggleRow title="Waitresses can take cash" desc="It stays on their name until the cashier says it was received." checked={f.cash} onChange={(v) => set('cash', v)} />
-        <p className="text-[14px] text-[var(--ink-text-muted)] mt-2">Transfers show the account set in <Link to="/settings/payment-types" className="text-[var(--violet)]">Payment types</Link>.</p>
+        <p className="text-[14px] text-[var(--ink-text-muted)] mt-2">Transfers show the account set in <Link to="/settings/payment-types" className="text-[var(--brand)]">Payment types</Link>.</p>
         <Heading className="mt-6">When an order is late</Heading>
         <div className="grid grid-cols-2 gap-4 max-w-[420px]"><Field label="Drinks turn red after (minutes)"><Input type="number" min="1" value={f.bar_minutes} onChange={(e) => set('bar_minutes', e.target.value)} /></Field><Field label="Food turns red after (minutes)"><Input type="number" min="1" value={f.kitchen_minutes} onChange={(e) => set('kitchen_minutes', e.target.value)} /></Field></div>
         <p className="text-[14px] text-[var(--ink-text-muted)] mt-2">If nobody answers an alert for 2 minutes, people with the Money right are told too.</p>

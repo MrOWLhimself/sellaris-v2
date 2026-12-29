@@ -28,8 +28,8 @@ export default defineConfig({
         name: 'Sellaris',
         short_name: 'Sellaris',
         description: 'Your till, stock, staff and money in one place.',
-        theme_color: '#1B0D35',
-        background_color: '#6A3CB5',
+        theme_color: '#0F1117',
+        background_color: '#0F1117',
         display: 'standalone',
         start_url: './',
         icons: [

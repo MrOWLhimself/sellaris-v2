@@ -67,7 +67,7 @@ export function Stock() {
         {pick.length > 0 && <Button variant="primary" onClick={() => { setSaid(null); setOrdering(true) }}>Order {pick.length === 1 ? '1 item' : `${pick.length} items`}</Button>}</div>
       <ErrorText>{error}</ErrorText><GoodText>{said}</GoodText>
       <DataTable rows={rows} empty="Nothing is close to running out." columns={[
-        { label: 'Item', get: (r) => <label className="flex items-center gap-2.5">{Number(r.order_qty) > 0 && <input type="checkbox" className="w-4 h-4 accent-[var(--violet)]" checked={!off[r.id]} onChange={(e) => setOff({ ...off, [r.id]: !e.target.checked })} />}{r.name}</label> },
+        { label: 'Item', get: (r) => <label className="flex items-center gap-2.5">{Number(r.order_qty) > 0 && <input type="checkbox" className="w-4 h-4 accent-[var(--brand)]" checked={!off[r.id]} onChange={(e) => setOff({ ...off, [r.id]: !e.target.checked })} />}{r.name}</label> },
         { label: 'Lasts', get: (r) => (r.days_left == null ? <Muted>Low, not selling</Muted> : <Badge tone={r.days_left <= 2 ? 'danger' : r.days_left <= 7 ? 'warning' : 'neutral'}>{r.days_left < 1 ? 'Less than a day' : `About ${Math.round(r.days_left)} ${Math.round(r.days_left) === 1 ? 'day' : 'days'}`}</Badge>) },
         { label: 'In stock', right: true, get: (r) => Number(r.stock) }, { label: 'Sold a day', right: true, get: (r) => Number(r.per_day) }, { label: 'On order', right: true, get: (r) => Number(r.coming) || '—' }, { label: 'Order', right: true, get: (r) => Number(r.order_qty) || '—' },
       ]} />
@@ -76,7 +76,7 @@ export function Stock() {
   )
 }
 
-const FORE = '#A98BDC'
+const FORE = '#6EE7B7'
 export function SalesForecast() {
   const d = useOutletContext()
   if (!d) return null
@@ -87,7 +87,7 @@ export function SalesForecast() {
       {next.length ? <p className="text-[14px] mb-6">You may sell about <span className="font-medium">{naira(d.sales_week)}</span> in the next seven days, going by what each day of the week usually brings.</p>
         : <p className="text-[14px] text-[var(--ink-text-muted)] mb-6">Two weeks of sales are needed before Sellaris can look ahead. You have {d.history_days === 1 ? 'one day' : `${d.history_days} days`} so far.</p>}
       <DayColumns rows={[...past, ...next]} />
-      <details className="mt-6 text-[14px]"><summary className="cursor-pointer text-[var(--violet)] mb-3">Show as a table</summary>
+      <details className="mt-6 text-[14px]"><summary className="cursor-pointer text-[var(--brand)] mb-3">Show as a table</summary>
         <DataTable rows={[...past, ...next]} empty="" columns={[{ label: 'Day', get: (r) => fmtDate(r.day) }, { label: '', get: (r) => (r.guess ? 'Expected' : 'Sold') }, { label: 'Sales', right: true, get: (r) => naira(r.sales) }]} /></details>
     </div>
   )
@@ -103,14 +103,14 @@ function DayColumns({ rows }) {
   return (
     <figure>
       <figcaption className="flex flex-wrap justify-between gap-2 text-[14px] mb-3"><span className="font-medium">Sales each day</span>
-        <span className="flex gap-4 text-[var(--ink-text-muted)]"><span className="flex items-center gap-1.5"><i className="w-3 h-3 rounded-sm bg-[var(--violet)]" />Sold</span>{rows.some((r) => r.guess) && <span className="flex items-center gap-1.5"><i className="w-3 h-3 rounded-sm" style={{ background: FORE }} />Expected</span>}</span></figcaption>
+        <span className="flex gap-4 text-[var(--ink-text-muted)]"><span className="flex items-center gap-1.5"><i className="w-3 h-3 rounded-sm bg-[var(--brand)]" />Sold</span>{rows.some((r) => r.guess) && <span className="flex items-center gap-1.5"><i className="w-3 h-3 rounded-sm" style={{ background: FORE }} />Expected</span>}</span></figcaption>
       <div className="flex gap-2">
         <div className="h-56 flex flex-col justify-between text-[12px] text-[var(--ink-text-muted)] text-right tabular-nums -my-2">{ticks.map((t) => <span key={t}>{short(t)}</span>)}</div>
         <div className="relative flex-1 h-56 min-w-0" onPointerLeave={() => setAt(null)}>
           {ticks.map((t, i) => <span key={t} className="absolute inset-x-0 border-t border-[var(--line)]" style={{ top: `${i * 50}%` }} />)}
           <div className="absolute inset-0 flex items-end">{rows.map((r, i) => (
             <button key={r.day} type="button" aria-label={`${fmtDate(r.day)}, ${r.guess ? 'expected' : 'sold'} ${naira(r.sales)}`} onPointerEnter={() => setAt(i)} onPointerDown={() => setAt(i)} onFocus={() => setAt(i)} onBlur={() => setAt(null)} className="flex-1 min-w-0 h-full flex items-end justify-center px-px outline-none">
-              <span className="block w-full max-w-6 rounded-t-[4px]" style={{ height: `${(r.sales / top) * 100}%`, background: r.guess ? FORE : 'var(--violet)', opacity: at == null || at === i ? 1 : 0.55 }} /></button>))}</div>
+              <span className="block w-full max-w-6 rounded-t-[4px]" style={{ height: `${(r.sales / top) * 100}%`, background: r.guess ? FORE : 'var(--brand)', opacity: at == null || at === i ? 1 : 0.55 }} /></button>))}</div>
           {x && <div className="absolute top-0 pointer-events-none bg-[var(--surface)] border border-[var(--line-strong)] rounded-[var(--radius)] px-3 py-2 text-[13px] shadow-sm whitespace-nowrap" style={at < rows.length / 2 ? { left: `${((at + 1) / rows.length) * 100}%` } : { right: `${((rows.length - at) / rows.length) * 100}%` }}><div className="text-[14px] font-semibold">{naira(x.sales)}</div><Muted>{x.guess ? 'Expected' : 'Sold'}, {fmtDate(x.day)}</Muted></div>}
         </div>
       </div>

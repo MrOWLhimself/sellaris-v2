@@ -43,7 +43,7 @@ export default function Budget() {
 }
 function Row({ r, good, value, onChange }) {
   const budget = Number(r.budget || 0); const actual = Number(r.actual); const part = budget > 0 ? actual / budget : 0
-  const colour = good ? 'var(--success)' : part > 1 ? 'var(--danger)' : part >= 0.8 ? 'var(--warning)' : 'var(--violet)'
+  const colour = good ? 'var(--success)' : part > 1 ? 'var(--danger)' : part >= 0.8 ? 'var(--warning)' : 'var(--brand)'
   return (
     <li className="px-4 py-3">
       <div className="flex items-center justify-between gap-4 text-[14px]"><span className="min-w-0">{r.name}{onChange && <Muted className="block">Last month {naira(r.before)}</Muted>}</span>

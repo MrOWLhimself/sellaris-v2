@@ -59,7 +59,7 @@ export function AppShell() {
     </label>
   )
   const links = items.map(({ to, end, label, icon: Icon }) => (
-    <NavLink key={to} to={to} end={end} className={({ isActive }) => `${ITEM} ${isActive ? 'bg-white text-[var(--plum)] font-semibold' : 'font-medium text-[var(--ink-text-muted)] hover:text-white hover:bg-white/8'}`}><Icon size={19} strokeWidth={1.9} />{label}</NavLink>
+    <NavLink key={to} to={to} end={end} className={({ isActive }) => `${ITEM} ${isActive ? 'bg-white text-[var(--navy)] font-semibold' : 'font-medium text-[var(--ink-text-muted)] hover:text-white hover:bg-white/8'}`}><Icon size={19} strokeWidth={1.9} />{label}</NavLink>
   ))
   const account = (
     <div className="pt-3 mt-3 border-t border-[var(--line)]">
@@ -93,9 +93,9 @@ export function AppShell() {
       )}
       <div aria-label="Main menu" role="navigation" className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[var(--surface)] border-t border-[var(--line)] flex">
         {quick.map(({ to, end, label, short, icon: Icon }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex-1 min-w-0 flex flex-col items-center justify-center gap-1 text-[12.5px] ${isActive && !menu ? 'text-[var(--violet)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}><Icon size={20} strokeWidth={1.9} /><span className="truncate max-w-full px-1">{short || label}</span></NavLink>
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex-1 min-w-0 flex flex-col items-center justify-center gap-1 text-[12.5px] ${isActive && !menu ? 'text-[var(--brand)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}><Icon size={20} strokeWidth={1.9} /><span className="truncate max-w-full px-1">{short || label}</span></NavLink>
         ))}
-        <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} className={`flex-1 flex flex-col items-center justify-center gap-1 text-[12.5px] ${menu || inMenu ? 'text-[var(--violet)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}>{menu ? <X size={20} /> : <Menu size={20} />}{menu ? 'Close' : 'More'}</button>
+        <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} className={`flex-1 flex flex-col items-center justify-center gap-1 text-[12.5px] ${menu || inMenu ? 'text-[var(--brand)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}>{menu ? <X size={20} /> : <Menu size={20} />}{menu ? 'Close' : 'More'}</button>
       </div>
 
       <div className="flex-1 flex flex-col min-w-0">

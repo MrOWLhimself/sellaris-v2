@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/Input'
 import { Field, Modal, Muted } from '@/components/ui/Kit'
 
 const pill = (on, off) => `px-3.5 min-h-11 rounded-[var(--radius)] text-[14.5px] border text-left ${off ? 'opacity-40 cursor-not-allowed ' : ''}${on
-  ? 'bg-[var(--violet)] text-white border-[var(--violet)]' : 'bg-[var(--surface-2)] border-[var(--line-strong)] hover:border-[var(--violet-bright)]'}`
+  ? 'bg-[var(--fill)] text-[var(--on-fill)] border-[var(--brand)]' : 'bg-[var(--surface-2)] border-[var(--line-strong)] hover:border-[var(--brand-bright)]'}`
 
 // Choose a size or colour, extras and a note for one item.
 export function ItemOptions({ item, onAdd, onClose, soldOut }) {

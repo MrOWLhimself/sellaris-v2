@@ -131,7 +131,7 @@ function EditExpense({ expense, categories, onClose, onDone }) {
     <Modal title="Edit expense" onClose={onClose}>
       <form onSubmit={submit} className="grid grid-cols-2 gap-4">
         {expense.paid_by_staff && <Claim expense={expense} onDone={onDone} />}
-        {expense.receipt_path && <button type="button" className="col-span-2 text-left text-[14px] text-[var(--violet)]" onClick={() => save(() => openPrivate(expense.receipt_path))}>Open the receipt</button>}
+        {expense.receipt_path && <button type="button" className="col-span-2 text-left text-[14px] text-[var(--brand)]" onClick={() => save(() => openPrivate(expense.receipt_path))}>Open the receipt</button>}
         <Field label="Category"><Select value={f.category_id} onChange={on('category_id')}>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="new">+ New category</option></Select></Field>
         <Field label="Amount"><Input type="number" min="0.01" step="0.01" value={f.amount} onChange={on('amount')} required /></Field>
         {f.category_id === 'new' && <Field label="New category" className="col-span-2"><Input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} required /></Field>}

@@ -99,7 +99,7 @@ function RiderForm({ rider: r, onClose, onDone }) {
         <Field label="Phone"><Input type="tel" value={f.phone} maxLength={20} onChange={(e) => setF({ ...f, phone: e.target.value })} required /></Field>
         <ErrorText>{error}</ErrorText><SaveBar busy={busy} label="Save rider" onCancel={onClose} />
       </form>
-      {r.id && <div className="flex gap-5 mt-4 text-[14px]"><button type="button" disabled={busy} className="text-[var(--violet)]" onClick={() => change({ token: crypto.randomUUID() })}>Make a new link</button><button type="button" disabled={busy} className={r.active ? 'text-[var(--danger)]' : 'text-[var(--violet)]'} onClick={() => change({ active: !r.active })}>{r.active ? 'Switch off this rider' : 'Switch on again'}</button></div>}
+      {r.id && <div className="flex gap-5 mt-4 text-[14px]"><button type="button" disabled={busy} className="text-[var(--brand)]" onClick={() => change({ token: crypto.randomUUID() })}>Make a new link</button><button type="button" disabled={busy} className={r.active ? 'text-[var(--danger)]' : 'text-[var(--brand)]'} onClick={() => change({ active: !r.active })}>{r.active ? 'Switch off this rider' : 'Switch on again'}</button></div>}
     </Modal>
   )
 }

@@ -28,7 +28,7 @@ export function Tabs({ tabs }) {
 export function Toggle({ checked, onChange, label, disabled }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}
-      className={`w-11 h-6 rounded-full transition-colors relative shrink-0 disabled:opacity-40 ${checked ? 'bg-[var(--violet)]' : 'bg-[var(--ink-text-faint)]'}`}>
+      className={`w-11 h-6 rounded-full transition-colors relative shrink-0 disabled:opacity-40 ${checked ? 'bg-[var(--brand)]' : 'bg-[var(--ink-text-faint)]'}`}>
       <span className={`absolute left-0 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5.5' : 'translate-x-0.5'}`} />
     </button>
   )
@@ -83,7 +83,7 @@ export function Modal({ title, onClose, children, wide }) {
 
 export const ErrorText = ({ children }) => (children ? <p role="alert" className="text-[14px] text-[var(--danger)] mb-4">{children}</p> : null)
 export const GoodText = ({ children }) => (children ? <p role="status" className="text-[14px] text-[var(--success)] mb-4">{children}</p> : null)
-export const Loading = () => <p className="loading flex items-center gap-2.5 text-[14px] text-[var(--ink-text-muted)]"><span aria-hidden="true" className="w-4 h-4 rounded-full border-2 border-[var(--violet)]/25 border-t-[var(--violet)] animate-spin" />Loading…</p>
+export const Loading = () => <p className="loading flex items-center gap-2.5 text-[14px] text-[var(--ink-text-muted)]"><span aria-hidden="true" className="w-4 h-4 rounded-full border-2 border-[var(--brand)]/25 border-t-[var(--brand)] animate-spin" />Loading…</p>
 export const Panel = ({ className = '', ...p }) => <div className={`panel ${className}`} {...p} />
 export const Heading = ({ children, className = '' }) => <h2 className={`font-display text-[21px] font-semibold leading-tight mb-3.5 ${className}`}>{children}</h2>
 export const Muted = ({ children, className = '' }) => <span className={`text-[13px] text-[var(--ink-text-muted)] ${className}`}>{children}</span>

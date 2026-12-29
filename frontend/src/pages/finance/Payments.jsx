@@ -60,7 +60,7 @@ export default function Payments() {
           </section>
         )}
       </div>
-      <p className="text-[14px] mt-6"><Link to="/receipts" className="text-[var(--violet)]">See all receipts, refunds and reprints</Link></p>
+      <p className="text-[14px] mt-6"><Link to="/receipts" className="text-[var(--brand)]">See all receipts, refunds and reprints</Link></p>
       {openId && <ReceiptSheet orderId={openId} onClose={() => setOpenId(null)} onChanged={reload} />}
       {debt && <SettleDebt debt={debt} onClose={() => setDebt(null)} onDone={() => { setDebt(null); reload() }} />}
     </div>

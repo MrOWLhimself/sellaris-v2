@@ -18,7 +18,7 @@ export function GiftPage() {
     <PublicFrame>
       <h1 className="font-display text-[30px] font-semibold leading-tight mb-2">{g.for_name ? `${g.for_name}, this is for you` : 'This is for you'}</h1>
       {g.message && <p className="text-[16px] mb-5">{g.message}</p>}
-      <div className={`rounded-[var(--radius-lg)] p-6 text-white bg-[var(--violet)] mt-5 ${used || g.over ? 'opacity-60' : ''}`}>
+      <div className={`rounded-[var(--radius-lg)] p-6 text-white bg-[var(--brand)] mt-5 ${used || g.over ? 'opacity-60' : ''}`}>
         <div className="flex items-center gap-3">{g.logo && <img src={g.logo} alt="" className="w-10 h-10 rounded-full object-cover bg-white" />}<span className="text-[15px] font-semibold">{g.business}</span></div>
         <div className="font-display text-[44px] font-semibold leading-none mt-8">{naira(g.left)}</div>
         <div className="text-[14.5px] opacity-85 mt-1.5">{used ? 'All used' : Number(g.left) < Number(g.amount) ? `left of ${naira(g.amount)}` : 'Gift card'}</div>

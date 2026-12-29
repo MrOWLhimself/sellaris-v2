@@ -358,10 +358,10 @@ export default function POS() {
               const prices = item.variants.map((v) => v.price)
               return (
                 <button key={item.id} onClick={() => tapItem(item)} disabled={out}
-                  className={`flex flex-col items-stretch justify-start text-left bg-[var(--surface)] border border-[var(--line)] shadow-[var(--shadow-card)] rounded-[20px] overflow-hidden transition-[border-color,transform] active:scale-[0.98] ${out ? 'opacity-40 cursor-not-allowed' : 'hover:border-[var(--violet-bright)]'}`}>
+                  className={`flex flex-col items-stretch justify-start text-left bg-[var(--surface)] border border-[var(--line)] shadow-[var(--shadow-card)] rounded-[20px] overflow-hidden transition-[border-color,transform] active:scale-[0.98] ${out ? 'opacity-40 cursor-not-allowed' : 'hover:border-[var(--brand-bright)]'}`}>
                   {item.representation_type === 'image' && item.image_url
                     ? <img src={item.image_url} alt="" loading="lazy" className="w-full h-32 object-cover" />
-                    : <div className="w-full h-32 flex items-center justify-center font-display text-[44px] font-semibold text-white bg-[radial-gradient(120%_120%_at_85%_0%,rgba(255,255,255,0.28)_0%,transparent_60%)]" style={{ backgroundColor: item.color || '#6A3CB5' }}>{item.name.charAt(0).toUpperCase()}</div>}
+                    : <div className="w-full h-32 flex items-center justify-center font-display text-[44px] font-semibold text-white bg-[radial-gradient(120%_120%_at_85%_0%,rgba(255,255,255,0.28)_0%,transparent_60%)]" style={{ backgroundColor: item.color || '#047857' }}>{item.name.charAt(0).toUpperCase()}</div>}
                   <div className="p-3.5">
                     <div className="text-[15px] font-semibold mb-1 leading-snug">{item.name}</div>
                     <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -378,7 +378,7 @@ export default function POS() {
       </div>
 
       <div ref={showCart} className="max-md:bg-[var(--ink)] p-4 md:px-6 md:py-7 flex flex-col scroll-mt-14 md:sticky md:top-0 md:max-h-[100dvh] md:overflow-auto">
-        <div className="slot md:flex-1 flex flex-col drop-shadow-[0_26px_30px_rgba(14,4,32,0.35)]"><div className="paper ticket mx-2 flex-1 flex flex-col bg-white px-4 md:px-5 pt-5 pb-8">
+        <div className="slot md:flex-1 flex flex-col drop-shadow-[0_26px_30px_rgba(3,20,13,0.35)]"><div className="paper ticket mx-2 flex-1 flex flex-col bg-white px-4 md:px-5 pt-5 pb-8">
         {done ? (
           <DonePanel {...{ done, hasTables, openDrawer: done.receipt.payments?.some((p) => p.method === 'cash') }} onNew={resetOrder} onOpen={() => setOpenReceipt(done.receipt.id)} />
         ) : (
@@ -411,7 +411,7 @@ export default function POS() {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button onClick={() => setQty(l.key, l.qty - 1)} aria-label={`Remove one ${l.name}`} className="w-9 h-9 rounded-full bg-[var(--surface-3)] text-[16px]">−</button>
-                      <input type="number" step="0.01" min="0" aria-label={`Quantity of ${l.name}`} value={l.qty} onFocus={(e) => e.target.select()} onChange={(e) => e.target.value !== '' && Number(e.target.value) > 0 && setQty(l.key, Number(e.target.value))} className="w-11 h-9 text-center bg-transparent tabular-nums text-[14px] rounded-[var(--radius-sm)] focus:outline-2 focus:outline-[var(--violet-bright)] [appearance:textfield]" />
+                      <input type="number" step="0.01" min="0" aria-label={`Quantity of ${l.name}`} value={l.qty} onFocus={(e) => e.target.select()} onChange={(e) => e.target.value !== '' && Number(e.target.value) > 0 && setQty(l.key, Number(e.target.value))} className="w-11 h-9 text-center bg-transparent tabular-nums text-[14px] rounded-[var(--radius-sm)] focus:outline-2 focus:outline-[var(--brand-bright)] [appearance:textfield]" />
                       <button onClick={() => setQty(l.key, l.qty + 1)} aria-label={`Add one ${l.name}`} className="w-9 h-9 rounded-full bg-[var(--surface-3)] text-[16px]">+</button>
                       <span className="tabular-nums text-[14px] w-[72px] text-right">{naira(l.price * l.qty)}</span>
                     </div>
@@ -423,10 +423,10 @@ export default function POS() {
             <div className="pt-4 mt-2">
               <Row label={ticket ? 'New items' : 'Subtotal'} value={naira(totals.subtotal)} />
               {!ticket && cart.length > 0 && online && (
-                <Row label={<button onClick={() => setDialog('discount')} className="text-[var(--violet)]">{discount ? `Discount${discount.type === 'percent' ? ` ${discount.value}%` : ''}, change` : '+ Add discount'}</button>} value={discount ? `-${naira(totals.discount)}` : ''} />
+                <Row label={<button onClick={() => setDialog('discount')} className="text-[var(--brand)]">{discount ? `Discount${discount.type === 'percent' ? ` ${discount.value}%` : ''}, change` : '+ Add discount'}</button>} value={discount ? `-${naira(totals.discount)}` : ''} />
               )}
               <Row label={`VAT (${(till.vatRate * 100).toFixed(1)}%)`} value={naira(totals.vat)} />
-              <div className="flex justify-between font-display text-[34px] leading-tight tracking-[-0.035em] font-semibold mt-3 pt-3 border-t-2 border-dashed border-[#CFC3E4]"><span>{ticket ? 'To add' : 'Total'}</span><span>{naira(totals.total)}</span></div>
+              <div className="flex justify-between font-display text-[34px] leading-tight tracking-[-0.035em] font-semibold mt-3 pt-3 border-t-2 border-dashed border-[#CBD5E1]"><span>{ticket ? 'To add' : 'Total'}</span><span>{naira(totals.total)}</span></div>
               <div className="mt-4">
                 {dialog !== 'pay' && <ErrorText>{saleError}</ErrorText>}
                 {ticket ? (
@@ -463,7 +463,7 @@ export default function POS() {
       </div>
 
       {!done && !cartInView && cart.length > 0 && (
-        <button onClick={() => showCart.current?.scrollIntoView({ behavior: 'smooth' })} className="md:hidden fixed bottom-20 inset-x-4 h-13 rounded-[var(--radius)] bg-[var(--violet)] text-white px-5 flex items-center justify-between text-[15px] font-medium shadow-lg z-10">
+        <button onClick={() => showCart.current?.scrollIntoView({ behavior: 'smooth' })} className="md:hidden fixed bottom-20 inset-x-4 h-13 rounded-[var(--radius)] bg-[var(--fill)] text-[var(--on-fill)] px-5 flex items-center justify-between text-[15px] font-medium shadow-lg z-10">
           <span>View order, {count} item{count === 1 ? '' : 's'}</span><span>{naira(totals.total)}</span>
         </button>
       )}
@@ -562,7 +562,7 @@ function Tables({ tables, tenantId, branchId, onFree, onAdd, onView, onClose }) 
         <section key={a} className="mb-5"><h3 className="text-[14px] font-medium mb-2">{a}</h3>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">{tables.filter((t) => t.area === a).map((t) => {
             const bills = at(t); const total = bills.reduce((s, o) => s + Number(o.total) - Number(o.paid), 0)
-            return <button key={t.id} onClick={() => (bills.length ? setChosen(t) : onFree(t.name))} className={`min-h-20 p-3 rounded-[var(--radius)] text-left border ${bills.length ? 'bg-[var(--violet)] border-[var(--violet)] text-white' : 'bg-[var(--surface-2)] border-[var(--line)] hover:border-[var(--violet)]'}`}>
+            return <button key={t.id} onClick={() => (bills.length ? setChosen(t) : onFree(t.name))} className={`min-h-20 p-3 rounded-[var(--radius)] text-left border ${bills.length ? 'bg-[var(--fill)] border-[var(--brand)] text-[var(--on-fill)]' : 'bg-[var(--surface-2)] border-[var(--line)] hover:border-[var(--brand)]'}`}>
               <span className="block text-[14px] font-medium">{t.name}</span><span className="block text-[13px] opacity-85">{bills.length ? naira(total) : `Free${t.seats ? `, ${t.seats} seats` : ''}`}</span></button>
           })}</div></section>
       ))}

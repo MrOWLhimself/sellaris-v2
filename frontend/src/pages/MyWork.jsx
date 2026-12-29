@@ -60,7 +60,7 @@ export default function MyWork() {
           <div className="flex justify-between items-center mb-3"><Heading className="mb-0!">Leave ({w.employee.leave_days - w.employee.leave_used} of {w.employee.leave_days} annual days left this year)</Heading><Button size="sm" onClick={() => setAsking(true)}>Ask for leave</Button></div>
           <div className="mb-7"><DataTable rows={w.leave} empty="No leave yet." columns={[
             { label: 'Type', get: (l) => <span className="capitalize">{l.kind}</span> }, { label: 'Dates', get: (l) => `${fmtDate(l.start_date)} to ${fmtDate(l.end_date)}` }, { label: 'Days', right: true, get: (l) => Number(l.days) },
-            { label: 'Status', get: (l) => <span className="flex gap-2 items-center"><Badge tone={LEAVE_TONE[l.status]}>{LEAVE_NAME[l.status]}</Badge>{l.status === 'pending' && <button className="text-[14px] text-[var(--violet)]" onClick={() => act(() => rpc('decide_leave', { p_id: l.id, p_status: 'cancelled' }))}>Cancel</button>}</span> },
+            { label: 'Status', get: (l) => <span className="flex gap-2 items-center"><Badge tone={LEAVE_TONE[l.status]}>{LEAVE_NAME[l.status]}</Badge>{l.status === 'pending' && <button className="text-[14px] text-[var(--brand)]" onClick={() => act(() => rpc('decide_leave', { p_id: l.id, p_status: 'cancelled' }))}>Cancel</button>}</span> },
           ]} /></div>
           <Heading>Payslips</Heading>
           <DataTable rows={w.payslips} onRow={setSlip} empty="No payslips yet." columns={[

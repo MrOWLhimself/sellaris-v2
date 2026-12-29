@@ -9,7 +9,7 @@ import { PublicFrame } from '@/pages/PublicMenu'
 import { linkButton } from '@/components/ShareLink'
 
 export const Gone = ({ children }) => <PublicFrame><p className="text-center pt-16 text-[14px]">{children}</p></PublicFrame>
-const chip = (on) => `h-11 px-4 rounded-[var(--radius)] text-[14px] font-medium border ${on ? 'bg-[var(--violet)] text-white border-[var(--violet)]' : 'bg-[var(--surface)] border-[var(--line-strong)]'}`
+const chip = (on) => `h-11 px-4 rounded-[var(--radius)] text-[14px] font-medium border ${on ? 'bg-[var(--brand)] text-white border-[var(--brand)]' : 'bg-[var(--surface)] border-[var(--line-strong)]'}`
 
 export function Book() {
   const { slug } = useParams()
@@ -38,7 +38,7 @@ export function Book() {
       <header className="mb-7"><h1 className="font-display text-[30px] font-semibold leading-tight">Book with {shop.name}</h1>{shop.store?.address && <Muted className="block mt-1">{shop.store.address}</Muted>}{shop.message && <p className="text-[14.5px] mt-3 p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">{shop.message}</p>}</header>
       <Heading>What would you like?</Heading>
       <div className="grid gap-5 mb-8">{groups.map(([g, list]) => <div key={g}>{g && <h3 className="text-[14.5px] text-[var(--ink-text-muted)] mb-1.5">{g}</h3>}<div className="grid gap-2">{list.map((s) => { const on = items.includes(s.id); return (
-        <label key={s.id} className={`panel p-4 flex items-center gap-3.5 cursor-pointer ${on ? 'ring-2 ring-[var(--violet)]' : ''}`}><input type="checkbox" className="w-5 h-5 accent-[var(--violet)] shrink-0" checked={on} onChange={() => change(() => setItems(on ? items.filter((x) => x !== s.id) : [...items, s.id]))} /><span className="flex-1 min-w-0"><span className="block text-[15px] font-semibold">{s.name}</span><Muted>{s.minutes} minutes{s.description && `. ${s.description}`}</Muted></span><span className="font-medium text-[14.5px]">{naira(s.price)}</span></label>) })}</div></div>)}</div>
+        <label key={s.id} className={`panel p-4 flex items-center gap-3.5 cursor-pointer ${on ? 'ring-2 ring-[var(--brand)]' : ''}`}><input type="checkbox" className="w-5 h-5 accent-[var(--brand)] shrink-0" checked={on} onChange={() => change(() => setItems(on ? items.filter((x) => x !== s.id) : [...items, s.id]))} /><span className="flex-1 min-w-0"><span className="block text-[15px] font-semibold">{s.name}</span><Muted>{s.minutes} minutes{s.description && `. ${s.description}`}</Muted></span><span className="font-medium text-[14.5px]">{naira(s.price)}</span></label>) })}</div></div>)}</div>
       {items.length > 0 && <>
         {shop.people.length > 1 && <section className="mb-8"><Heading>With who?</Heading><div className="flex flex-wrap gap-2">{[{ id: '', name: 'Anyone' }, ...shop.people].map((p) => <button key={p.id} type="button" aria-pressed={who === p.id} className={chip(who === p.id)} onClick={() => change(() => setWho(p.id))}>{p.name}</button>)}</div></section>}
         <section className="mb-8"><Heading>When?</Heading>

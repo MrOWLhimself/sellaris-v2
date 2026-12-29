@@ -16,7 +16,7 @@ export function SoundButton() {
   )
 }
 
-const LOOK = { late: 'bg-[#A8262E]', returned: 'bg-[#A8262E]', ready: 'bg-[#1E6B41]', new: 'bg-[var(--violet)]', payment: 'bg-[#2C4C87]' }
+const LOOK = { late: 'bg-[#A8262E]', returned: 'bg-[#A8262E]', ready: 'bg-[#F2B632]', new: 'bg-[var(--brand)]', payment: 'bg-[#2C4C87]' }
 
 // Alerts that stay, and keep sounding, until someone answers.
 export function AlertStack({ floating }) {
@@ -38,7 +38,7 @@ export function AlertStack({ floating }) {
       {error && <p role="alert" className="bg-[var(--surface)] border border-[var(--danger)] text-[var(--danger)] text-[14px] rounded-[var(--radius)] p-3">{error}</p>}
       {shown.length > 0 && sound.on && !sound.ready && <p className="bg-[var(--surface)] border border-[var(--line-strong)] text-[14px] rounded-[var(--radius)] p-3">Tap anywhere to hear alerts.</p>}
       {shown.slice(0, 3).map((a) => (
-        <div key={a.key} role="alert" className={`${LOOK[a.kind]} text-white rounded-[var(--radius-lg)] p-4 shadow-lg`}>
+        <div key={a.key} role="alert" className={`${LOOK[a.kind]} ${a.kind === 'ready' ? 'text-[#2A1D00]' : 'text-white'} rounded-[var(--radius-lg)] p-4 shadow-lg`}>
           <div className="flex justify-between gap-3 text-[18px] font-semibold leading-snug"><span>{a.title}</span><span className="text-[14px] font-normal whitespace-nowrap pt-1">{minutesSince(a.since) < 1 ? 'now' : `${minutesSince(a.since)} min`}</span></div>
           <p className="text-[14px] mt-0.5 mb-3">{a.body}</p>
           <div className="flex flex-wrap gap-2">
@@ -47,7 +47,7 @@ export function AlertStack({ floating }) {
               <button className={`${button} border border-white/60`} onClick={() => { act(a); navigate('/closing') }}>I’m checking</button>
             </> : a.kind === 'ready' ? <>
               <button className={`${button} bg-white text-[#17151F]`} onClick={() => act(a)}>Got it</button>
-              <button className={`${button} border border-white/60`} onClick={() => act(a, () => rpc('floor_move', { p_lines: a.ids, p_to: 'served' }))}>Already collected</button>
+              <button className={`${button} border border-[#2A1D00]/50`} onClick={() => act(a, () => rpc('floor_move', { p_lines: a.ids, p_to: 'served' }))}>Already collected</button>
             </> : <button className={`${button} bg-white text-[#17151F]`} onClick={() => act(a)}>Got it</button>}
           </div>
         </div>

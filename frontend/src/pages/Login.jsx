@@ -116,7 +116,7 @@ export default function Login() {
         {setupError && <p role="alert" className="text-[14px] text-[var(--danger)] mb-4">{setupError}</p>}
         <div className="grid gap-3">
           {[['own', 'Only me', 'You stay signed in.'], ['shared', 'We share it', 'Each person taps their name and enters a PIN.']].map(([mode, title, text]) => (
-            <button key={mode} type="button" onClick={() => chooseDevice(mode)} className="text-left p-5 rounded-[var(--radius)] border border-[var(--line-strong)] hover:border-[var(--violet)] hover:bg-[var(--surface-2)]">
+            <button key={mode} type="button" onClick={() => chooseDevice(mode)} className="text-left p-5 rounded-[var(--radius)] border border-[var(--line-strong)] hover:border-[var(--brand)] hover:bg-[var(--surface-2)]">
               <span className="block text-[16px] font-semibold">{title}</span><span className="block text-[14px] text-[var(--ink-text-muted)]">{text}</span>
             </button>
           ))}
@@ -182,14 +182,14 @@ export default function Login() {
               onClick={() => setActiveProfile(p)}
               className="flex flex-col items-center gap-2 p-3 rounded-[var(--radius)] hover:bg-[var(--surface-2)] transition-colors w-24"
             >
-              <span className="w-16 h-16 rounded-full bg-[var(--violet)] text-white flex items-center justify-center text-[24px] font-semibold font-display">
+              <span className="w-16 h-16 rounded-full bg-[var(--fill)] text-[var(--on-fill)] flex items-center justify-center text-[24px] font-semibold font-display">
                 {p.name.charAt(0).toUpperCase()}
               </span>
               <span className="text-[14px] font-medium text-center truncate w-full">{p.name}</span>
             </button>
           ))}
         </div>
-        <button onClick={() => setShowEmailForm(true)} className="text-[14px] text-[var(--violet)] hover:underline">
+        <button onClick={() => setShowEmailForm(true)} className="text-[14px] text-[var(--brand)] hover:underline">
           Someone else, sign in with email
         </button>
       </AuthShell>
@@ -204,13 +204,13 @@ export default function Login() {
         <Field label="Email"><Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@yourbusiness.com" required className="h-12" /></Field>
         <div>
           <Field label="Password"><PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /></Field>
-          <Link to="/forgot-password" className="inline-block text-[14.5px] font-medium text-[var(--violet)] mt-2.5">Forgot your password?</Link>
+          <Link to="/forgot-password" className="inline-block text-[14.5px] font-medium text-[var(--brand)] mt-2.5">Forgot your password?</Link>
         </div>
         {(error || params.get('problem')) && <p role="alert" className="text-[14px] text-[var(--danger)] bg-[var(--danger-bg)] rounded-[var(--radius-sm)] px-3.5 py-3">{error || `${params.get('problem')}. Ask for a new link.`}</p>}
         <Button variant="primary" size="lg" className="w-full" disabled={busy} type="submit">{busy ? 'Signing in…' : 'Sign in'}</Button>
       </form>
       {pinProfiles?.length > 0 && <Button size="lg" className="w-full mt-3" onClick={() => setShowEmailForm(false)}>Use a name and PIN</Button>}
-      <p className="text-[14px] text-[var(--ink-text-muted)] mt-7 pt-6 border-t border-[var(--line)]">New to Sellaris? <Link to="/signup" className="font-semibold text-[var(--violet)]">Start your free trial</Link></p>
+      <p className="text-[14px] text-[var(--ink-text-muted)] mt-7 pt-6 border-t border-[var(--line)]">New to Sellaris? <Link to="/signup" className="font-semibold text-[var(--brand)]">Start your free trial</Link></p>
     </AuthShell>
   )
 }

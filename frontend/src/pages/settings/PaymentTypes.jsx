@@ -82,7 +82,7 @@ function PayoutAccount() {
       <Heading>Payments by QR and link</Heading>
       <p className="text-[14px] text-[var(--ink-text-muted)] mb-3">Customers scan a code and pay by card, transfer or USSD through Paystack. The money goes straight to your bank, less Paystack’s charge, and the sale is marked as paid by itself.</p>
       <GoodText>{done}</GoodText><ErrorText>{error}</ErrorText>
-      {data.account && !changing ? <p className="text-[14.5px]">Paid into {data.account.bank_name}, account ending {data.account.last4}, {data.account.account_name}. {data.ready && <button className="text-[var(--violet)]" onClick={() => setChanging(true)}>Change</button>}</p>
+      {data.account && !changing ? <p className="text-[14.5px]">Paid into {data.account.bank_name}, account ending {data.account.last4}, {data.account.account_name}. {data.ready && <button className="text-[var(--brand)]" onClick={() => setChanging(true)}>Change</button>}</p>
         : !data.ready ? <Muted>Sellaris has not switched this on yet.</Muted> : (
           <form onSubmit={submit} className="p-4 panel grid sm:grid-cols-2 gap-3">
             <Field label="Bank"><Select value={f.bank} onChange={(e) => { setF({ ...f, bank: e.target.value }); setName(null) }} required><option value="">Choose…</option>{data.banks.map((b) => <option key={b.code + b.name} value={b.code}>{b.name}</option>)}</Select></Field>

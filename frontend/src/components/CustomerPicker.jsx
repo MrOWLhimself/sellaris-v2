@@ -29,7 +29,7 @@ export function CustomerPicker({ value, onChange, label = 'Customer' }) {
   if (value) return (
     <div><span className="block text-[14px] font-medium mb-1.5">{label}</span>
       <div className="flex items-center justify-between gap-3 min-h-11 px-3.5 py-1.5 rounded-[var(--radius)] bg-[var(--surface-2)] text-[14px]"><span>{value.name}{value.phone && value.phone !== value.name && <Muted className="ml-2">{value.phone}</Muted>}</span>
-        <button type="button" className="text-[14px] text-[var(--violet)]" onClick={() => { onChange(null); setQ('') }}>Change</button></div></div>
+        <button type="button" className="text-[14px] text-[var(--brand)]" onClick={() => { onChange(null); setQ('') }}>Change</button></div></div>
   )
   const add = () => save(async () => {
     if (phone.trim()) {
@@ -44,7 +44,7 @@ export function CustomerPicker({ value, onChange, label = 'Customer' }) {
       {text.length >= 2 && !adding && (
         <ul className="mt-1.5 panel divide-y divide-[var(--line)] text-[14.5px]">
           {found.map((c) => <li key={c.id}><button type="button" className="w-full text-left px-3.5 py-2.5 hover:bg-[var(--surface-2)]" onClick={() => onChange(c)}>{c.name}<Muted className="ml-2">{c.phone}</Muted></button></li>)}
-          <li><button type="button" className="w-full text-left px-3.5 py-2.5 text-[var(--violet)] hover:bg-[var(--surface-2)]" onClick={() => { setAdding(true); if (/^[\d+ ]{6,}$/.test(text)) setPhone(text) }}>Add {text} as a new customer</button></li>
+          <li><button type="button" className="w-full text-left px-3.5 py-2.5 text-[var(--brand)] hover:bg-[var(--surface-2)]" onClick={() => { setAdding(true); if (/^[\d+ ]{6,}$/.test(text)) setPhone(text) }}>Add {text} as a new customer</button></li>
         </ul>)}
       {adding && <div className="mt-2 flex items-end gap-2"><Field label="Their phone number" className="flex-1"><Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Optional" /></Field><Button type="button" disabled={busy} className="h-11" onClick={add}>Add customer</Button></div>}
       <div className="mt-2"><ErrorText>{error}</ErrorText></div>

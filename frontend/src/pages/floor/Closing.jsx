@@ -58,11 +58,11 @@ export default function Closing() {
         { label: 'Person', get: (r) => r.name }, { label: 'Bills', right: true, get: (r) => r.bills }, { label: 'Sales', right: true, get: (r) => naira(r.sales) }, { label: 'Confirmed', right: true, get: (r) => naira(r.confirmed) },
         { label: 'Waiting', right: true, get: (r) => naira(r.waiting) }, { label: 'Not paid', right: true, get: (r) => naira(r.unpaid) }, { label: 'Cash not handed in', right: true, get: (r) => (Number(r.cash) > 0 ? <span className="text-[var(--danger)] font-medium">{naira(r.cash)}</span> : naira(0)) },
       ]} />
-      {can(staff, 'shifts') && <p className="text-[14px] mt-5"><Link to="/shifts" className="text-[var(--violet)]">Count the drawer and close the shift</Link></p>}
+      {can(staff, 'shifts') && <p className="text-[14px] mt-5"><Link to="/shifts" className="text-[var(--brand)]">Count the drawer and close the shift</Link></p>}
 
       {shown && <Modal title={shown.name} onClose={() => setPerson(null)}>
         <dl className="text-[14px]">{[['Sales', shown.sales], ...Object.entries(shown.ways).map(([m, v]) => [`Received, ${methodName(m).toLowerCase().replace('pos', 'POS')}`, v]), ['Waiting to be confirmed', shown.waiting], ['Not paid', shown.unpaid]].map(([k, v]) => <div key={k} className="flex justify-between py-2 border-b border-[var(--line)]"><dt>{k}</dt><dd className="font-medium">{naira(v)}</dd></div>)}</dl>
-        {shown.open.length > 0 && <div className="mt-4"><Heading>Bills not paid</Heading><ul>{shown.open.map((o) => <li key={o.id}><button className="w-full flex justify-between py-2.5 text-[14px] text-left" onClick={() => { setPerson(null); setOpenId(o.id) }}><span className="text-[var(--violet)]">{o.label}</span><span>{naira(o.left)}</span></button></li>)}</ul></div>}
+        {shown.open.length > 0 && <div className="mt-4"><Heading>Bills not paid</Heading><ul>{shown.open.map((o) => <li key={o.id}><button className="w-full flex justify-between py-2.5 text-[14px] text-left" onClick={() => { setPerson(null); setOpenId(o.id) }}><span className="text-[var(--brand)]">{o.label}</span><span>{naira(o.left)}</span></button></li>)}</ul></div>}
         {Number(shown.cash) > 0 && shown.staff_id !== staff.id && <><ErrorText>{saveError}</ErrorText><Button variant="primary" className="w-full h-12 mt-4" disabled={busy} onClick={async () => { if (await save(() => rpc('floor_confirm', { p_ids: shown.cash_ids, p_ok: true, p_note: null }))) { setPerson(null); done(`${naira(shown.cash)} received from ${shown.name}.`) } }}>I have received {naira(shown.cash)} cash</Button></>}
       </Modal>}
       {openId && <ReceiptSheet orderId={openId} onClose={() => setOpenId(null)} onChanged={() => { reload(); bump() }} />}

@@ -27,7 +27,7 @@ export default function Overview() {
         <MetricCard label="Paid to Sellaris this month" value={naira(s.income_month)} />
         <MetricCard label="App problems in the last 7 days" value={s.errors_7d} />
       </div>
-      {!s.enforce && <Panel className="p-4 text-[14px] mb-8">Charging is off, so every business uses Sellaris free. <Link to="/plans" className="text-[var(--violet)] underline">Change this in Plans and payments</Link></Panel>}
+      {!s.enforce && <Panel className="p-4 text-[14px] mb-8">Charging is off, so every business uses Sellaris free. <Link to="/plans" className="text-[var(--brand)] underline">Change this in Plans and payments</Link></Panel>}
       <Heading>Needs your attention</Heading>
       <DataTable rows={attention} onRow={(b) => go(`/businesses/${b.id}`)} empty="Nothing right now. Every business is selling and up to date." columns={[
         { label: 'Business', get: (b) => b.name }, { label: 'Why', get: (b) => b.why }, { label: 'Status', get: (b) => <StateBadge state={b.state} /> }, { label: 'Owner', get: (b) => b.email || '—' }]} />

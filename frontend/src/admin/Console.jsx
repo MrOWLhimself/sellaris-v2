@@ -43,7 +43,7 @@ function Shell() {
         </div>
         <nav aria-label="Admin" className="flex md:flex-col gap-1 mt-4 md:mt-0 -mx-1 overflow-x-auto">
           {PAGES.map(([to, label]) => (
-            <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `px-3.5 h-11 flex items-center shrink-0 rounded-[var(--radius)] text-[14.5px] whitespace-nowrap ${isActive ? 'bg-white text-[var(--plum)] font-semibold' : 'font-medium text-[#CDBEE9] hover:text-white hover:bg-white/8'}`}>{label}</NavLink>
+            <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `px-3.5 h-11 flex items-center shrink-0 rounded-[var(--radius)] text-[14.5px] whitespace-nowrap ${isActive ? 'bg-white text-[var(--navy)] font-semibold' : 'font-medium text-white/66 hover:text-white hover:bg-white/8'}`}>{label}</NavLink>
           ))}
         </nav>
         <div className="hidden md:block mt-auto text-[13px]">

@@ -12,14 +12,14 @@ function ClosingTicket() {
       <div className="h-2.5 rounded-full bg-black/45 -mx-4" />
       <div className="ticket bg-white text-[var(--ink-text-muted)] px-7 pt-6 pb-9 -mt-1 text-[14.5px]">
         <p className="font-display text-[20px] font-semibold text-[var(--ink-text)]">Shift closed, 01:12</p>
-        <dl className="mt-3 pt-3 border-t-2 border-dashed border-[#D9CDEE]">{row('Sales tonight', '₦482,500')}{row('Transfers confirmed', '₦318,000')}{row('Cash expected', '₦164,500')}{row('Cash counted', '₦164,500')}</dl>
-        <div className="mt-3 pt-3 border-t-2 border-dashed border-[#D9CDEE] flex justify-between items-baseline text-[var(--ink-text)]"><span className="text-[15px] font-semibold">Missing</span><span className="font-display text-[36px] leading-none font-semibold text-[var(--violet)]">₦0</span></div>
+        <dl className="mt-3 pt-3 border-t-2 border-dashed border-[#CBD5E1]">{row('Sales tonight', '₦482,500')}{row('Transfers confirmed', '₦318,000')}{row('Cash expected', '₦164,500')}{row('Cash counted', '₦164,500')}</dl>
+        <div className="mt-3 pt-3 border-t-2 border-dashed border-[#CBD5E1] flex justify-between items-baseline text-[var(--ink-text)]"><span className="text-[15px] font-semibold">Missing</span><span className="font-display text-[36px] leading-none font-semibold text-[var(--brand)]">₦0</span></div>
       </div>
     </div>
   )
 }
 
-// With `story` the page has a purple side that speaks to the owner. Without it, one quiet card.
+// With `story` the page has a dark side that speaks to the owner. Without it, one quiet card.
 export function AuthShell({ title, intro, wide, story, children }) {
   const body = (
     <>

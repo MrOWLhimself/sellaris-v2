@@ -256,7 +256,7 @@ function LinePicker({ lines, picked, setPicked, max }) {
         if (most <= 0) return null
         return (
           <li key={l.id} className="py-2 flex justify-between items-center gap-3 text-[13px]">
-            <label className="flex items-center gap-2"><input type="checkbox" checked={picked[l.id] != null} onChange={(e) => setPicked({ ...picked, [l.id]: e.target.checked ? most : undefined })} className="w-4 h-4 accent-[var(--violet)]" />{l.name}</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={picked[l.id] != null} onChange={(e) => setPicked({ ...picked, [l.id]: e.target.checked ? most : undefined })} className="w-4 h-4 accent-[var(--brand)]" />{l.name}</label>
             <span className="flex items-center gap-1.5"><Input type="number" step="any" min="0" max={most} aria-label={`How many ${l.name}`} disabled={picked[l.id] == null} value={picked[l.id] ?? ''} onChange={(e) => setPicked({ ...picked, [l.id]: e.target.value })} className="h-8 w-20" /><Muted>of {most}</Muted></span>
           </li>
         )

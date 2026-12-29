@@ -67,7 +67,7 @@ function Batch({ b, onClose, onDone }) {
       </form>
       {b.days < 0 && <Button variant="danger" className="mt-4" disabled={busy} onClick={writeOff}>Write off {num(b.qty)}</Button>}
       <Heading className="mt-6">Who bought from this batch</Heading>
-      {!buyers?.length ? <Muted>No sales from it yet.</Muted> : <ul className="divide-y divide-[var(--line)] text-[14px]">{buyers.map((x, i) => <li key={i} className="py-2 flex justify-between gap-3"><span>{x.customer || 'No name taken'}<Muted className="block">Receipt {x.receipt_no}, {fmtTime(x.at)}</Muted></span><span className="text-right">{num(x.qty)}{x.phone && <a className="block text-[var(--violet)]" target="_blank" rel="noreferrer" href={whatsappLink(x.phone, `Hello, about the ${b.item} you bought from ${staff.businessName}: `)}>Message</a>}</span></li>)}</ul>}
+      {!buyers?.length ? <Muted>No sales from it yet.</Muted> : <ul className="divide-y divide-[var(--line)] text-[14px]">{buyers.map((x, i) => <li key={i} className="py-2 flex justify-between gap-3"><span>{x.customer || 'No name taken'}<Muted className="block">Receipt {x.receipt_no}, {fmtTime(x.at)}</Muted></span><span className="text-right">{num(x.qty)}{x.phone && <a className="block text-[var(--brand)]" target="_blank" rel="noreferrer" href={whatsappLink(x.phone, `Hello, about the ${b.item} you bought from ${staff.businessName}: `)}>Message</a>}</span></li>)}</ul>}
     </Modal>
   )
 }

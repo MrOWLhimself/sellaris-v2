@@ -15,7 +15,7 @@ const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: windo
 
 function Picture({ item, className }) {
   return item.look === 'image' && item.image_url ? <img src={item.image_url} alt="" loading="lazy" className={`w-full object-cover ${className}`} />
-    : <span aria-hidden="true" className={`w-full flex items-center justify-center font-display text-[44px] font-semibold text-white ${className}`} style={{ backgroundColor: item.color || 'var(--violet)' }}>{item.name[0]?.toUpperCase()}</span>
+    : <span aria-hidden="true" className={`w-full flex items-center justify-center font-display text-[44px] font-semibold text-white ${className}`} style={{ backgroundColor: item.color || 'var(--brand)' }}>{item.name[0]?.toUpperCase()}</span>
 }
 function Item({ item, onChoose, big }) {
   const out = soldOut(item)
@@ -45,16 +45,16 @@ export function Shop({ shop, slug, groups, count, sum, onChoose, onBasket }) {
     <div style={brandColours(b.colour)} className="min-h-screen bg-[var(--surface)] text-[var(--ink-text)]">
       <header className="sticky top-0 z-10 bg-[var(--surface)] border-b border-[var(--line)]"><div className="max-w-[1120px] mx-auto px-4 h-16 flex items-center gap-4">
         <button type="button" onClick={() => window.scrollTo({ top: 0 })} className="flex items-center gap-2.5 min-w-0 mr-auto">{b.logo_url && <img src={b.logo_url} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />}<span className="font-semibold text-[16px] truncate">{shop.name}</span></button>
-        <nav aria-label="Shop" className="hidden sm:flex gap-5 text-[14px]">{nav.map(([l, id]) => <button key={id} type="button" className="hover:text-[var(--violet)]" onClick={() => go(id)}>{l}</button>)}</nav>
+        <nav aria-label="Shop" className="hidden sm:flex gap-5 text-[14px]">{nav.map(([l, id]) => <button key={id} type="button" className="hover:text-[var(--brand)]" onClick={() => go(id)}>{l}</button>)}</nav>
         {shop.ordering && <Button size="sm" variant={count ? 'primary' : 'secondary'} className="h-10 px-3.5 shrink-0" disabled={!count} onClick={onBasket} aria-label={`Basket, ${count} ${count === 1 ? 'item' : 'items'}`}><ShoppingBag size={17} /><span className="tabular-nums ml-1.5">{count ? naira(sum) : 'Basket'}</span></Button>}
       </div></header>
 
-      <section className="relative bg-[var(--violet)] text-white overflow-hidden">
+      <section className="relative bg-[var(--brand)] text-white overflow-hidden">
         {b.cover_url && <><img src={b.cover_url} alt="" className="absolute inset-0 w-full h-full object-cover" /><span className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,.12) 75%)' }} /></>}
         <div className={`relative max-w-[1120px] mx-auto px-4 flex flex-col justify-end ${b.cover_url ? 'min-h-[min(68vh,560px)] py-10 sm:py-14' : 'py-16 sm:py-24'}`}>
           <h1 className="font-display font-semibold leading-[1.04] text-[40px] sm:text-[64px] max-w-[16ch] text-balance">{b.tagline || shop.name}</h1>
           {shop.message && <p className="text-[16px] mt-4 max-w-[52ch]">{shop.message}</p>}
-          <div className="flex flex-wrap gap-3 mt-7"><button type="button" onClick={() => go('shop')} className="h-12 px-6 rounded-[var(--radius)] bg-white text-[var(--violet-deep)] font-semibold text-[15px]">{shop.ordering ? 'Start an order' : 'See what we have'}</button>
+          <div className="flex flex-wrap gap-3 mt-7"><button type="button" onClick={() => go('shop')} className="h-12 px-6 rounded-[var(--radius)] bg-white text-[var(--brand-deep)] font-semibold text-[15px]">{shop.ordering ? 'Start an order' : 'See what we have'}</button>
             {shop.booking && <Link to={`/book/${slug}`} className="h-12 px-6 rounded-[var(--radius)] border border-white font-semibold text-[15px] inline-flex items-center">Book a visit</Link>}{shop.rooms && <Link to={`/stay/${slug}`} className="h-12 px-6 rounded-[var(--radius)] border border-white font-semibold text-[15px] inline-flex items-center">Book a room</Link>}</div>
         </div></section>
 
@@ -62,8 +62,8 @@ export function Shop({ shop, slug, groups, count, sum, onChoose, onBasket }) {
         {best.length > 0 && <section className="pt-12"><h2 className="font-display text-[26px] font-semibold mb-5">What people come for</h2><ul className="flex gap-4 overflow-x-auto snap-x pb-3 -mx-4 px-4">{best.map((i) => <Item key={i.id} item={i} onChoose={choose} big />)}</ul></section>}
         <section id="shop" className="pt-12 scroll-mt-14">
           <div className="flex flex-wrap items-center gap-3 mb-6"><h2 className="font-display text-[26px] font-semibold mr-auto">{b.shop_title || 'Everything'}</h2>
-            <label className="flex items-center gap-2 h-11 px-3.5 rounded-[var(--radius)] border border-[var(--line-strong)] focus-within:border-[var(--violet)] w-full sm:w-[260px]"><Search size={17} aria-hidden="true" /><span className="sr-only">Search</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="flex-1 min-w-0 bg-transparent outline-none text-[15px]" /></label></div>
-          {groups.length > 1 && <div className="flex gap-2 overflow-x-auto pb-2 mb-5 -mx-4 px-4">{[null, ...groups.map(([n]) => n)].map((n) => <button key={n || 'all'} type="button" aria-pressed={cat === n} onClick={() => setCat(n)} className={`h-10 px-4 rounded-full text-[14px] whitespace-nowrap shrink-0 ${cat === n ? 'bg-[var(--violet)] text-white font-semibold' : 'bg-[var(--surface-3)]'}`}>{n || 'All'}</button>)}</div>}
+            <label className="flex items-center gap-2 h-11 px-3.5 rounded-[var(--radius)] border border-[var(--line-strong)] focus-within:border-[var(--brand)] w-full sm:w-[260px]"><Search size={17} aria-hidden="true" /><span className="sr-only">Search</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="flex-1 min-w-0 bg-transparent outline-none text-[15px]" /></label></div>
+          {groups.length > 1 && <div className="flex gap-2 overflow-x-auto pb-2 mb-5 -mx-4 px-4">{[null, ...groups.map(([n]) => n)].map((n) => <button key={n || 'all'} type="button" aria-pressed={cat === n} onClick={() => setCat(n)} className={`h-10 px-4 rounded-full text-[14px] whitespace-nowrap shrink-0 ${cat === n ? 'bg-[var(--brand)] text-white font-semibold' : 'bg-[var(--surface-3)]'}`}>{n || 'All'}</button>)}</div>}
           {shown.map(([name, items]) => <section key={name} className="mb-11">{groups.length > 1 && !cat && <h3 className="text-[18px] font-semibold mb-4">{name}</h3>}<ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">{items.map((i) => <Item key={i.id} item={i} onChoose={choose} />)}</ul></section>)}
           {!shown.length && <p className="text-[15px] py-8">{shop.items.length ? 'Nothing matches that. Try another word.' : 'Nothing is listed yet. Come back soon.'}</p>}
         </section>

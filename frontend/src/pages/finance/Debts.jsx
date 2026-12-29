@@ -14,7 +14,7 @@ export default function Debts() {
     const mine = rows.filter((r) => r.side === side); const sum = (k) => naira(mine.reduce((s, r) => s + Number(r[k]), 0))
     return <DataTable rows={mine} empty={empty} foot={mine.length ? ['Total', ...AGES.map(([k]) => sum(k)), sum('total'), ...(side === 'customer' ? [''] : [])] : null} columns={[
       { label: side === 'customer' ? 'Customer' : 'Supplier', get: (r) => r.who }, ...AGES.map(([k, label]) => ({ label, right: true, get: (r) => (Number(r[k]) ? naira(r[k]) : '—') })), { label: 'Total', right: true, get: (r) => naira(r.total) },
-      ...(side === 'customer' ? [{ label: '', get: (r) => r.phone && <a className="text-[var(--violet)] whitespace-nowrap" target="_blank" rel="noreferrer" href={whatsappLink(r.phone, `Hello ${r.who}, a reminder that you owe ${staff.businessName} ${naira(r.total)}. Thank you.`)}>Remind them</a> }] : []),
+      ...(side === 'customer' ? [{ label: '', get: (r) => r.phone && <a className="text-[var(--brand)] whitespace-nowrap" target="_blank" rel="noreferrer" href={whatsappLink(r.phone, `Hello ${r.who}, a reminder that you owe ${staff.businessName} ${naira(r.total)}. Thank you.`)}>Remind them</a> }] : []),
     ]} />
   }
   return (

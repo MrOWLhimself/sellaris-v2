@@ -17,7 +17,7 @@ export default function Suppliers() {
   return (
     <div>
       <PageIntro action={<Button variant="primary" onClick={() => setEditing({})}>Add supplier</Button>}>The people you buy stock from.</PageIntro>
-      <label className="text-[14px] flex gap-2 items-center mb-4"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="w-4 h-4 accent-[var(--violet)]" />Show removed</label>
+      <label className="text-[14px] flex gap-2 items-center mb-4"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="w-4 h-4 accent-[var(--brand)]" />Show removed</label>
       <ErrorText>{error}</ErrorText>
       {loading ? <Loading /> : <DataTable rows={data || []} onRow={setEditing} empty={archived ? 'No removed suppliers.' : 'No suppliers yet.'} columns={[
         { label: 'Supplier', get: (s) => s.name }, { label: 'Contact', get: (s) => s.contact_person || '—' }, { label: 'Phone', get: (s) => s.contact_phone || '—' }, { label: 'Email', get: (s) => s.contact_email || '—' },
@@ -47,7 +47,7 @@ function SupplierForm({ supplier, onClose, onDone }) {
         {field('address', 'Address')}
         <ErrorText>{error}</ErrorText>
         <SaveBar busy={busy} onCancel={onClose} />
-        {supplier.id && <button type="button" disabled={busy} onClick={archive} className={`text-[14px] text-left ${supplier.archived_at ? 'text-[var(--violet)]' : 'text-[var(--danger)]'}`}>{supplier.archived_at ? 'Bring back' : 'Remove supplier'}</button>}
+        {supplier.id && <button type="button" disabled={busy} onClick={archive} className={`text-[14px] text-left ${supplier.archived_at ? 'text-[var(--brand)]' : 'text-[var(--danger)]'}`}>{supplier.archived_at ? 'Bring back' : 'Remove supplier'}</button>}
       </form>
     </Modal>
   )

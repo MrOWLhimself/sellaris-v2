@@ -153,7 +153,7 @@ export default function ItemsList() {
 
       <div className="flex flex-wrap gap-3 items-center mb-4">
         <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, SKU, barcode or category" aria-label="Search items" className="max-w-[320px]" />
-        <label className="text-[14px] flex gap-2 items-center"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="w-4 h-4 accent-[var(--violet)]" />Show removed</label>
+        <label className="text-[14px] flex gap-2 items-center"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="w-4 h-4 accent-[var(--brand)]" />Show removed</label>
       </div>
       <ErrorText>{error}</ErrorText>
       <DataTable rows={shown} onRow={archived ? undefined : open} empty={q ? 'No item matches.' : archived ? 'No removed items.' : 'No items yet. Add one, or import a file from Loyverse.'} columns={[

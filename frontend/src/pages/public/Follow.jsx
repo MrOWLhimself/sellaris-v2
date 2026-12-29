@@ -20,7 +20,7 @@ export function useFollow(fn, deps, every = 15000) {
 }
 function Steps({ steps, at }) {
   return <ol className="grid gap-0 my-7">{steps.map((s, i) => (
-    <li key={s} aria-current={i === at ? 'step' : undefined} className="flex gap-3.5 text-[14.5px]"><span className="flex flex-col items-center"><span className={`w-4 h-4 mt-0.5 rounded-full border-2 ${i <= at ? 'bg-[var(--violet)] border-[var(--violet)]' : 'border-[var(--line-strong)]'}`} />{i < steps.length - 1 && <span className={`w-0.5 h-7 ${i < at ? 'bg-[var(--violet)]' : 'bg-[var(--line-strong)]'}`} />}</span>
+    <li key={s} aria-current={i === at ? 'step' : undefined} className="flex gap-3.5 text-[14.5px]"><span className="flex flex-col items-center"><span className={`w-4 h-4 mt-0.5 rounded-full border-2 ${i <= at ? 'bg-[var(--brand)] border-[var(--brand)]' : 'border-[var(--line-strong)]'}`} />{i < steps.length - 1 && <span className={`w-0.5 h-7 ${i < at ? 'bg-[var(--brand)]' : 'bg-[var(--line-strong)]'}`} />}</span>
       <span className={i === at ? 'font-semibold' : i > at ? 'text-[var(--ink-text-muted)]' : ''}>{s}</span></li>))}</ol>
 }
 function Frame({ state, children }) {

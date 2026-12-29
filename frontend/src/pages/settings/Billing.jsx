@@ -53,7 +53,7 @@ export default function Billing() {
           <Field label="Pay for" className="max-w-[200px] mb-4"><Select value={months} onChange={(e) => setMonths(Number(e.target.value))}>{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m} month{m > 1 ? 's' : ''}</option>)}</Select></Field>
           <div className="grid md:grid-cols-3 gap-4 mb-3">
             {plans.map((p) => (
-              <Panel key={p.code} className={`p-5 ${sub.plan === p.code ? 'outline-2 outline-[var(--violet)]' : ''}`}>
+              <Panel key={p.code} className={`p-5 ${sub.plan === p.code ? 'outline-2 outline-[var(--brand)]' : ''}`}>
                 <h2 className="font-display text-[19px] font-semibold">{p.name}{sub.plan === p.code && <Muted> (your plan)</Muted>}</h2>
                 <div className="text-[22px] font-medium my-1">{naira(p.price)}<Muted> a month</Muted></div>
                 <p className="text-[14px] mb-4">{p.branch_limit ? `${p.branch_limit} store${p.branch_limit > 1 ? 's' : ''}` : 'Any number of stores'}, {p.staff_limit ? `${p.staff_limit} staff logins` : 'any number of staff logins'}</p>

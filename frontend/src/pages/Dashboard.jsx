@@ -38,7 +38,7 @@ export default function Dashboard() {
             <Badge tone={Number(l.stock) > 0 ? 'warning' : 'danger'}>{Number(l.stock) > 0 ? `${Number(l.stock)} left` : 'Finished'}</Badge>
           </div>
         ))}
-        {stocks && <Link to="/inventory" className="block px-5 py-3.5 text-[14px] font-semibold text-[var(--violet)]">See all stock</Link>}
+        {stocks && <Link to="/inventory" className="block px-5 py-3.5 text-[14px] font-semibold text-[var(--brand)]">See all stock</Link>}
       </Panel></section>
   )
   return (
@@ -82,10 +82,10 @@ export default function Dashboard() {
 function Ticket({ data, isFinance, stocks }) {
   const line = (label, value, to) => {
     const inside = <><dt>{label}</dt><dd className="font-semibold tabular-nums">{value}</dd></>
-    return <div className="py-2.5 text-[15px]">{to ? <Link to={to} className="flex justify-between gap-4 hover:text-[var(--violet)]">{inside}</Link> : <div className="flex justify-between gap-4">{inside}</div>}</div>
+    return <div className="py-2.5 text-[15px]">{to ? <Link to={to} className="flex justify-between gap-4 hover:text-[var(--brand)]">{inside}</Link> : <div className="flex justify-between gap-4">{inside}</div>}</div>
   }
   return (
-    <div className="slot self-start w-full max-lg:max-w-[440px] lg:-mb-9 drop-shadow-[0_26px_30px_rgba(14,4,32,0.4)]">
+    <div className="slot self-start w-full max-lg:max-w-[440px] lg:-mb-9 drop-shadow-[0_26px_30px_rgba(3,20,13,0.4)]">
       <div className="paper ticket mx-2 bg-white px-6 pt-6 pb-9">
         <h2 className="font-display text-[23px] font-semibold leading-tight">Today so far</h2>
         <p className="text-[13.5px] text-[var(--ink-text-muted)] mt-0.5 mb-3">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Lagos' })}</p>
@@ -94,7 +94,7 @@ function Ticket({ data, isFinance, stocks }) {
           {line('Average sale', naira(data.count ? Math.round(data.total / data.count) : 0))}
           {line('Open tickets', data.open, '/receipts')}
           {line('Items running low', data.low.length, stocks && '/inventory')}
-          {isFinance && <div className="border-t-2 border-dashed border-[#CFC3E4] mt-2.5 pt-4"><dt className="text-[14px] text-[var(--ink-text-muted)]">Gross profit today</dt><dd className="font-display text-[32px] font-semibold leading-tight tracking-[-0.035em] tabular-nums">{naira(data.profit)}</dd></div>}
+          {isFinance && <div className="border-t-2 border-dashed border-[#CBD5E1] mt-2.5 pt-4"><dt className="text-[14px] text-[var(--ink-text-muted)]">Gross profit today</dt><dd className="font-display text-[32px] font-semibold leading-tight tracking-[-0.035em] tabular-nums">{naira(data.profit)}</dd></div>}
         </dl>
       </div>
     </div>
@@ -114,7 +114,7 @@ function Week({ days }) {
       <div className="grid grid-cols-7 gap-2 md:gap-3 max-w-[620px]" onMouseLeave={() => setAt(6)}>
         {days.map((d, i) => (
           <button key={d.day} type="button" aria-label={`${dayName(d.day, 'long')}: ${naira(d.total)}`} onMouseEnter={() => setAt(i)} onFocus={() => setAt(i)} onClick={() => setAt(i)} className="group text-center outline-none">
-            <span className="flex items-end justify-center h-[104px] border-b border-white/25"><span className={`w-full max-w-[44px] rounded-t-[6px] transition-colors ${at === i ? 'bg-white' : 'bg-[#A98BDC]'} group-focus-visible:ring-2 ring-white ring-offset-2 ring-offset-[var(--night)]`} style={{ height: d.total ? `${Math.max(4, (d.total / top) * 100)}%` : 0 }} /></span>
+            <span className="flex items-end justify-center h-[104px] border-b border-white/25"><span className={`w-full max-w-[44px] rounded-t-[6px] transition-colors ${at === i ? 'bg-white' : 'bg-[#10B981]'} group-focus-visible:ring-2 ring-white ring-offset-2 ring-offset-[var(--night)]`} style={{ height: d.total ? `${Math.max(4, (d.total / top) * 100)}%` : 0 }} /></span>
             <span className={`block text-[13px] mt-2 ${at === i ? 'text-white font-semibold' : 'text-[var(--ink-text-muted)]'}`}>{i === 6 ? 'Today' : dayName(d.day, 'short')}</span>
           </button>
         ))}

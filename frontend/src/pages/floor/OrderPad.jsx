@@ -74,7 +74,7 @@ export default function OrderPad() {
       finish('/serve')
     }
   }
-  const chip = (on) => `shrink-0 px-4 h-11 rounded-full text-[15px] ${on ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface)] border border-[var(--line-strong)]'}`
+  const chip = (on) => `shrink-0 px-4 h-11 rounded-full text-[15px] ${on ? 'bg-[var(--fill)] text-[var(--on-fill)]' : 'bg-[var(--surface)] border border-[var(--line-strong)]'}`
 
   return (
     <div className="pb-20">
@@ -87,10 +87,10 @@ export default function OrderPad() {
         return (
           <li key={i.id}><button type="button" disabled={out && !n} onClick={() => !out && tap(i)} className="w-full min-h-15 py-2.5 flex items-center justify-between gap-3 text-left disabled:opacity-45">
             <span><span className="block text-[17px] font-semibold">{i.name}</span><span className="block text-[14px] text-[var(--ink-text-muted)]">{prices.length ? `from ${naira(Math.min(...prices))}` : naira(i.price)}{out ? ', finished' : ''}</span></span>
-            <span aria-label={n ? `${n} added` : undefined} className={`shrink-0 min-w-11 h-11 px-3 rounded-full flex items-center justify-center text-[18px] font-medium ${n ? 'bg-[var(--violet)] text-white' : 'bg-[var(--surface-2)] text-[var(--violet)]'}`}>{n || '+'}</span></button></li>
+            <span aria-label={n ? `${n} added` : undefined} className={`shrink-0 min-w-11 h-11 px-3 rounded-full flex items-center justify-center text-[18px] font-medium ${n ? 'bg-[var(--fill)] text-[var(--on-fill)]' : 'bg-[var(--surface-2)] text-[var(--brand)]'}`}>{n || '+'}</span></button></li>
         )
       })}</ul>
-      {cart.length > 0 && !review && <button type="button" onClick={() => { setError(null); setReview(true) }} className="fixed z-20 bottom-19 inset-x-3 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[480px] h-14 rounded-[var(--radius)] bg-[var(--violet)] text-white px-5 flex items-center justify-between text-[17px] font-medium shadow-lg"><span>Check {count} item{count === 1 ? '' : 's'}</span><span>{naira(total)}</span></button>}
+      {cart.length > 0 && !review && <button type="button" onClick={() => { setError(null); setReview(true) }} className="fixed z-20 bottom-19 inset-x-3 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[480px] h-14 rounded-[var(--radius)] bg-[var(--fill)] text-[var(--on-fill)] px-5 flex items-center justify-between text-[17px] font-medium shadow-lg"><span>Check {count} item{count === 1 ? '' : 's'}</span><span>{naira(total)}</span></button>}
       {choosing && <ItemOptions item={choosing} soldOut={soldOut} onClose={() => setChoosing(null)} onAdd={(l) => { setChoosing(null); add(l) }} />}
       {review && (
         <Modal title={`Order for ${label}`} onClose={() => setReview(false)}>

@@ -29,7 +29,7 @@ export default function People() {
       <DataTable rows={data.filter((p) => p.is_admin)} empty="No admins." columns={[{ label: 'Email', get: (p) => p.email }, { label: 'Last signed in', get: (p) => fmtTime(p.last_in) }, { label: 'Also works at', get: (p) => p.business || '—' }, { label: 'Admin access', get: (p) => (p.is_me ? 'This is you' : <Button size="sm" disabled={busy} onClick={() => remove(p)}>Remove</Button>) }]} />
       <Heading className="mt-8">Everyone</Heading>
       <Input aria-label="Search people" placeholder="Search by email or business" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-[340px] mb-4" />
-      <DataTable rows={rows} empty="Nobody matches." columns={[{ label: 'Email', get: (p) => p.email }, { label: 'Business', get: (p) => (p.tenant_id ? <Link className="text-[var(--violet)]" to={`/businesses/${p.tenant_id}`}>{p.business}</Link> : '—') },
+      <DataTable rows={rows} empty="Nobody matches." columns={[{ label: 'Email', get: (p) => p.email }, { label: 'Business', get: (p) => (p.tenant_id ? <Link className="text-[var(--brand)]" to={`/businesses/${p.tenant_id}`}>{p.business}</Link> : '—') },
         { label: 'Role', get: (p) => (p.role ? `${p.role}${p.active ? '' : ' (switched off)'}` : p.is_admin ? 'Admin' : 'No business yet') }, { label: 'Email confirmed', get: (p) => (p.confirmed ? 'Yes' : 'No') }, { label: 'Joined', get: (p) => fmtDate(p.created_at) }, { label: 'Last signed in', get: (p) => fmtTime(p.last_in) },
         { label: 'Password', get: (p) => <Button size="sm" disabled={busy} onClick={() => reset(p)}>Send reset email</Button> }]} />
       {adding && <Modal title="Add an admin" onClose={() => setAdding(false)}>

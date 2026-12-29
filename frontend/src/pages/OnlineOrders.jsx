@@ -34,7 +34,7 @@ export default function OnlineOrders() {
       <PageIntro title="Online orders">New orders appear here by themselves. Accepting one opens a ticket and takes the stock.</PageIntro>
       <ErrorText>{error || failed}</ErrorText>
       {live.length === 0 ? <Muted className="block mb-8">No orders waiting.</Muted> : <div className="grid md:grid-cols-2 gap-4 mb-9">{live.map((o) => (
-        <article key={o.id} className={`p-4 rounded-[var(--radius)] border ${o.status === 'waiting' ? 'border-[var(--violet)]' : 'border-[var(--line-strong)]'}`}>
+        <article key={o.id} className={`p-4 rounded-[var(--radius)] border ${o.status === 'waiting' ? 'border-[var(--brand)]' : 'border-[var(--line-strong)]'}`}>
           <div className="flex justify-between items-start gap-3 mb-2"><div><div className="text-[15px] font-medium">{o.table_label || o.name}</div><Muted><span className="capitalize">{o.kind === 'table' ? o.name : o.kind}</span>, {o.code}, {fmtTime(o.created_at)}</Muted></div><Badge tone={STATUS[o.status][1]}>{STATUS[o.status][0]}</Badge></div>
           <ul className="text-[14.5px] mb-2">{o.lines.map((l, i) => <li key={i}>{l.qty} × {l.name}{(l.modifiers?.length > 0 || l.note) && <Muted> {[...(l.modifiers || []).map((m) => m.name), l.note].filter(Boolean).join(', ')}</Muted>}</li>)}</ul>
           {o.note && <p className="text-[14px] mb-1">“{o.note}”</p>}{o.address && <p className="text-[14px] mb-1">Deliver to {o.address}</p>}

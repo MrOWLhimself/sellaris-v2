@@ -44,7 +44,7 @@ export default function Receipt() {
         placeholder="e.g. phone numbers, address"
         maxLength={500}
         rows={2}
-        className="w-full rounded-[var(--radius)] bg-[var(--surface-3)] border border-[var(--line-strong)] px-3 py-2 text-[14.5px] text-[var(--ink-text)] mb-1 resize-none focus:outline-none focus:ring-2 focus:ring-[var(--violet-bright)]"
+        className="w-full rounded-[var(--radius)] bg-[var(--surface-3)] border border-[var(--line-strong)] px-3 py-2 text-[14.5px] text-[var(--ink-text)] mb-1 resize-none focus:outline-none focus:ring-2 focus:ring-[var(--brand-bright)]"
       />
       <p className="text-[12px] text-[var(--ink-text-faint)] text-right mb-4">{header.length} / 500</p>
 
@@ -55,7 +55,7 @@ export default function Receipt() {
         placeholder="e.g. thank-you message, payment account details"
         maxLength={500}
         rows={4}
-        className="w-full rounded-[var(--radius)] bg-[var(--surface-3)] border border-[var(--line-strong)] px-3 py-2 text-[14.5px] text-[var(--ink-text)] mb-1 resize-none focus:outline-none focus:ring-2 focus:ring-[var(--violet-bright)]"
+        className="w-full rounded-[var(--radius)] bg-[var(--surface-3)] border border-[var(--line-strong)] px-3 py-2 text-[14.5px] text-[var(--ink-text)] mb-1 resize-none focus:outline-none focus:ring-2 focus:ring-[var(--brand-bright)]"
       />
       <p className="text-[12px] text-[var(--ink-text-faint)] text-right mb-5">{footer.length} / 500</p>
 

@@ -91,7 +91,7 @@ export function JobForm({ job, onClose, onDone }) {
           {sizes.length > 0 && <Muted className="block mt-2">These are also kept on the customer for next time.</Muted>}</div>
         <ErrorText>{error}</ErrorText><SaveBar busy={busy} label="Save job" onCancel={onClose} />
       </form>
-      {job.id && <div className="flex flex-wrap gap-4 mt-4 text-[14px] text-[var(--violet)]">{['delivered', 'cancelled'].includes(job.status) ? <button type="button" disabled={busy} onClick={() => setStatus('doing')}>Open this job again</button> : <>{job.status !== 'new' && <button type="button" disabled={busy} onClick={() => setStatus(job.status === 'ready' ? 'doing' : 'new')}>Move back a step</button>}<button type="button" disabled={busy} className="text-[var(--danger)]" onClick={() => setStatus('cancelled')}>Cancel job</button></>}</div>}
+      {job.id && <div className="flex flex-wrap gap-4 mt-4 text-[14px] text-[var(--brand)]">{['delivered', 'cancelled'].includes(job.status) ? <button type="button" disabled={busy} onClick={() => setStatus('doing')}>Open this job again</button> : <>{job.status !== 'new' && <button type="button" disabled={busy} onClick={() => setStatus(job.status === 'ready' ? 'doing' : 'new')}>Move back a step</button>}<button type="button" disabled={busy} className="text-[var(--danger)]" onClick={() => setStatus('cancelled')}>Cancel job</button></>}</div>}
     </Modal>
   )
 }

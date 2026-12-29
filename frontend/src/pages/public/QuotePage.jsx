@@ -38,7 +38,7 @@ export default function QuotePage() {
         {q.expired && <p className="text-[14px] text-[var(--danger)]">This quotation has expired. Ask {q.business.name} for a new one.</p>}
         {inv && left > 0 && inv.status === 'on_account' && <>{q.can_pay && <Button variant="primary" size="lg" className="w-full mb-3" disabled={busy} onClick={pay}>{busy ? 'Opening…' : `Pay ${naira(left)} online`}</Button>}
           {q.bank && <p className="text-[14.5px] p-4 rounded-[var(--radius)] bg-[var(--surface-3)]">To pay by transfer, send {naira(left)} to <span className="font-medium">{q.bank.number}</span>, {q.bank.bank}, {q.bank.name}. Write {inv.number} as the reason.</p>}</>}
-        <button type="button" className="text-[14.5px] text-[var(--violet)] mt-5" onClick={() => window.print()}>Print or save as PDF</button>
+        <button type="button" className="text-[14.5px] text-[var(--brand)] mt-5" onClick={() => window.print()}>Print or save as PDF</button>
       </div>
     </PublicFrame>
   )

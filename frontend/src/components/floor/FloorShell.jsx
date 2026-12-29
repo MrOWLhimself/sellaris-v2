@@ -43,11 +43,11 @@ export function FloorShell() {
   const row = 'block w-full text-left px-4 py-3.5 text-[15px] hover:bg-[var(--surface-2)]'
   return (
     <div className="h-dvh flex flex-col bg-[var(--ink)]">
-      <header className="no-print sidebar-dark relative z-30 flex items-center gap-1 pl-4 pr-2 h-16 shrink-0 bg-[radial-gradient(22rem_10rem_at_75%_0%,#6A3CB5_0%,transparent_75%)]!">
+      <header className="no-print sidebar-dark relative z-30 flex items-center gap-1 pl-4 pr-2 h-16 shrink-0 bg-[radial-gradient(22rem_10rem_at_75%_0%,rgba(16,185,129,0.28)_0%,transparent_75%)]!">
         <Link to={floorHome(staff)} className="mr-auto min-w-0"><span className="block font-display text-[19px] font-semibold leading-tight truncate">{staff.name}</span><span className="block text-[13px] text-[var(--ink-text-muted)] truncate">{staff.businessName}</span></Link>
         {on && <SoundButton />}
         <Bell tenantId={staff.tenant_id} />
-        {shared && servesTables(staff) && <button type="button" onClick={lock} className="h-10 px-3.5 rounded-[var(--radius)] bg-white text-[var(--violet)] text-[14px] font-medium">Done</button>}
+        {shared && servesTables(staff) && <button type="button" onClick={lock} className="h-10 px-3.5 rounded-[var(--radius)] bg-white text-[var(--brand)] text-[14px] font-medium">Done</button>}
         <div ref={box} className="relative">
           <button type="button" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)} className="w-11 h-11 rounded-full flex items-center justify-center text-white hover:bg-white/10"><Menu size={20} /></button>
           {menu && (

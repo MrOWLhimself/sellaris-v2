@@ -42,7 +42,7 @@ export class ErrorBoundary extends Component {
             <button
               onClick={() => window.location.reload()}
               className="px-4 py-2 rounded-[10px] text-[14px] font-medium"
-              style={{ background: '#6A3CB5', color: '#F5F3FA' }}
+              style={{ background: '#10B981', color: '#03140D' }}
             >
               Reload
             </button>

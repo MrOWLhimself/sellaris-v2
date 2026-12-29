@@ -50,7 +50,7 @@ export default function Station() {
       <h1 className="font-display text-[26px] font-semibold">{NAMES[station]} screen</h1>
       <p className="text-[15px] text-[var(--ink-text-muted)] max-w-[360px]">Start it to hear new orders and keep the screen awake.</p>
       <Button variant="primary" className="h-16 px-10 text-[18px]" onClick={() => start(true)}>Start</Button>
-      <button className="text-[14px] text-[var(--violet)] h-11" onClick={() => start(false)}>Start without filling the screen</button>
+      <button className="text-[14px] text-[var(--brand)] h-11" onClick={() => start(false)}>Start without filling the screen</button>
     </div>
   )
   if (loading) return <Loading />
@@ -89,7 +89,7 @@ export default function Station() {
           const cook = t.place === 'kitchen' && isNew // food is started, then ready. Drinks are only ever ready.
           const band = mins >= red ? 'bg-[#B3252D] text-white' : mins >= red / 2 ? 'bg-[#F2B632] text-[#2A1D00]' : 'bg-[var(--surface-3)] text-[var(--ink-text)]'
           return (
-            <article key={t.key} aria-label={`${NAMES[t.place]} order for ${t.label}`} className={`rounded-[var(--radius-lg)] overflow-hidden bg-[var(--surface)] border-2 ${isNew ? 'border-[var(--violet)]' : 'border-[var(--line-strong)]'}`}>
+            <article key={t.key} aria-label={`${NAMES[t.place]} order for ${t.label}`} className={`rounded-[var(--radius-lg)] overflow-hidden bg-[var(--surface)] border-2 ${isNew ? 'border-[var(--brand)]' : 'border-[var(--line-strong)]'}`}>
               <header className={`${band} px-4 py-3 flex justify-between items-start gap-3`}>
                 <div className="min-w-0"><h2 className="font-display text-[24px] leading-tight font-semibold break-words">{t.label}</h2><p className="text-[14px]">{[station === 'all' && NAMES[t.place], t.server, t.order_type === 'takeaway' && 'Takeaway', t.order_type === 'delivery' && 'Delivery'].filter(Boolean).join(', ')}</p></div>
                 <p className="text-right whitespace-nowrap"><span className="text-[24px] leading-tight font-semibold tabular-nums">{mins}</span> <span className="text-[14px]">min</span></p>

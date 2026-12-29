@@ -24,7 +24,7 @@ export function PinPad({ length = 4, onComplete, error, busy }) {
           <span
             key={i}
             className={`w-3.5 h-3.5 rounded-full border-2 ${
-              i < digits.length ? 'bg-[var(--violet)] border-[var(--violet)]' : 'border-[var(--line-strong)]'
+              i < digits.length ? 'bg-[var(--brand)] border-[var(--brand)]' : 'border-[var(--line-strong)]'
             } ${error ? 'border-[var(--danger)]' : ''}`}
           />
         ))}

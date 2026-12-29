@@ -13,7 +13,7 @@ export default function CustomerDisplay() {
   }, [])
   const lines = s?.lines || []
   return (
-    <div className="min-h-screen bg-[var(--violet)] text-white flex flex-col p-8 md:p-12">
+    <div className="min-h-screen bg-[var(--brand)] text-white flex flex-col p-8 md:p-12">
       <div className="flex justify-between items-center mb-8"><span className="text-[24px] font-medium">{s?.business || 'Welcome'}</span><Logo white className="h-8" /></div>
       {lines.length === 0 ? (
         <div className="flex-1 flex items-center justify-center text-[36px] md:text-[56px] text-center">{s?.thanks ? 'Thank you!' : 'Welcome'}</div>

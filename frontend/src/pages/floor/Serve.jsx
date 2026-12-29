@@ -24,7 +24,7 @@ export default function ServeLayout() {
   const home = useLive(() => (activeBranchId ? rpc('floor_home', { p_tenant_id: staff.tenant_id, p_branch_id: activeBranchId, p_device: deviceKey() }) : null), [staff.tenant_id, activeBranchId])
   const wide = !isFloorOnly(staff)
   const ready = home.data?.ready.length || 0
-  const tab = ({ isActive }) => `relative flex-1 h-16 flex flex-col items-center justify-center gap-1 text-[14px] ${isActive ? 'text-[var(--violet)] font-medium' : 'text-[var(--ink-text-muted)]'}`
+  const tab = ({ isActive }) => `relative flex-1 h-16 flex flex-col items-center justify-center gap-1 text-[14px] ${isActive ? 'text-[var(--brand)] font-medium' : 'text-[var(--ink-text-muted)]'}`
   if (!activeBranchId && !staff.branch_id) return <p className="p-5 text-[16px]">No store is assigned to you yet. Ask the owner.</p>
   if (home.loading || (!home.data && !home.error)) return <div className="p-4"><Loading /></div>
   if (!home.data) return <div className="p-5 max-w-[480px]"><p role="alert" className="text-[16px] mb-4">{home.error}</p><Button onClick={home.bump}>Try again</Button></div>
@@ -37,7 +37,7 @@ export default function ServeLayout() {
       </div>
       <nav className={`no-print sticky ${wide ? 'bottom-16 md:bottom-0' : 'bottom-0'} z-10 bg-[var(--surface)] border-t border-[var(--line-strong)] flex`}>
         <NavLink to="/serve" end className={tab}><LayoutGrid size={20} />Tables</NavLink>
-        <NavLink to="/serve/ready" className={tab}><span className="relative"><BellRing size={20} />{ready > 0 && <span className="absolute -top-2 left-3 min-w-5 h-5 px-1 rounded-full bg-[#1E6B41] text-white text-[13px] font-semibold leading-5 text-center">{ready}</span>}</span>Ready</NavLink>
+        <NavLink to="/serve/ready" className={tab}><span className="relative"><BellRing size={20} />{ready > 0 && <span className="absolute -top-2 left-3 min-w-5 h-5 px-1 rounded-full bg-[#F2B632] text-[#2A1D00] text-[13px] font-semibold leading-5 text-center">{ready}</span>}</span>Ready</NavLink>
         <NavLink to="/serve/night" className={tab}><Moon size={20} />My sales</NavLink>
       </nav>
     </div>
@@ -108,7 +108,7 @@ export function TableList() {
 function Tile({ table, bills, onClick }) {
   const mine = bills.filter((b) => b.mine)
   const ready = mine.some((b) => b.ready > 0); const left = mine.reduce((s, b) => s + Number(b.left), 0); const pending = mine.reduce((s, b) => s + Number(b.pending), 0)
-  const look = ready ? 'bg-[#1E6B41] border-[#1E6B41] text-white' : mine.length ? 'bg-[var(--violet)] border-[var(--violet)] text-white' : bills.length ? 'bg-[var(--surface-3)] border-transparent text-[var(--ink-text-muted)]' : 'bg-[var(--surface)] border-[var(--line)]'
+  const look = ready ? 'bg-[#F2B632] border-[#F2B632] text-[#2A1D00]' : mine.length ? 'bg-[var(--fill)] border-[var(--brand)] text-[var(--on-fill)]' : bills.length ? 'bg-[var(--surface-3)] border-transparent text-[var(--ink-text-muted)]' : 'bg-[var(--surface)] border-[var(--line)]'
   const line = mine.length ? (ready ? 'Ready to collect' : left <= 0 && pending > 0 ? 'Payment waiting' : naira(left)) : bills.length ? bills[0].server : `Free${table.seats ? `, ${table.seats} seats` : ''}`
   return <button type="button" onClick={onClick} className={`min-h-26 p-3.5 rounded-[20px] border shadow-[var(--shadow-card)] text-left active:scale-[0.98] transition-transform flex flex-col justify-between ${look}`}><span className="font-display text-[20px] font-semibold leading-tight break-words">{table.name}</span><span className="text-[14px] mt-2">{line}</span></button>
 }
