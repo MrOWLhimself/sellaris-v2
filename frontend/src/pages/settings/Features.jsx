@@ -6,7 +6,7 @@ import { ErrorText, Field, GoodText, Heading, Loading, SaveBar, ToggleRow, useLo
 
 const FEATURES = [
   ['dining_options', 'Order types', 'Mark a sale as dine in, takeaway or delivery.'],
-  ['customer_display', 'Customer screen', 'Adds a button at the till that opens a second window showing the order to the customer.'],
+  ['customer_display', 'Customer screen', 'Adds a button at the POS that opens a second window showing the order to the customer.'],
   ['weight_embedded_barcodes', 'Scale barcodes', 'Reads 13-digit labels from a weighing scale: 2, any digit, a 5-digit item code, then the weight in grams. The item’s SKU must be the 5-digit code.'],
 ]
 
@@ -24,7 +24,7 @@ function Form({ settings, tenantId }) {
   const set = (k, v) => { setF({ ...f, [k]: v }); setSaved(false) }
   return (
     <form className="max-w-[560px]" onSubmit={async (e) => { e.preventDefault(); setSaved(await save(() => patchSettings(tenantId, { ...f, till_discount_limit: Number(f.till_discount_limit) || 0 }))) }}>
-      <Heading>At the till</Heading>
+      <Heading>At the POS</Heading>
       {FEATURES.map(([k, title, desc]) => <ToggleRow key={k} title={title} desc={desc} checked={f[k]} onChange={(v) => set(k, v)} />)}
       <Field label="Largest discount sales staff can give (%)" hint="0 means only people with the Money right can give discounts." className="mt-5">
         <Input type="number" min="0" max="100" step="0.5" value={f.till_discount_limit} onChange={(e) => set('till_discount_limit', e.target.value)} />

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { guessStation } from '@/lib/floor'
+import { inTree, mainsOf } from '@/lib/categories'
 import { useAuth } from '@/context/AuthContext'
 import { get, updateRow } from '@/lib/api'
 import { naira } from '@/lib/format'
@@ -18,7 +19,7 @@ export default function CategoriesAndExtras() {
   const [guide, setGuide] = useState(null)
   const { data, error, loading, reload } = useLoad(async () => {
     const [categories, groups, guides] = await Promise.all([
-      get(supabase.from('categories').select('id, name, sort_order, station').eq('tenant_id', staff.tenant_id).order('sort_order').order('name')),
+      get(supabase.from('categories').select('id, name, sort_order, station, parent_id').eq('tenant_id', staff.tenant_id).order('sort_order').order('name')),
       get(supabase.from('modifier_groups').select('id, name, min_select, max_select, modifier_options(id, name, price, sort_order)').eq('tenant_id', staff.tenant_id).order('name')),
       get(supabase.from('size_guides').select('id, name, grid, note').eq('tenant_id', staff.tenant_id).order('name')),
     ])
@@ -32,7 +33,7 @@ export default function CategoriesAndExtras() {
       <ErrorText>{error}</ErrorText>
       <section className="lg:col-start-1">
         <div className="flex justify-between items-center mb-3"><Heading className="mb-0!">Categories</Heading><Button size="sm" onClick={() => setCategory({})}>Add category</Button></div>
-        <DataTable rows={categories} onRow={setCategory} empty="No categories yet." columns={[{ label: 'Name', get: (c) => c.name }, { label: 'Orders go to', get: (c) => STATIONS[c.station] }]} />
+        <DataTable rows={inTree(categories)} onRow={setCategory} empty="No categories yet." columns={[{ label: 'Name', get: (c) => (c.main ? <span className="block pl-6 text-[var(--ink-text-muted)]">{c.name}</span> : c.name) }, { label: 'Orders go to', get: (c) => STATIONS[c.station] }]} />
       </section>
       <section>
         <div className="flex justify-between items-center mb-3"><Heading className="mb-0!">Extras</Heading><Button size="sm" onClick={() => setGroup({})}>Add extras</Button></div>
@@ -45,23 +46,27 @@ export default function CategoriesAndExtras() {
         <DataTable rows={guides} onRow={setGuide} empty="No size guides yet. Write your measurements once, then choose the guide on each dress, shirt or shoe." columns={[{ label: 'Name', get: (g) => g.name }, { label: 'Measures', get: (g) => g.grid[0]?.slice(1).join(', ') }]} />
       </section>
       {guide && <GuideForm guide={guide} onClose={() => setGuide(null)} onDone={close} />}
-      {category && <CategoryForm category={category} next={categories.length + 1} onClose={() => setCategory(null)} onDone={close} />}
+      {category && <CategoryForm category={category} all={categories} next={categories.length + 1} onClose={() => setCategory(null)} onDone={close} />}
       {group && <GroupForm group={group} onClose={() => setGroup(null)} onDone={close} />}
     </div>
   )
 }
 
-function CategoryForm({ category, next, onClose, onDone }) {
+function CategoryForm({ category, all, next, onClose, onDone }) {
   const { staff } = useAuth()
   const { busy, error, save } = useSave()
-  const [f, setF] = useState({ name: category.name || '', station: category.station || '', sort_order: category.sort_order ?? next })
+  const [f, setF] = useState({ name: category.name || '', station: category.station || '', sort_order: category.sort_order ?? next, parent_id: category.parent_id || '' })
+  const holds = !!category.id && all.some((c) => c.parent_id === category.id)
+  const mains = mainsOf(all).filter((c) => c.id !== category.id)
+  const station = f.station || mains.find((c) => c.id === f.parent_id)?.station || guessStation(f.name)
   async function submit(e) {
     e.preventDefault()
-    const row = { name: f.name.trim(), station: f.station || guessStation(f.name), sort_order: Number(f.sort_order) || 0 }
+    const row = { name: f.name.trim(), station, sort_order: Number(f.sort_order) || 0, parent_id: f.parent_id || null }
     if (await save(() => (category.id ? updateRow('categories', category.id, row) : get(supabase.from('categories').insert({ ...row, tenant_id: staff.tenant_id }))))) onDone()
   }
   async function remove() {
     if (await save(async () => {
+      if (holds) throw new Error('Move out the categories inside it first.')
       if ((await get(supabase.from('items').select('id').eq('category_id', category.id).is('archived_at', null).limit(1))).length) throw new Error('Move its items to another category first.')
       await get(supabase.from('items').update({ category_id: null }).eq('category_id', category.id))
       await get(supabase.from('categories').delete().eq('id', category.id))
@@ -71,8 +76,9 @@ function CategoryForm({ category, next, onClose, onDone }) {
     <Modal title={category.id ? 'Edit category' : 'Add category'} onClose={onClose}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></Field>
-        <Field label="Send its orders to"><Select value={f.station || guessStation(f.name)} onChange={(e) => setF({ ...f, station: e.target.value })}>{Object.entries(STATIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
-        <Field label="Position on the till" hint="1 comes first"><Input type="number" min="0" value={f.sort_order} onChange={(e) => setF({ ...f, sort_order: e.target.value })} /></Field>
+        {!holds && mains.length > 0 && <Field label="Inside" hint="The POS shows main categories first, then what is inside."><Select value={f.parent_id} onChange={(e) => setF({ ...f, parent_id: e.target.value })}><option value="">Nothing, it is a main category</option>{mains.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>}
+        <Field label="Send its orders to"><Select value={station} onChange={(e) => setF({ ...f, station: e.target.value })}>{Object.entries(STATIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+        <Field label="Position on the POS" hint="1 comes first"><Input type="number" min="0" value={f.sort_order} onChange={(e) => setF({ ...f, sort_order: e.target.value })} /></Field>
         <ErrorText>{error}</ErrorText>
         <SaveBar busy={busy} onCancel={onClose} />
         {category.id && <button type="button" disabled={busy} onClick={remove} className="text-[14px] text-left text-[var(--danger)]">Delete category</button>}

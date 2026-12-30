@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
 import { DataTable, ErrorText, Field, GoodText, Heading, Loading, Muted, PageIntro, SaveBar, Toggle, useLoad, useSave } from '@/components/ui/Kit'
 
-const nice = (t) => (t === 'pos' ? 'POS' : t[0].toUpperCase() + t.slice(1))
+const nice = (t) => (t === 'pos' ? 'POS machine' : t[0].toUpperCase() + t.slice(1))
 
 export default function PaymentTypes() {
   const { staff } = useAuth()
@@ -49,7 +49,7 @@ function BankForm({ settings, onDone }) {
   return (
     <form className="mt-9" onSubmit={async (e) => { e.preventDefault(); if (await save(() => patchSettings(staff.tenant_id, { bank_transfer: f }))) { setSaved(true); onDone() } }}>
       <Heading>Your account for transfers</Heading>
-      <p className="text-[14px] text-[var(--ink-text-muted)] mb-3">Shown to cashiers at the till and to online customers, so nobody has to type it out.</p>
+      <p className="text-[14px] text-[var(--ink-text-muted)] mb-3">Shown to cashiers at the POS and to online customers, so nobody has to type it out.</p>
       <div className="grid sm:grid-cols-3 gap-3"><Field label="Bank"><Input value={f.bank} onChange={on('bank')} /></Field><Field label="Account number"><Input value={f.number} onChange={on('number')} inputMode="numeric" pattern="[0-9]{10}" title="Ten digits" /></Field><Field label="Name on the account"><Input value={f.name} onChange={on('name')} /></Field></div>
       <ErrorText>{error}</ErrorText><SaveBar busy={busy} label={saved ? 'Saved' : 'Save'} />
     </form>

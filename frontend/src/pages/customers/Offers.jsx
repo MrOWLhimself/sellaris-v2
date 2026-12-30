@@ -22,7 +22,7 @@ export default function Offers() {
   const rows = (data || []).filter((v) => v.source === kind)
   return (
     <div>
-      <PageIntro action={boss && <div className="flex gap-2"><Button onClick={() => setBirthday(true)}>Birthday offer</Button><Button variant="primary" onClick={() => setEdit({})}>New code</Button></div>}>Customers give a code at the till or type it in your online shop, and the discount is taken off by itself. Any cashier can use one.</PageIntro>
+      <PageIntro action={boss && <div className="flex gap-2"><Button onClick={() => setBirthday(true)}>Birthday offer</Button><Button variant="primary" onClick={() => setEdit({})}>New code</Button></div>}>Customers give a code at the POS or type it in your online shop, and the discount is taken off by itself. Any cashier can use one.</PageIntro>
       <div className="flex gap-2 mb-4">{[['offer', 'Your codes'], ['birthday', 'Birthday codes']].map(([k, l]) => <Button key={k} size="sm" variant={kind === k ? 'primary' : 'secondary'} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</Button>)}</div>
       <ErrorText>{error}</ErrorText>
       {loading ? <Loading /> : <DataTable rows={rows} onRow={boss ? setEdit : undefined} empty={kind === 'offer' ? 'No codes yet.' : 'No birthday codes yet. Turn on the birthday offer, and add birthdays to your customers.'} columns={[

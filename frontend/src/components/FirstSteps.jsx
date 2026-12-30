@@ -14,8 +14,8 @@ export function FirstSteps() {
   const steps = [
     ...(d.hotel ? [[d.hotel.on, d.hotel.on ? 'HotelPass is connected' : 'Install HotelPass', 'Set up your rooms, photos and prices there. The front desk is free, and it stays connected to Sellaris.', '/hotel-setup', 'Set up the hotel'],
       [d.hotel.on && d.hotel.live && d.hotel.types > 0, d.hotel.live ? 'Guests can book online' : 'Open for bookings', 'Add your rooms, then press Go live on HotelPass.', '/hotel-setup', 'See what is left']] : []),
-    [d.items > 0, d.items > 0 ? `${d.items} ${d.items === 1 ? 'item' : 'items'} added` : 'Add what you sell', 'So the till has something to sell.', d.items > 0 ? '/inventory' : '/welcome', 'Add items'],
-    [d.sale, d.sale ? 'First sale made' : 'Make your first sale', till ? 'Sell one thing at the till, even a small one. You can void it after.' : 'Send a quotation, then turn it into an invoice.', till ? '/pos' : '/quotes', till ? 'Open the till' : 'Make a quotation'],
+    [d.items > 0, d.items > 0 ? `${d.items} ${d.items === 1 ? 'item' : 'items'} added` : 'Add what you sell', 'So the POS has something to sell.', d.items > 0 ? '/inventory' : '/welcome', 'Add items'],
+    [d.sale, d.sale ? 'First sale made' : 'Make your first sale', till ? 'Sell one thing at the POS, even a small one. You can void it after.' : 'Send a quotation, then turn it into an invoice.', till ? '/pos' : '/quotes', till ? 'Open the POS' : 'Make a quotation'],
     [d.staff, d.staff ? 'Your team is invited' : 'Invite your staff', 'Each person gets their own login, so you know who sold what.', '/staff', 'Invite someone'],
     [d.shared, d.shared ? 'Your QR code is out there' : 'Share your QR code', 'Put your page online, then print the code for your counter.', '/website', 'Get the code'],
   ]

@@ -58,7 +58,7 @@ export default function Labels() {
   const make = () => save(async () => {
     const used = new Set(all.map((x) => x.barcode))
     for (const x of missing) { let code; do code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 90000000 + 10000000); while (used.has(code)); used.add(code); await updateRow(x.table, x.id, { barcode: code }) }
-    await reload(); setSaid(missing.length === 1 ? 'Barcode made. The till can scan it now.' : `${missing.length} barcodes made. The till can scan them now.`)
+    await reload(); setSaid(missing.length === 1 ? 'Barcode made. The POS can scan it now.' : `${missing.length} barcodes made. The POS can scan them now.`)
   })
   const label = (x, i) => (x ? <Label key={i} {...{ x, kind, w, h }} business={staff.businessName} /> : <div key={i} style={{ width: `${w}mm`, height: `${h}mm` }} />)
   return (

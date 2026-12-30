@@ -38,7 +38,7 @@ export function ItemPicture({ name, value, onChange }) {
       </label>
       {shown && <div className="flex gap-4 mt-2.5 text-[14px] font-medium"><label className="text-[var(--brand)] cursor-pointer focus-within:underline">{busy ? 'Getting it ready…' : 'Change picture'}{pick()}</label><button type="button" className="text-[var(--danger)]" onClick={() => onChange({ file: null, image_url: null, representation_type: 'color' })}>Remove</button></div>}
       {error && <p role="alert" className="text-[14px] text-[var(--danger)] mt-2">{error}</p>}
-      {!shown && <fieldset className="mt-3"><legend className="text-[14px] text-[var(--ink-text-muted)] mb-2">Or show a colour on the till</legend>
+      {!shown && <fieldset className="mt-3"><legend className="text-[14px] text-[var(--ink-text-muted)] mb-2">Or show a colour on the POS</legend>
         <div className="flex flex-wrap gap-2">{COLOURS.map(([hex, label]) => <button key={hex} type="button" aria-label={label} aria-pressed={color === hex} onClick={() => onChange({ color: hex, representation_type: 'color' })} className={`w-7 h-7 rounded-full ${color === hex ? 'ring-2 ring-offset-2 ring-[var(--ink-text)]' : ''}`} style={{ backgroundColor: hex }} />)}</div></fieldset>}
     </div>
   )

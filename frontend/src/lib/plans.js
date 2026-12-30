@@ -21,7 +21,7 @@ export const withLocks = (staff, tabs) => tabs.map((t) => (lockedBy(staff, pageF
 
 export const people = (n) => (n == null ? 'You and any number of staff' : n === 0 ? 'Only you' : `You and ${n} staff`)
 export const stores = (n) => (n == null ? 'Any number of stores' : `${n} store${n === 1 ? '' : 's'}`)
-const FREE = ['Till and receipts, also without internet', 'Items and basic stock', 'Records and reports for 30 days', 'A website, QR code and online orders', 'Hotel front desk connection']
+const FREE = ['POS and receipts, also without internet', 'Items and basic stock', 'Records and reports for 30 days', 'A website, QR code and online orders', 'Hotel front desk connection']
 // What a plan adds to the one before it. Small tools share one line.
 export function adds(plan, before) {
   if (!before) return FREE

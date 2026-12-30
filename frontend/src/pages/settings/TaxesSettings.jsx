@@ -41,7 +41,7 @@ export default function TaxesSettings() {
         className="mb-2"
       />
       <p className="text-[13px] text-[var(--ink-text-faint)] mb-5">
-        Applied automatically at the till and used across all Finance reports and settlement math.
+        Applied automatically at the POS and used across all Finance reports and settlement math.
         Standard Nigerian VAT is 7.5%.
       </p>
       {error && <p className="text-[14px] text-[var(--danger)] mb-4">{error}</p>}

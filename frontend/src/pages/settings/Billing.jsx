@@ -15,13 +15,13 @@ import { TrialStart } from '@/components/TrialStart'
 import { DataTable, ErrorText, GoodText, Heading, Loading, Muted, Panel, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
 
 const SAY = {
-  paused: (s) => ['Your business is paused', `The till cannot make new sales. Reason: ${s.paused_reason} Everything you have recorded is safe. Contact Sellaris to reopen it.`],
+  paused: (s) => ['Your business is paused', `The POS cannot make new sales. Reason: ${s.paused_reason} Everything you have recorded is safe. Contact Sellaris to reopen it.`],
   open: () => ['You have free access', 'Every part of Sellaris is open to you and there is nothing to pay.'],
   trial: (s) => [`Your free trial runs until ${fmtDate(s.ends_at)}`, `You can use everything until then. ${s.paid_until ? `After that you go back to the plan you paid for, until ${fmtDate(s.paid_until)}.` : 'After that you go on with the Free plan, or choose a bigger one below.'} Nothing you recorded is lost.`],
   paid: (s) => [`${s.now} plan, paid until ${fmtDate(s.ends_at)}`, 'It does not renew by itself. We remind you here before it ends.'],
   grace: (s) => [`Your ${s.now} plan ended on ${fmtDate(s.ends_at)}`, 'Renew in the next few days, or you move to the Free plan. Nothing you recorded is lost.'],
   free: () => ['You are on the Free plan', 'It stays free for as long as you like. Choose a bigger plan when you need more.'],
-  ended: () => ['Your plan has ended', 'The till cannot make new sales. Everything you have recorded is safe and you can still see it.'],
+  ended: () => ['Your plan has ended', 'The POS cannot make new sales. Everything you have recorded is safe and you can still see it.'],
 }
 const step = 'w-10 h-10 grid place-items-center rounded-[var(--radius)] border border-[var(--line-strong)] disabled:opacity-40'
 

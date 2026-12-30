@@ -49,7 +49,7 @@ export const CORE_NAV_ITEMS = [
 // "pos" is technically optional too: a pure service/wholesale/B2B
 // business might run entirely on invoices, no till at all.
 export const MODULE_NAV_ITEMS = {
-  pos: { to: '/pos', icon: Calculator, label: 'Till', needs: ['sales'] },
+  pos: { to: '/pos', icon: Calculator, label: 'POS', needs: ['sales'] },
   bar_flow: { to: '/bar-flow', icon: ChefHat, label: 'Orders to make', short: 'Orders', needs: ['sales', 'bar', 'kitchen'] },
   serve: { to: '/serve', icon: ConciergeBell, label: 'Serve tables', short: 'Tables', when: servesTables },
   closing: { to: '/closing', icon: MoonStar, label: 'Closing', needs: ['sales', 'finance'], when: (s) => s.floor?.on },

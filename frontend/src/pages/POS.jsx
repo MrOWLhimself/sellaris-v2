@@ -17,6 +17,8 @@ import { hasTool } from '@/lib/tools'
 import { naira, whenText } from '@/lib/format'
 import { readWeightBarcode, saleTotals } from '@/lib/money'
 import { buildMenu } from '@/lib/menu'
+import { isUnder } from '@/lib/categories'
+import { CategoryBar } from '@/components/CategoryBar'
 import { listPrice } from '@/lib/prices'
 import { PrescriptionDialog } from '@/components/pos/PrescriptionDialog'
 import { queueSale, getAllQueuedSales, retrySale, removeSale } from '@/lib/offlineQueue'
@@ -48,7 +50,7 @@ async function loadTill(staff, branchId) {
   const extra = (tool, build) => (hasTool(staff, tool) ? getAll(build) : [])
   const [settings, categories, items, stock, groups, links, tables, units, parts, priceLists, listPrices] = await Promise.all([
     getSettings(tenantId),
-    get(supabase.from('categories').select('id, name, sort_order, station').eq('tenant_id', tenantId).order('sort_order')),
+    get(supabase.from('categories').select('id, name, sort_order, station, parent_id').eq('tenant_id', tenantId).order('sort_order')),
     getAll(() => supabase.from('items').select('id, name, price, low_stock_threshold, category_id, representation_type, color, image_url, sku, barcode, track_stock, is_active, parent_item_id, variant_label, prescription, directions')
       .eq('tenant_id', tenantId).is('archived_at', null).order('name').order('id')),
     getAll(() => supabase.from('item_stock').select('item_id, stock').eq('branch_id', branchId).order('item_id')),
@@ -78,7 +80,7 @@ export default function POS() {
   const [till, setTill] = useState(null)
   const [loadError, setLoadError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
-  const [category, setCategory] = useState('All')
+  const [category, setCategory] = useState(null)
   const [search, setSearch] = useState('')
   const [scanNote, setScanNote] = useState(null)
   const [online, setOnline] = useState(navigator.onLine)
@@ -239,9 +241,7 @@ export default function POS() {
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (q) return menu.filter((i) => [i, ...i.variants].some((x) => `${x.name} ${x.sku || ''} ${x.barcode || ''}`.toLowerCase().includes(q)))
-    if (category === 'All') return menu
-    const cat = till?.categories.find((c) => c.name === category)
-    return menu.filter((i) => i.category_id === cat?.id)
+    return category ? menu.filter((i) => isUnder(till?.categories || [], category, i.category_id)) : menu
   }, [search, menu, category, till])
 
   async function lookUpCustomer() {
@@ -379,9 +379,7 @@ export default function POS() {
         {scanNote && <p role="status" className={`text-[14px] mb-3 ${scanNote.bad ? 'text-[#FCA5A5]' : 'text-[#6EE7B7]'}`}>{scanNote.text}</p>}
 
         {!search.trim() && (
-          <div className="no-bar flex gap-2 overflow-x-auto pb-5">
-            {['All', ...till.categories.map((c) => c.name)].map((c) => <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)} className={chip(category === c)}>{c}</button>)}
-          </div>
+          <CategoryBar dark categories={till.categories} value={category} onChange={setCategory} chip={chip} />
         )}
         </div>
         <div className="flex-1 bg-[var(--ink)] rounded-t-[26px] md:rounded-t-[32px] p-4 pt-5 md:p-7">

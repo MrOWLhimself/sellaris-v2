@@ -50,7 +50,7 @@ function Prices({ data, onDone }) {
             </fieldset>
           ) })}
         </div>
-        <Muted className="block mb-6">Staff does not count the owner. A year costs ten months. When the Free plan is not offered, the till stops when a trial or a paid plan ends.</Muted>
+        <Muted className="block mb-6">Staff does not count the owner. A year costs ten months. When the Free plan is not offered, the POS stops when a trial or a paid plan ends.</Muted>
         <Heading>What each plan opens</Heading>
         <div className="overflow-x-auto -mx-5 px-5"><table className="w-full min-w-[560px] text-[14.5px]">
           <thead><tr className="border-b border-[var(--line)]"><th className="text-left font-semibold py-2.5">Part of Sellaris</th>{plans.map((p) => <th key={p.code} className="font-semibold px-2 w-[92px]">{p.name}</th>)}</tr></thead>

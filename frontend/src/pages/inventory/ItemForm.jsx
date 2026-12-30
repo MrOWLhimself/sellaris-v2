@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { guessStation } from '@/lib/floor'
+import { categoryOptions } from '@/components/CategoryBar'
 import { useAuth } from '@/context/AuthContext'
 import { get, rpc, updateRow } from '@/lib/api'
 import { ComboParts, MorePhotos, Packs } from '@/components/ItemExtras'
@@ -139,7 +140,7 @@ export function ItemForm({ item, variantsOf: children, categories, groups, items
           <div className="grid sm:grid-cols-2 gap-4">
             <Field label="Name" className="sm:col-span-2"><Input value={f.name} onChange={on('name')} required placeholder="What your staff and customers call it" /></Field>
             <Field label={variants.length ? 'Usual price' : 'Selling price'}><Input type="number" min="0" step="0.01" value={f.price} onChange={on('price')} required placeholder="₦" /></Field>
-            <Field label="Category"><Select value={f.category_id} onChange={on('category_id')}><option value="">No category</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="new">+ New category</option></Select></Field>
+            <Field label="Category"><Select value={f.category_id} onChange={on('category_id')}><option value="">No category</option>{categoryOptions(categories)}<option value="new">+ New category</option></Select></Field>
             {f.category_id === 'new' && <Field label="New category" className="sm:col-span-2"><Input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} required /></Field>}
             {!variants.length && <><Field label="SKU"><Input value={f.sku} onChange={on('sku')} placeholder="Optional" /></Field><Field label="Barcode">{code(f.barcode, (v) => setF((x) => ({ ...x, barcode: v })))}</Field></>}
             <Field label="Description" className="sm:col-span-2"><Input value={f.description} onChange={on('description')} placeholder="Shown on your public menu. Optional" /></Field>
@@ -177,7 +178,7 @@ export function ItemForm({ item, variantsOf: children, categories, groups, items
           </div>
         )}
         <div>
-          <ToggleRow title="Available for sale" desc="Shows on the till and your public menu." checked={active} onChange={setActive} />
+          <ToggleRow title="Available for sale" desc="Shows on the POS and your public menu." checked={active} onChange={setActive} />
           {!combo && <ToggleRow title="Track stock" desc="Turn off for things made to order." checked={f.track_stock} onChange={(v) => setF({ ...f, track_stock: v })} />}
           {f.track_stock && !combo && <Field label="Warn me when stock falls to" className="max-w-[220px] mt-3"><Input type="number" min="0" value={f.low_stock_threshold} onChange={on('low_stock_threshold')} /></Field>}
           {tool('appointments') && <><ToggleRow title="This is a service" desc="Customers can book it. Turn off stock tracking for services." checked={f.service} onChange={(v) => setF({ ...f, service: v, track_stock: v ? false : f.track_stock })} />
@@ -186,7 +187,7 @@ export function ItemForm({ item, variantsOf: children, categories, groups, items
           {tool('serials') && <><ToggleRow title="Record serial numbers" desc="The receipt asks for the serial number or IMEI of each piece sold." checked={f.track_serials} onChange={(v) => setF({ ...f, track_serials: v })} />{f.track_serials && <Field label="Warranty in months" hint="0 means no warranty." className="max-w-[220px] mt-3"><Input type="number" min="0" max="240" value={f.warranty_months} onChange={on('warranty_months')} /></Field>}</>}
         </div>
         {tool('pharmacy') && <div><Heading>Medicine details</Heading>
-          <ToggleRow title="Needs a prescription" desc="The till asks who wrote it before selling. It cannot be ordered on your website." checked={f.prescription} onChange={(prescription) => setF({ ...f, prescription })} />
+          <ToggleRow title="Needs a prescription" desc="The POS asks who wrote it before selling. It cannot be ordered on your website." checked={f.prescription} onChange={(prescription) => setF({ ...f, prescription })} />
           <div className="grid sm:grid-cols-[200px_1fr] gap-4 mt-3"><Field label="NAFDAC number"><Input value={f.reg_no} maxLength={40} onChange={on('reg_no')} placeholder="e.g. A4-1234" /></Field><Field label="Usual directions" hint="Printed on the medicine label. You can change them for each person."><Textarea rows={2} maxLength={300} value={f.directions} onChange={on('directions')} placeholder="e.g. Take 1 tablet twice a day after food" /></Field></div></div>}
         {item.id && <button type="button" onClick={archive} disabled={busy} className="justify-self-start text-[14px] font-medium text-[var(--danger)]">Remove item</button>}
         <div className="sticky bottom-0 -mx-5 -mb-5 md:-mx-6 md:-mb-6 px-5 md:px-6 py-4 bg-[var(--surface)] border-t border-[var(--line)] [&>div]:mt-0">

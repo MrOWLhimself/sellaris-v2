@@ -26,7 +26,7 @@ export default function Tables() {
   const canCode = data?.online.on && (!data.online.branch_id || data.online.branch_id === branch)
   return (
     <div className="max-w-[680px]">
-      <PageIntro action={<div className="flex gap-2">{tables.length > 0 && canCode && <Button onClick={() => setCodes(true)}>Table codes</Button>}<Button variant="primary" onClick={() => setEditing({})}>Add tables</Button></div>}>Tables show in the till, so staff can see which are free. {canCode ? 'Print the codes so guests can order from their phones.' : 'Switch on Online orders for this store to let guests order by scanning a code.'}</PageIntro>
+      <PageIntro action={<div className="flex gap-2">{tables.length > 0 && canCode && <Button onClick={() => setCodes(true)}>Table codes</Button>}<Button variant="primary" onClick={() => setEditing({})}>Add tables</Button></div>}>Tables show in the POS, so staff can see which are free. {canCode ? 'Print the codes so guests can order from their phones.' : 'Switch on Online orders for this store to let guests order by scanning a code.'}</PageIntro>
       {availableBranches.length > 1 && <Field label="Store" className="max-w-[280px] mb-4"><Select value={branch} onChange={(e) => setBranch(e.target.value)}>{availableBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>}
       <ErrorText>{error}</ErrorText>
       <DataTable rows={tables} onRow={setEditing} empty="No tables yet." columns={[{ label: 'Table', get: (t) => t.name }, { label: 'Area', get: (t) => t.area }, { label: 'Seats', right: true, get: (t) => t.seats || '—' }]} />

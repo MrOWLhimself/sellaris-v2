@@ -35,7 +35,7 @@ export default function ItemsList() {
         getAll(() => supabase.from('items_costed').select('id, name, description, price, cost, sku, barcode, category_id, is_active, track_stock, low_stock_threshold, representation_type, color, image_url, parent_item_id, variant_label, archived_at, track_expiry, track_serials, warranty_months, duration_min, commission_pct, prescription, reg_no, directions, photos, size_guide_id, categories(name)').eq('tenant_id', staff.tenant_id).order('name').order('id')),
         get(supabase.from('branches').select('id, name, is_warehouse').eq('tenant_id', staff.tenant_id).is('archived_at', null).order('is_warehouse', { ascending: false })),
         getAll(() => supabase.from('item_stock').select('item_id, branch_id, stock').eq('tenant_id', staff.tenant_id).order('item_id').order('branch_id')),
-        get(supabase.from('categories').select('id, name').eq('tenant_id', staff.tenant_id).order('name')),
+        get(supabase.from('categories').select('id, name, parent_id').eq('tenant_id', staff.tenant_id).order('sort_order').order('name')),
         get(supabase.from('modifier_groups').select('id, name').eq('tenant_id', staff.tenant_id).order('name')),
       ])
       const stockMap = {}

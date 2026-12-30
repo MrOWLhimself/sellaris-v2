@@ -14,7 +14,7 @@ const tabs = [
   { to: '/finance/reports', label: 'Sales summary', end: true }, { to: '/finance/reports/by-item', label: 'By item' }, { to: '/finance/reports/by-category', label: 'By category' },
   { to: '/finance/reports/by-employee', label: 'By employee' }, { to: '/finance/reports/by-payment-type', label: 'By payment type' }, { to: '/finance/reports/discounts', label: 'Discounts' }, { to: '/finance/reports/taxes', label: 'VAT' }, { to: '/finance/reports/by-store', label: 'Profit by store' },
 ]
-const METHODS = { pos: 'POS', loyalty: 'Points', online: 'Online', wallet: 'Wallet', 'gift card': 'Gift card' }
+const METHODS = { pos: 'POS machine', loyalty: 'Points', online: 'Online', wallet: 'Wallet', 'gift card': 'Gift card' }
 
 const QUICK = () => { const d = daysAgo(0); const month = `${d.slice(0, 8)}01`; const lastEnd = addDays(month, -1); return [['Today', d, d], ['Yesterday', daysAgo(1), daysAgo(1)], ['7 days', daysAgo(6), d], ['30 days', daysAgo(29), d], ['This month', month, d], ['Last month', `${lastEnd.slice(0, 8)}01`, lastEnd], ['This year', `${d.slice(0, 4)}-01-01`, d]] }
 

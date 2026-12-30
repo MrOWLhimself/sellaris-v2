@@ -7,6 +7,8 @@ import { deviceKey } from '@/lib/floor'
 import { isNetworkError } from '@/lib/errors'
 import { naira } from '@/lib/format'
 import { buildMenu } from '@/lib/menu'
+import { isUnder } from '@/lib/categories'
+import { CategoryBar } from '@/components/CategoryBar'
 import { queueSale } from '@/lib/offlineQueue'
 import { ItemOptions } from '@/components/pos/ItemOptions'
 import { AllergyField, AllergyNote } from '@/components/OrderNotes'
@@ -51,9 +53,9 @@ export default function OrderPad() {
   if (!raw) return <Loading />
   const inCart = (itemId) => cart.filter((l) => l.item_id === itemId).reduce((s, l) => s + l.qty, 0)
   const soldOut = (i) => (i.hasVariants ? i.variants.every(soldOut) : i.track_stock !== false && Number(i.stock) - inCart(i.id) <= 0)
-  const cats = raw.categories.filter((c) => menu.some((i) => i.category_id === c.id))
+  const cats = raw.categories.filter((c) => menu.some((i) => isUnder(raw.categories, c.id, i.category_id)))
   const q = search.trim().toLowerCase()
-  const shown = menu.filter((i) => (q ? [i, ...i.variants].some((x) => x.name.toLowerCase().includes(q)) : !category || i.category_id === category))
+  const shown = menu.filter((i) => (q ? [i, ...i.variants].some((x) => x.name.toLowerCase().includes(q)) : isUnder(raw.categories, category, i.category_id)))
   const total = cart.reduce((s, l) => s + l.price * l.qty, 0); const count = cart.reduce((s, l) => s + l.qty, 0)
 
   function add({ item, qty = 1, modifiers = [], note = '', price = Number(item.price) }) {
@@ -82,7 +84,7 @@ export default function OrderPad() {
     <div className="pb-20">
       <div className="flex items-center justify-between gap-3 mb-3"><h1 className="font-display text-[20px] font-semibold">{label}</h1><Button variant="ghost" className="h-11" onClick={() => navigate(id ? `/serve/bill/${id}` : '/serve')}>Back</Button></div>
       <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the menu" aria-label="Search the menu" className="h-12 text-[16px] mb-3" />
-      {!q && <div className="no-bar flex gap-2 overflow-x-auto pb-3 -mx-4 px-4"><button className={chip(!category)} aria-pressed={!category} onClick={() => setCategory(null)}>All</button>{cats.map((c) => <button key={c.id} className={chip(category === c.id)} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>{c.name}</button>)}</div>}
+      {!q && <CategoryBar categories={cats} value={category} onChange={setCategory} chip={chip} className="-mx-4 px-4" />}
       {!shown.length && <p className="text-[15px] text-[var(--ink-text-muted)] py-6">Nothing matches.</p>}
       <ul className="panel px-4 divide-y divide-[var(--line)]">{shown.map((i) => {
         const out = soldOut(i); const n = i.hasVariants ? i.variants.reduce((s, v) => s + inCart(v.id), 0) : inCart(i.id); const prices = i.variants.map((v) => v.price)

@@ -29,7 +29,7 @@ function PlanNotice({ staff }) {
     return () => { live = false }
   }, [staff.tenant_id, pathname])
   const notice = sub?.notice && <div className="no-print text-[14px] px-4 md:px-8 py-2.5 bg-[var(--info-bg)] text-[var(--info)]">{sub.notice}</div>
-  if (sub?.state === 'paused') return <>{notice}<div role="alert" className="no-print text-[14px] px-4 md:px-8 py-2.5 bg-[var(--danger-bg)] text-[var(--danger)]">Sellaris has paused this business, so the till cannot make new sales. Reason: {sub.paused_reason}</div></>
+  if (sub?.state === 'paused') return <>{notice}<div role="alert" className="no-print text-[14px] px-4 md:px-8 py-2.5 bg-[var(--danger-bg)] text-[var(--danger)]">Sellaris has paused this business, so the POS cannot make new sales. Reason: {sub.paused_reason}</div></>
   const soon = sub && ['trial', 'paid'].includes(sub.state) && new Date(sub.ends_at) - Date.now() < 5 * 86400000
   const over = sub?.state === 'free' && (sub.stores > sub.branch_limit || (sub.staff_limit != null && sub.staff > sub.staff_limit))
   if (sub?.can_trial && sub.state === 'free' && !over && pathname === '/' && isOwner(staff)) return <>{notice}<div className="no-print text-[14px] px-4 md:px-8 py-2.5 bg-[var(--info-bg)] text-[var(--info)]">You are on the Free plan. You can open every part of Sellaris free for {sub.trial_days} days. <NavLink to="/settings/billing" className="underline font-semibold">See how</NavLink></div></>
@@ -37,7 +37,7 @@ function PlanNotice({ staff }) {
   const bad = !soon && !over
   return (
     <>{notice}<div className={`no-print text-[14px] px-4 md:px-8 py-2.5 ${bad ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--warning-bg)] text-[var(--warning)]'}`}>
-      {soon ? `Your ${sub.state === 'trial' ? 'free trial' : 'plan'} ends on ${fmtDate(sub.ends_at)}. ${sub.state === 'trial' && sub.paid_until ? 'After that you go back to the plan you paid for. ' : 'After that you are on the Free plan. '}` : over ? `The Free plan covers ${stores(sub.branch_limit)}, the owner and ${sub.staff_limit} staff. Your other stores and staff cannot make new sales. ` : sub.state === 'grace' ? `Your plan ended on ${fmtDate(sub.ends_at)}. In a few days you move to the Free plan. ` : 'Your Sellaris plan has ended, so the till cannot make new sales. '}
+      {soon ? `Your ${sub.state === 'trial' ? 'free trial' : 'plan'} ends on ${fmtDate(sub.ends_at)}. ${sub.state === 'trial' && sub.paid_until ? 'After that you go back to the plan you paid for. ' : 'After that you are on the Free plan. '}` : over ? `The Free plan covers ${stores(sub.branch_limit)}, the owner and ${sub.staff_limit} staff. Your other stores and staff cannot make new sales. ` : sub.state === 'grace' ? `Your plan ended on ${fmtDate(sub.ends_at)}. In a few days you move to the Free plan. ` : 'Your Sellaris plan has ended, so the POS cannot make new sales. '}
       {can(staff, 'settings') ? <NavLink to="/settings/billing" className="underline">{sub.state === 'trial' || over ? 'Choose a plan' : 'Renew now'}</NavLink> : 'Tell the owner.'}
     </div></>
   )
@@ -120,7 +120,7 @@ export function AppShell() {
           </div>
         )}
         {isOnline && pending > 0 && <div className="bg-[var(--info-bg)] text-[var(--info)] text-[14px] px-4 md:px-8 py-2.5">Sending {pending} offline sale{pending > 1 ? 's' : ''}…</div>}
-        {failedCount > 0 && <div className="bg-[var(--danger-bg)] text-[var(--danger)] text-[14px] px-4 md:px-8 py-2.5">{failedCount} offline sale{failedCount > 1 ? 's' : ''} could not be sent yet. We keep trying. Open the till to see why.</div>}
+        {failedCount > 0 && <div className="bg-[var(--danger-bg)] text-[var(--danger)] text-[14px] px-4 md:px-8 py-2.5">{failedCount} offline sale{failedCount > 1 ? 's' : ''} could not be sent yet. We keep trying. Open the POS to see why.</div>}
         <main className="work flex-1 min-w-0"><div className="max-w-[1440px]"><PlanGate outer><PageGuard /></PlanGate></div></main>
         <AlertStack floating />
       </div>

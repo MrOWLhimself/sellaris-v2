@@ -68,7 +68,7 @@ export default function Dashboard() {
         {sells ? (
           <div className={`grid gap-x-7 gap-y-10 items-start ${low ? 'xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]' : ''}`}>
             <section className="min-w-0"><Heading>Latest sales</Heading>
-              <DataTable rows={data.recent} onRow={() => navigate('/receipts')} empty="No sales yet. Make your first one at the till." columns={[
+              <DataTable rows={data.recent} onRow={() => navigate('/receipts')} empty="No sales yet. Make your first one at the POS." columns={[
                 { label: 'Receipt', get: (r) => <>#{r.receipt_no}{r.table_label && <Muted> {r.table_label}</Muted>}</> }, { label: 'Time', get: (r) => fmtTime(r.opened_at) },
                 { label: 'Status', get: (r) => <Badge tone={STATUS[r.status]?.[1]}>{STATUS[r.status]?.[0] || r.status}</Badge> }, { label: 'Total', right: true, get: (r) => <span className="font-semibold">{naira(r.total)}</span> },
               ]} /></section>

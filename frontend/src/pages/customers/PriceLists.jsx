@@ -23,7 +23,7 @@ export default function PriceLists() {
   const edit = can(staff, 'inventory')
   return (
     <div>
-      <PageIntro action={edit && <Button variant="primary" onClick={() => setOpen({})}>Add price list</Button>}>Give shops and regular buyers their own prices. Choose a list on a customer, and the till uses it when you enter their phone number.</PageIntro>
+      <PageIntro action={edit && <Button variant="primary" onClick={() => setOpen({})}>Add price list</Button>}>Give shops and regular buyers their own prices. Choose a list on a customer, and the POS uses it when you enter their phone number.</PageIntro>
       <ErrorText>{error}</ErrorText>
       {loading && !data ? <Loading /> : data && <DataTable rows={data.lists} onRow={edit ? setOpen : undefined} empty="No price lists yet. A good first one is “Wholesale”, with 10% off everything." columns={[{ label: 'Name', get: (l) => l.name }, { label: 'Off everything', right: true, get: (l) => (Number(l.percent_off) > 0 ? `${Number(l.percent_off)}%` : 'Nothing') }, { label: 'Own prices', right: true, get: (l) => data.prices.filter((p) => p.list_id === l.id).length }, { label: 'Customers', right: true, get: (l) => data.count(l.id) }]} />}
       {open && data && <ListForm list={open} data={data} onClose={() => setOpen(null)} onDone={() => { setOpen(null); reload() }} />}

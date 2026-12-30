@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/Input'
 import { DataTable, ErrorText, Field, Loading, Modal, PageIntro, SaveBar, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
 
 const RIGHTS = [
-  ['sales', 'Sell', 'Use the till, open tickets, receipts and online orders.'],
+  ['sales', 'Sell', 'Use the POS, open tickets, receipts and online orders.'],
   ['customers', 'Customers', 'See the customer list, what each one owes, gift cards and offers.'],
   ['bookings', 'Bookings', 'Appointments, rooms and table reservations for everyone.', ['appointments', 'rooms', 'reservations', 'hotelpass']],
   ['own_bookings', 'Their own bookings', 'See only the customers booked with them. No prices or phone numbers.', ['appointments']],

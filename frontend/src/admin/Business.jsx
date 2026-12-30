@@ -62,7 +62,7 @@ function Pause({ b, busy, error, run, onClose }) {
   return (
     <Modal title={`Pause ${b.name}`} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); run(() => rpc('admin_pause_business', { p_tenant_id: b.id, p_pause: true, p_reason: reason })) }}>
-        <p className="text-[14px] mb-4">Their till stops making new sales straight away. They can still sign in and see their records. Nothing is deleted.</p>
+        <p className="text-[14px] mb-4">Their POS stops making new sales straight away. They can still sign in and see their records. Nothing is deleted.</p>
         <Field label="Reason (the business will see this)"><Input value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus /></Field>
         <div className="mt-4"><ErrorText>{error}</ErrorText></div><SaveBar busy={busy} label="Pause business" busyLabel="Pausing…" danger onCancel={onClose} />
       </form>

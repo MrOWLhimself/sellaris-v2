@@ -29,7 +29,7 @@ export default function Prescriptions() {
   const next = async () => { try { const r = await load(q.trim(), rows.length); setRows([...rows, ...r]); setMore(r.length === 50) } catch (e) { setError(e.message) } }
   return (
     <div>
-      <Stage title="Prescriptions" note="Written down at the till each time you sell a medicine that needs one." />
+      <Stage title="Prescriptions" note="Written down at the POS each time you sell a medicine that needs one." />
       <Input className="max-w-[340px] mb-4" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search prescriptions" placeholder="Patient, doctor, medicine or number" />
       <ErrorText>{error}</ErrorText>
       {!rows ? !error && <Loading /> : <DataTable rows={rows} onRow={setOpen} empty={q ? 'Nothing matches.' : 'No prescriptions yet. Open a medicine in Inventory and turn on “Needs a prescription”.'} columns={[

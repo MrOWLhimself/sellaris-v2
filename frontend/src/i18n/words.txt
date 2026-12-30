@@ -18,7 +18,7 @@ My work | My work | Iṣẹ́ mi | Aikina | Ọrụ m
 Customers | Customers | Àwọn oníbàárà | Abokan ciniki | Ndị ahịa
 Staff | Workers | Àwọn òṣìṣẹ́ | Ma’aikata | Ndị ọrụ
 Settings | Settings | Ètò | Saituna | Ntọala
-Till | Till | Ibi ìtajà | Sayarwa | Ire ahịa
+POS | POS | POS | POS | POS
 Orders to make | Orders to make | Àṣẹ tí a máa ṣe | Odar da za a yi | Ọda a ga-eme
 Orders | Orders | Àṣẹ | Odar | Ọda
 Serve tables | Serve tables | Dá tábìlì lóhùn | Kula da tebura | Lekọta tebụl

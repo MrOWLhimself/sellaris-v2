@@ -23,7 +23,7 @@ function Form({ data, tenantId }) {
   }
   return (
     <form onSubmit={submit} className="max-w-[460px] grid gap-4">
-      <PageIntro>Customers earn points when a sale is attached to their name, and can spend them at the till.</PageIntro>
+      <PageIntro>Customers earn points when a sale is attached to their name, and can spend them at the POS.</PageIntro>
       <Field label="Points for every ₦100 spent"><Input type="number" step="0.1" min="0" max="100" value={pct} onChange={(e) => { setPct(e.target.value); setSaved(false) }} required /></Field>
       <Field label="What one point is worth (₦)"><Input type="number" step="0.01" min="0" value={value} onChange={(e) => { setValue(e.target.value); setSaved(false) }} required /></Field>
       <p className="text-[14px] text-[var(--ink-text-muted)]">A customer who spends ₦10,000 earns {Math.round(100 * Number(pct)) } points, worth {naira(100 * Number(pct) * Number(value))}. Use 0 points to turn this off.</p>
