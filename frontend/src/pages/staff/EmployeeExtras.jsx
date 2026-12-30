@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { get, updateRow } from '@/lib/api'
 import { openPrivate, privateLink, uploadPrivate } from '@/lib/actions'
+import { lockedBy } from '@/lib/plans'
 import { fmtDate, today } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
@@ -43,9 +44,9 @@ export function EmployeeExtras({ employee }) {
       <Heading>Documents</Heading>
       {data?.files.length > 0 && <ul className="divide-y divide-[var(--line)] text-[14px] mb-3">{data.files.map((f) => <li key={f.id} className="py-2 flex justify-between gap-3"><button className="text-[var(--brand)]" onClick={() => save(() => openPrivate(`${staff.tenant_id}/${folder}/${f.name}`))}>{niceName(f.name)}</button><span className="flex gap-3"><Muted>{fmtDate(f.created_at)}</Muted><button disabled={busy} onClick={() => removeDoc(f)} className="text-[var(--danger)]">Delete</button></span></li>)}</ul>}
       <div className="flex gap-2 items-center mb-6"><Input aria-label="Document name" value={docName} onChange={(e) => setDocName(e.target.value)} placeholder="e.g. ID card, contract, certificate" className="max-w-[280px]" /><label className={chooser}>{busy ? 'Saving…' : 'Choose file'}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={busy} onChange={addDoc} /></label></div>
-      <div className="flex justify-between items-center mb-3"><Heading className="mb-0!">Reviews</Heading>{!review && <Button size="sm" onClick={() => setReview({ day: today(), rating: 3, good: '', improve: '', goals: '', shared: false })}>Write a review</Button>}</div>
+      <div className="flex justify-between items-center mb-3"><Heading className="mb-0!">Reviews</Heading>{!review && !lockedBy(staff, 'staff_work') && <Button size="sm" onClick={() => setReview({ day: today(), rating: 3, good: '', improve: '', goals: '', shared: false })}>Write a review</Button>}</div>
       {review && <ReviewForm start={review} employee={employee} onClose={() => setReview(null)} onDone={() => { setReview(null); reload() }} />}
-      {data?.reviews.length === 0 && !review && <Muted>No reviews yet.</Muted>}
+      {data?.reviews.length === 0 && !review && <Muted>{lockedBy(staff, 'staff_work') ? `Reviews come with the ${lockedBy(staff, 'staff_work')} plan.` : 'No reviews yet.'}</Muted>}
       <ul className="divide-y divide-[var(--line)] text-[14px]">{data?.reviews.map((r) => <li key={r.id} className="py-2.5"><Review r={r} /><Muted>{r.by?.name ? `By ${r.by.name}. ` : ''}{r.shared ? 'They can see this.' : 'Only payroll can see this.'} <button className="text-[var(--brand)]" onClick={() => setReview(r)}>Change</button></Muted></li>)}</ul>
     </div>
   )

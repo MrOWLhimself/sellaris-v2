@@ -19,7 +19,7 @@ export default function Plans() {
   )
 }
 
-const NUMBERS = ['price', 'branch_limit', 'staff_limit', 'store_price', 'site_price']
+const NUMBERS = ['price', 'branch_limit', 'staff_limit', 'store_price', 'payroll_price', 'site_price', 'site_setup']
 function Prices({ data, onDone }) {
   const { busy, error, save } = useSave()
   const [saved, setSaved] = useState(false)
@@ -29,7 +29,7 @@ function Prices({ data, onDone }) {
   const tick = (i, key) => set(i, 'features', plans[i].features.includes(key) ? plans[i].features.filter((k) => k !== key) : [...plans[i].features, key])
   async function submit(e) {
     e.preventDefault()
-    if (s.enforce && !data.settings.enforce && !window.confirm(`Start charging? Every business without free access gets a full trial of ${s.trial_days} days from today. After that they use the Free plan until they pay.`)) return
+    if (s.enforce && !data.settings.enforce && !window.confirm(`Start charging? Every business here now without free access gets its ${s.trial_days} days of everything from today. After that they use the Free plan until they pay. Businesses that join later start on Free, and their owner starts the trial.`)) return
     const p_plans = plans.map((p) => ({ ...p, ...Object.fromEntries(NUMBERS.map((k) => [k, p[k] === '' ? null : Number(p[k])])) }))
     const ok = await save(() => rpc('admin_save_billing', { p_enforce: s.enforce, p_trial_days: Number(s.trial_days), p_grace_days: Number(s.grace_days), p_plans }))
     setSaved(ok); if (ok) onDone()
@@ -45,7 +45,7 @@ function Prices({ data, onDone }) {
               <Field label="Plan name"><Input value={p.name} onChange={(e) => set(i, 'name', e.target.value)} required /></Field>
               {free ? <Field label="Price a month"><Input value="Free" disabled readOnly /></Field> : number(i, 'price', 'Price a month (₦)', { min: 100, required: true })}
               <div className="grid grid-cols-2 gap-3">{number(i, 'branch_limit', 'Stores', { placeholder: 'No limit' })}{number(i, 'staff_limit', 'Staff', { min: 0, placeholder: 'No limit' })}</div>
-              {!free && <div className="grid grid-cols-2 gap-3">{number(i, 'store_price', 'Extra store (₦)', { placeholder: 'Not sold' })}{number(i, 'site_price', 'Premium site (₦)', { placeholder: 'Not sold' })}</div>}
+              {!free && <div className="grid grid-cols-2 gap-3">{number(i, 'store_price', 'Extra store (₦)', { placeholder: 'Not sold' })}{number(i, 'payroll_price', 'Payroll (₦)', { placeholder: 'Not sold' })}{number(i, 'site_price', 'Premium site (₦)', { placeholder: 'Not sold' })}{number(i, 'site_setup', 'Site set-up, once (₦)', { placeholder: 'None' })}</div>}
               <label className="text-[14px] flex gap-2 items-center"><input type="checkbox" className="w-4 h-4 accent-[var(--brand)]" checked={p.active} onChange={(e) => set(i, 'active', e.target.checked)} />Offer this plan</label>
             </fieldset>
           ) })}

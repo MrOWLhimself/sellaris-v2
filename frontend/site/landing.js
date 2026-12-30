@@ -141,7 +141,8 @@ fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/price_list`, { method: '
     el.querySelector('[data-who]').textContent = `${p.stores == null ? 'Any number of stores' : `${p.stores} store${p.stores > 1 ? 's' : ''}`}. You and ${p.staff == null ? 'any number of' : p.staff} staff.`
   })
   document.querySelectorAll('[data-extra]').forEach((el) => {
-    const v = el.dataset.extra === 'site' ? d.plans.find((p) => p.site_price)?.site_price : d.plans.find((p) => p.code === el.dataset.extra)?.store_price
+    const field = { site: 'site_price', setup: 'site_setup', payroll: 'payroll_price' }[el.dataset.extra]
+    const v = field ? d.plans.find((p) => p[field])?.[field] : d.plans.find((p) => p.code === el.dataset.extra)?.store_price
     if (v) el.textContent = naira(v)
   })
 }).catch(() => {})

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Menu } from 'lucide-react'
+import { lockedBy } from '@/lib/plans'
 import { useAuth } from '@/context/AuthContext'
 import { useFloor } from '@/context/FloorContext'
 import { useOfflineSync } from '@/hooks/useOfflineSync'
@@ -58,7 +59,7 @@ export function FloorShell() {
               {servesTables(staff) && <NavLink to="/serve" className={row}>Tables</NavLink>}
               {books && <NavLink to="/my-bookings" className={row}>My bookings</NavLink>}
               {makes && <NavLink to="/bar-flow" className={row}>Orders to make</NavLink>}
-              <NavLink to="/my-work" className={row}>Clock in, leave and pay</NavLink>
+              <NavLink to="/my-work" className={row}>{lockedBy(staff, 'team') ? 'My work' : 'Clock in, leave and pay'}</NavLink>
               <NavLink to="/approvals" className={row}>My requests</NavLink>
               <div className="px-4 py-2.5"><LanguagePicker /></div>
               {shared && <button type="button" className={row} onClick={lock}>Switch person</button>}

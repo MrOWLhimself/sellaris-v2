@@ -199,7 +199,7 @@ export default function Login() {
         <Button variant="primary" size="lg" className="w-full" disabled={busy} type="submit">{busy ? 'Signing in…' : 'Sign in'}</Button>
       </form>
       {pinProfiles?.length > 0 && <Button size="lg" className="w-full mt-3" onClick={() => { setShowEmailForm(false); setNewPin(false) }}>Use a name and PIN</Button>}
-      <p className="text-[14px] text-[var(--ink-text-muted)] mt-7 pt-6 border-t border-[var(--line)]">New to Sellaris? <Link to="/signup" className="font-semibold text-[var(--brand)]">Start your free trial</Link></p>
+      <p className="text-[14px] text-[var(--ink-text-muted)] mt-7 pt-6 border-t border-[var(--line)]">New to Sellaris? <Link to="/signup" className="font-semibold text-[var(--brand)]">Start free</Link></p>
     </AuthShell>
   )
 }

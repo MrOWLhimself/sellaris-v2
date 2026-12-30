@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import { Paperclip } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { get, rpc, updateRow } from '@/lib/api'
-import { openPrivate, WAITING } from '@/lib/actions'
+import { openPrivate, uploadPrivate, WAITING } from '@/lib/actions'
 import { fmtDate, naira, today } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
@@ -23,7 +24,7 @@ export default function Expenses() {
     const t = staff.tenant_id
     const [categories, expenses, repeats, owed] = await Promise.all([
       get(supabase.from('expense_categories').select('id, name').eq('tenant_id', t).order('name')),
-      get(supabase.from('expenses').select('*, expense_categories(name), suppliers(name), claimant:staff!expenses_paid_by_staff_fkey(name)').eq('tenant_id', t).order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(200)),
+      get(supabase.from('expenses').select('*, expense_categories(name), suppliers(name), jobs(number, title), claimant:staff!expenses_paid_by_staff_fkey(name)').eq('tenant_id', t).order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(200)),
       get(supabase.from('recurring_expenses').select('*').eq('tenant_id', t).order('next_on')),
       get(supabase.from('expenses').select('id, amount').eq('tenant_id', t).not('paid_by_staff', 'is', null).is('repaid_on', null)),
     ])
@@ -45,7 +46,8 @@ export default function Expenses() {
       {owed.length > 0 && <p className="text-[14px] mb-4">You owe staff {naira(owed.reduce((s, e) => s + Number(e.amount), 0))} for things they paid for. Open an expense marked “Owed to” to pay it back.</p>}
       <DataTable rows={expenses} onRow={setEditing} empty="No expenses recorded yet." columns={[
         { label: 'Expense', get: (e) => e.expense_categories?.name || 'Other' },
-        { label: 'Details', get: (e) => <>{e.description || '—'}{e.suppliers && <Muted className="block">{e.suppliers.name}</Muted>}</> },
+        { label: 'Details', get: (e) => <>{e.description || '—'}{e.suppliers && <Muted className="block">{e.suppliers.name}</Muted>}{e.jobs && <Muted className="block">Job {e.jobs.number}, {e.jobs.title}</Muted>}</> },
+        { label: 'Receipt', get: (e) => (e.receipt_path ? <span className="inline-flex items-center gap-1.5 text-[14px]"><Paperclip size={15} aria-hidden="true" />Attached</span> : <Muted>None</Muted>) },
         { label: 'Date', get: (e) => fmtDate(e.expense_date) },
         { label: 'Paid by', get: (e) => (e.paid_by_staff ? <Badge tone={e.repaid_on ? 'success' : 'warning'}>{e.repaid_on ? `Paid back to ${e.claimant?.name}` : `Owed to ${e.claimant?.name}`}</Badge> : <span className="capitalize">{e.method}</span>) },
         { label: 'Amount', right: true, get: (e) => naira(e.amount) },
@@ -109,6 +111,7 @@ function EditExpense({ expense, categories, onClose, onDone }) {
     category_id: expense.category_id || categories[0]?.id || '', amount: expense.amount || '', expense_date: expense.expense_date || today(), method: expense.method || 'cash', description: expense.description || '',
   })
   const [newCategory, setNewCategory] = useState('')
+  const [file, setFile] = useState(null)
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function submit(e) {
     e.preventDefault()
@@ -119,6 +122,7 @@ function EditExpense({ expense, categories, onClose, onDone }) {
         setF((x) => ({ ...x, category_id }))
       }
       const row = { ...f, category_id, amount: Number(f.amount) }
+      if (file) row.receipt_path = await uploadPrivate(staff, 'claims', file)
       await updateRow('expenses', expense.id, row)
     })
     if (ok) onDone()
@@ -138,6 +142,7 @@ function EditExpense({ expense, categories, onClose, onDone }) {
         <Field label="Date"><Input type="date" max={today()} value={f.expense_date} onChange={on('expense_date')} required /></Field>
         {!expense.paid_by_staff && <Field label="Paid by"><Select value={f.method} onChange={on('method')}><option value="cash">Cash</option><option value="transfer">Transfer</option><option value="card">Card</option></Select></Field>}
         <Field label="Details" className="col-span-2"><Input value={f.description} onChange={on('description')} placeholder="Optional" /></Field>
+        {!expense.receipt_path && <Field label="Photo or PDF of the receipt" className="col-span-2" hint="Once it is saved it stays with this expense."><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFile(e.target.files[0] || null)} className="text-[14px]" /></Field>}
         <div className="col-span-2"><ErrorText>{error}</ErrorText>
           <SaveBar busy={busy} onCancel={onClose} />
           {!expense.repaid_on && <button type="button" onClick={remove} className="text-[14px] text-[var(--danger)]">Delete expense</button>}</div>

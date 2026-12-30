@@ -7,7 +7,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { useOfflineSync } from '@/hooks/useOfflineSync'
 import { Badge } from '@/components/ui/Badge'
-import { can } from '@/lib/permissions'
+import { can, isOwner } from '@/lib/permissions'
 import { stores } from '@/lib/plans'
 import { Bell } from '@/components/layout/Bell'
 import { Logo } from '@/components/ui/Logo'
@@ -31,11 +31,12 @@ function PlanNotice({ staff }) {
   if (sub?.state === 'paused') return <>{notice}<div role="alert" className="no-print text-[14px] px-4 md:px-8 py-2.5 bg-[var(--danger-bg)] text-[var(--danger)]">Sellaris has paused this business, so the till cannot make new sales. Reason: {sub.paused_reason}</div></>
   const soon = sub && ['trial', 'paid'].includes(sub.state) && new Date(sub.ends_at) - Date.now() < 5 * 86400000
   const over = sub?.state === 'free' && (sub.stores > sub.branch_limit || (sub.staff_limit != null && sub.staff > sub.staff_limit))
+  if (sub?.can_trial && sub.state === 'free' && !over && pathname === '/' && isOwner(staff)) return <>{notice}<div className="no-print text-[14px] px-4 md:px-8 py-2.5 bg-[var(--info-bg)] text-[var(--info)]">You are on the Free plan. You can open every part of Sellaris free for {sub.trial_days} days. <NavLink to="/settings/billing" className="underline font-semibold">See how</NavLink></div></>
   if (!sub || !(soon || over || ['grace', 'ended'].includes(sub.state)) || (soon && !can(staff, 'settings'))) return notice || null
   const bad = !soon && !over
   return (
     <>{notice}<div className={`no-print text-[14px] px-4 md:px-8 py-2.5 ${bad ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--warning-bg)] text-[var(--warning)]'}`}>
-      {soon ? `Your ${sub.state === 'trial' ? 'free trial' : 'plan'} ends on ${fmtDate(sub.ends_at)}. After that you are on the Free plan. ` : over ? `The Free plan covers ${stores(sub.branch_limit)}, the owner and ${sub.staff_limit} staff. Your other stores and staff cannot make new sales. ` : sub.state === 'grace' ? `Your plan ended on ${fmtDate(sub.ends_at)}. In a few days you move to the Free plan. ` : 'Your Sellaris plan has ended, so the till cannot make new sales. '}
+      {soon ? `Your ${sub.state === 'trial' ? 'free trial' : 'plan'} ends on ${fmtDate(sub.ends_at)}. ${sub.state === 'trial' && sub.paid_until ? 'After that you go back to the plan you paid for. ' : 'After that you are on the Free plan. '}` : over ? `The Free plan covers ${stores(sub.branch_limit)}, the owner and ${sub.staff_limit} staff. Your other stores and staff cannot make new sales. ` : sub.state === 'grace' ? `Your plan ended on ${fmtDate(sub.ends_at)}. In a few days you move to the Free plan. ` : 'Your Sellaris plan has ended, so the till cannot make new sales. '}
       {can(staff, 'settings') ? <NavLink to="/settings/billing" className="underline">{sub.state === 'trial' || over ? 'Choose a plan' : 'Renew now'}</NavLink> : 'Tell the owner.'}
     </div></>
   )

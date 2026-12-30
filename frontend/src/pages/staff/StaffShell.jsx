@@ -13,6 +13,8 @@ const tabs = [
   { to: '/staff/departments', label: 'Departments', needs: ['payroll'] },
   { to: '/staff/time', label: 'Hours', needs: ['staff', 'payroll'] },
   { to: '/staff/timetable', label: 'Timetable', needs: ['staff', 'payroll'], tool: 'rosters' },
+  { to: '/staff/tasks', label: 'Tasks', needs: ['staff', 'payroll'] },
+  { to: '/staff/queries', label: 'Queries', needs: ['staff', 'payroll'] },
   { to: '/staff/hiring', label: 'Hiring', needs: ['staff', 'payroll'], tool: 'hiring' },
   { to: '/staff/leave', label: 'Leave', needs: ['staff', 'payroll'] },
   { to: '/staff/payroll', label: 'Payroll', needs: ['payroll'] },

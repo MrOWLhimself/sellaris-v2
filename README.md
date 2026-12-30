@@ -141,9 +141,12 @@ exactly and then go further with the cost data Loyverse can't show
 
 | Plan | Price | Branches | Staff | Key features |
 |---|---|---|---|---|
-| Solo | ₦3,000/mo | 1 | 2 | Full offline POS, inventory, online menu, WhatsApp receipts |
-| Business | ₦8,500/mo | 3 | 15 | + Bar/lounge mode, GRN, staff debt, P&L + VAT |
-| Pro | ₦22,000/mo | Unlimited | Unlimited | + Full HR/payroll, pension/NSITF, bank reconciliation, FIRS exports, API |
+| Free | ₦0 | 1 | 1 | Offline till, items, basic stock, 30 days of reports, website, online orders, hotel link |
+| Solo | ₦4,900/mo | 1 | 3 | + Full history, credit, expenses, quotations and invoices, staff records, jobs, appointments |
+| Business | ₦12,000/mo | 2 | 10 | + Table service, stock control, deliveries, timetable, staff tasks and queries |
+| Pro | ₦35,000/mo | 5 | Unlimited | + Payroll, bookkeeping, job profit, many invoices, other currencies, premium website, API |
+
+Staff does not count the owner. A year costs ten months. The owner can start one 14-day trial of everything.
 
 ## Known integration points
 

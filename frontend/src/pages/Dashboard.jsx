@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { lockedBy } from '@/lib/plans'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { get, rpc } from '@/lib/api'
@@ -45,7 +46,7 @@ export default function Dashboard() {
   return (
     <>
       <Stage title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${staff.name}`} note={`${staff.businessName}${staff.branchName ? `, ${staff.branchName}` : ''}`}
-        action={<><Button onClick={() => navigate('/my-work')}>Clock in or out</Button>
+        action={<>{!lockedBy(staff, 'team') && <Button onClick={() => navigate('/my-work')}>Clock in or out</Button>}
           {can(staff, 'sales') && staff.enabledModules?.includes('pos') && <Button variant="primary" onClick={() => navigate('/pos')}>New sale</Button>}</>}>
         {sells && <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)] gap-x-14 gap-y-8 mt-9 md:mt-11 min-h-[330px]">
           {loading ? <Loading /> : data && <>

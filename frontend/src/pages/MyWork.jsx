@@ -21,6 +21,8 @@ import { LeaveForm, LEAVE_NAME, LEAVE_TONE } from '@/pages/staff/Leave'
 import { PayslipDialog } from '@/components/Payslip'
 import { LanguagePicker } from '@/i18n/LanguagePicker'
 import { clockNow } from '@/lib/clock'
+import { MyTasks } from '@/components/MyTasks'
+import { lockedBy } from '@/lib/plans'
 import { MyRoster } from '@/components/MyRoster'
 import { hoursBetween } from '@/lib/hours'
 
@@ -46,18 +48,20 @@ export default function MyWork() {
   const [said, setSaid] = useState(null)
   if (loading) return <Loading />
   if (!w) return <ErrorText>{error}</ErrorText>
+  const team = !lockedBy(staff, 'team') // clocking in and leave
   const act = async (fn) => { if (await save(fn)) reload() }
   return (
     <div className="max-w-[760px]">
       <PageIntro title="My work" action={<LanguagePicker className="w-[170px]" />}>Your hours, leave and payslips. Only you and the people who run payroll can see your pay.</PageIntro>
       <ErrorText>{saveError || error}</ErrorText>
-      <Panel className="p-5 mb-7 flex flex-wrap items-center justify-between gap-4">
+      {(team || w.open_since) && <Panel className="p-5 mb-7 flex flex-wrap items-center justify-between gap-4">
         <div><div className="text-[17px] font-medium">{w.day.break_since ? 'You are on a break' : w.open_since ? 'You are clocked in' : 'You are not clocked in'}</div>{w.open_since && <Muted>Since {fmtTime(w.day.break_since || w.open_since)}</Muted>}{w.day.work_times && <Muted className="block">Your work time is {w.day.work_times.start} to {w.day.work_times.end}</Muted>}</div>
         <div className="flex gap-2">{w.open_since && <Button size="lg" disabled={busy} onClick={() => act(() => rpc('take_break', { p_tenant_id: staff.tenant_id }))}>{w.day.break_since ? 'Back to work' : 'Take a break'}</Button>}
         <Button variant="primary" size="lg" disabled={busy} onClick={() => act(() => clockNow(staff.tenant_id, activeBranchId))}>{w.open_since ? 'Clock out' : 'Clock in'}</Button></div>
-      </Panel>
+      </Panel>}
       <GoodText>{said}</GoodText>
       <ThisPhone />
+      <MyTasks />
       {hasTool(staff, 'rosters') && <MyRoster />}
       {w.rooms.length > 0 && <section className="mb-7"><Heading>Rooms to clean</Heading><div className="grid gap-2">{w.rooms.map((r) => <Panel key={r.id} className="p-4 flex justify-between items-center gap-3"><div><div className="text-[16px] font-semibold">Room {r.name}</div><Muted>{r.type}{r.note && `. ${r.note}`}</Muted></div><Button variant="primary" disabled={busy} onClick={() => act(() => rpc('room_status', { p_id: r.id, p_status: 'clean' }))}>It is clean</Button></Panel>)}</div></section>}
       {!isFloorOnly(staff) && w.visits.some((v) => v.status !== 'done') && <MyNextBookings visits={w.visits.filter((v) => v.status !== 'done')} reload={reload} />}
@@ -66,13 +70,13 @@ export default function MyWork() {
           {j.details && <p className="text-[14.5px] mt-2 whitespace-pre-wrap">{j.details}</p>}
           {j.measurements.length > 0 && <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[14px] mt-2">{j.measurements.map((m, i) => <div key={i}><dt className="inline text-[var(--ink-text-muted)]">{m.name} </dt><dd className="inline font-medium">{m.value}</dd></div>)}</dl>}
           {j.status !== 'ready' && <Button size="sm" variant="primary" className="mt-3" disabled={busy} onClick={() => act(() => rpc('move_job', { p_id: j.id, p_status: j.status === 'new' ? 'doing' : 'ready' }))}>{j.status === 'new' ? 'Start' : 'Mark ready'}</Button>}</Panel>))}</div></section>}
-      <Heading>Recent hours</Heading>
+      {(team || w.attendance.length > 0) && <><Heading>Recent hours</Heading>
       <div className="mb-7"><DataTable rows={w.attendance} empty="No hours recorded yet." columns={[
         { label: 'In', get: (a) => fmtTime(a.clock_in) }, { label: 'Out', get: (a) => (a.clock_out ? fmtTime(a.clock_out) : 'Still in') }, { label: 'Hours', right: true, get: (a) => (a.clock_out ? hoursBetween(a.clock_in, a.clock_out).toFixed(1) : '') },
-      ]} /></div>
-      {!w.employee ? <Muted>Leave and payslips appear here once your employee record is linked to this login.</Muted> : (
+      ]} /></div></>}
+      {!w.employee ? team && <Muted>Leave and payslips appear here once your employee record is linked to this login.</Muted> : (
         <>
-          <div className="flex justify-between items-center mb-3"><Heading className="mb-0!">Leave ({w.employee.leave_days - w.employee.leave_used} of {w.employee.leave_days} annual days left this year)</Heading><Button size="sm" onClick={() => setAsking(true)}>Ask for leave</Button></div>
+          <div className="flex justify-between items-center mb-3"><Heading className="mb-0!">Leave ({w.employee.leave_days - w.employee.leave_used} of {w.employee.leave_days} annual days left this year)</Heading>{team && <Button size="sm" onClick={() => setAsking(true)}>Ask for leave</Button>}</div>
           <div className="mb-7"><DataTable rows={w.leave} empty="No leave yet." columns={[
             { label: 'Type', get: (l) => <span className="capitalize">{l.kind}</span> }, { label: 'Dates', get: (l) => `${fmtDate(l.start_date)} to ${fmtDate(l.end_date)}` }, { label: 'Days', right: true, get: (l) => Number(l.days) },
             { label: 'Status', get: (l) => <span className="flex gap-2 items-center"><Badge tone={LEAVE_TONE[l.status]}>{LEAVE_NAME[l.status]}</Badge>{l.status === 'pending' && <button className="text-[14px] text-[var(--brand)]" onClick={() => act(() => rpc('decide_leave', { p_id: l.id, p_status: 'cancelled' }))}>Cancel</button>}</span> },

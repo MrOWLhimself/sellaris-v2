@@ -91,6 +91,8 @@ const Records = page(() => import('@/pages/staff/Records'))
 const Hours = page(() => import('@/pages/staff/Hours'))
 const Leave = page(() => import('@/pages/staff/Leave'))
 const Payroll = page(() => import('@/pages/staff/Payroll'))
+const Tasks = page(() => import('@/pages/staff/Tasks'))
+const Queries = page(() => import('@/pages/staff/Queries'))
 const Loans = page(() => import('@/pages/staff/Loans'))
 const MyWork = page(() => import('@/pages/MyWork'))
 const MyBookings = page(() => import('@/pages/MyBookings'))
@@ -285,6 +287,8 @@ export default function App() {
               <Route path="leave" element={<Leave />} />
               <Route path="payroll" element={<Payroll />} />
               <Route path="loans" element={<Loans />} />
+              <Route path="tasks" element={<Tasks />} />
+              <Route path="queries" element={<Queries />} />
             </Route>
             <Route path="/settings" element={<RequirePermission any={['settings']}><SettingsShell /></RequirePermission>}>
               <Route index element={<Features />} />

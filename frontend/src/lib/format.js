@@ -1,5 +1,10 @@
 export const naira = (n) => `${Number(n) < 0 ? '-' : ''}₦${Math.abs(Number(n || 0)).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`
 
+// Currencies a quotation can be in besides naira.
+export const CURRENCIES = { USD: 'US dollars', GBP: 'British pounds', EUR: 'Euros', GHS: 'Ghana cedis', XOF: 'CFA francs', KES: 'Kenyan shillings', ZAR: 'South African rand' }
+const SIGN = { USD: '$', GBP: '£', EUR: '€' }
+export const money = (n, currency) => (currency ? `${Number(n) < 0 ? '-' : ''}${SIGN[currency] || `${currency} `}${Math.abs(Number(n || 0)).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : naira(n))
+
 // Today's date where the business is, not in UTC (they differ after 11pm).
 export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
 export const fmtDate = (d) => (d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')

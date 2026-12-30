@@ -61,7 +61,7 @@ Forgot your password? | You don forget your password? | Ṣé o ti gbàgbé ọ�
 Signing in… | E dey enter… | Ó ń wọlé… | Ana shiga… | Ọ na-abanye…
 Sign in | Enter | Wọlé | Shiga | Banye
 Use a name and PIN | Use name and PIN | Lo orúkọ àti PIN | Yi amfani da suna da PIN | Jiri aha na PIN
-Start your free trial | Start your free trial | Bẹ̀rẹ̀ ìdánwò ọ̀fẹ́ | Fara gwaji kyauta | Malite nnwale n’efu
+Start free | Start free | Bẹ̀rẹ̀ lọ́fẹ̀ẹ́ | Fara kyauta | Malite n’efu
 Check your email | Check your email | Wo ímeèlì rẹ | Duba imel ɗinka | Lelee email gị
 Reset your password | Change your password | Yí ọ̀rọ̀ aṣínà rẹ padà | Sake saita kalmar sirri | Tọgharịa okwuntughe gị
 Send the link | Send the link | Fi líǹkì náà ránṣẹ́ | Aika hanyar | Zipu njikọ ahụ

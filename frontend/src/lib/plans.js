@@ -2,14 +2,15 @@ import { TOOLS } from '@/lib/tools'
 
 // The parts a plan can hold back. The database decides; this only names them and says which pages they open.
 export const PARTS = [
-  ['history', 'All your records, not only 30 days'], ['credit', 'Sell on credit and see who owes you'], ['expenses', 'Record expenses'], ['stock', 'Suppliers, purchase orders, stock counts and recipes'], ['tables', 'Table service with kitchen and bar screens'],
-  ['messages', 'Messages to your customers'], ['payroll', 'Payroll and staff loans'], ['accounts', 'Full accounts, budgets and bank check'], ['api', 'Connect other software'], ['premium_site', 'Premium website designs'],
+  ['history', 'All your records, not only 30 days'], ['credit', 'Sell on credit and see who owes you'], ['expenses', 'Expenses, with a photo of each receipt'], ['team', 'Staff records, clock in and leave'], ['stock', 'Suppliers, purchase orders, stock counts and recipes'], ['tables', 'Table service with kitchen and bar screens'],
+  ['messages', 'Messages to your customers'], ['staff_work', 'Staff tasks, queries and reviews'], ['payroll', 'Payroll: salaries, tax, pension, payslips and staff loans'], ['accounts', 'Bookkeeping: profit and loss, balance sheet, budgets, equipment and bank check'],
+  ['job_profit', 'Profit on each job'], ['many_invoices', 'Invoices to many customers at once'], ['currencies', 'Quotations and invoices in dollars, pounds and other currencies'], ['api', 'Connect other software'], ['premium_site', 'Premium website designs'],
 ]
 export const FEATURES = [...PARTS, ...TOOLS.map(([key, title]) => [key, title])]
 const PAGES = {
   '/finance/expenses': 'expenses', '/finance/bills': 'stock', '/finance/budget': 'accounts', '/finance/equipment': 'accounts', '/finance/accounts': 'accounts', '/finance/entries': 'accounts', '/finance/bank': 'accounts',
   '/inventory/purchase-orders': 'stock', '/inventory/transfer-orders': 'stock', '/inventory/counts': 'stock', '/inventory/production': 'stock', '/inventory/suppliers': 'stock', '/inventory/expiry': 'expiry', '/inventory/serials': 'serials',
-  '/staff/payroll': 'payroll', '/staff/loans': 'payroll', '/staff/timetable': 'rosters', '/staff/hiring': 'hiring', '/customers/messages': 'messages', '/customers/prices': 'wholesale', '/customers/gift-cards': 'gift_cards', '/customers/packages': 'appointments',
+  '/staff/payroll': 'payroll', '/staff/loans': 'payroll', '/staff/timetable': 'rosters', '/staff/records': 'team', '/staff/departments': 'team', '/staff/time': 'team', '/staff/leave': 'team', '/staff/tasks': 'staff_work', '/staff/queries': 'staff_work', '/staff/hiring': 'hiring', '/customers/messages': 'messages', '/customers/prices': 'wholesale', '/customers/gift-cards': 'gift_cards', '/customers/packages': 'appointments',
   '/settings/software': 'api', '/settings/tables': 'tables', '/settings/service': 'tables', '/serve': 'tables', '/bar-flow': 'tables', '/closing': 'tables',
   '/quotes': 'quotes', '/jobs': 'jobs', '/deliveries': 'deliveries', '/reservations': 'reservations', '/instalments': 'instalments', '/prescriptions': 'pharmacy', '/appointments': 'appointments', '/rooms': 'rooms',
 }

@@ -95,7 +95,7 @@ export function AuthProvider({ children }) {
       businessType: data.tenants?.type || null,
       branchName: data.branches?.name || null,
       onlineOrders: !!data.tenants?.settings?.online_orders?.on,
-      locked, planState: plan.data?.state, chosenModules: chosen,
+      locked, planState: plan.data?.state, trialDays: plan.data?.can_trial ? plan.data.trial_days : 0, extraOn: plan.data?.extra_on || {}, chosenModules: chosen,
       enabledModules: chosen.filter((k) => !(k in locked) && !(k === 'bar_flow' && 'tables' in locked)),
       floor: { ...FLOOR_DEFAULTS, ...data.tenants?.settings?.floor, ...('tables' in locked && { on: false }) },
     }
