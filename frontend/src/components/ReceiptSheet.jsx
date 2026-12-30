@@ -1,3 +1,5 @@
+import { lockedBy } from '@/lib/plans'
+import { PlanNote } from '@/components/PlanGate'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
@@ -206,7 +208,8 @@ export function ReceiptSheet({ orderId: first, onClose, onChanged }) {
       }} />}
       {action === 'room' && <RoomPicker orderId={r.id} onClose={() => setAction(null)} onDone={(name) => { setAction(null); setDone(`Added to the bill of ${name}.`); refresh().then((n) => onChanged?.(n)) }} />}
       {action === 'deliver' && <DeliveryForm delivery={{ order_id: r.id, name: r.customer?.name, phone: r.customer?.phone, what: r.lines.map((l) => `${Number(l.qty)} × ${l.name}`).join(', ').slice(0, 500) }} onClose={() => setAction(null)} onDone={() => { setAction(null); setDone('Added to deliveries.') }} />}
-      {action === 'account' && <AccountForm {...{ r, busy }} onCancel={() => setAction(null)} onSave={(c, due) => run(() => rpc('put_on_account', { p_order_id: r.id, p_customer_id: c, p_due: due || null }), 'Added to the customer’s account.')} />}
+      {action === 'account' && lockedBy(staff, 'credit') && <PlanNote feature="credit" className="mt-4" />}
+      {action === 'account' && !lockedBy(staff, 'credit') && <AccountForm {...{ r, busy }} onCancel={() => setAction(null)} onSave={(c, due) => run(() => rpc('put_on_account', { p_order_id: r.id, p_customer_id: c, p_due: due || null }), 'Added to the customer’s account.')} />}
     </Modal>
   )
 }

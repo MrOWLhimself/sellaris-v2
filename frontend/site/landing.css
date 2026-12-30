@@ -122,6 +122,26 @@ thead th { font-weight: 700; }
 .bento .a { background: linear-gradient(135deg, #1a1f2e 0%, #0f1117 70%); color: #fff; } .bento .a p { color: var(--pale); }
 .bento .e { background: var(--emerald); color: var(--on-emerald); } .bento .e p { color: #053527; }
 
+.prices { background: var(--mist); padding-block: clamp(4.5rem, 9vw, 7.5rem); margin-bottom: clamp(5rem, 10vw, 8rem); }
+.prices .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem clamp(2rem, 6vw, 5rem); align-items: end; }
+.plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: clamp(2.2rem, 5vw, 3.4rem); border-radius: 28px; overflow: hidden; background: #fff; }
+.plans article { padding: 1.9rem 1.6rem 2.2rem; border-left: 1px solid #dbe4e8; }
+.plans article:first-child { border-left: 0; }
+.plans [data-plan='business'] { background: var(--night); color: #fff; border-left: 0; }
+.plans h3 { font-size: 1.45rem; font-weight: 650; }
+.cost { margin-top: 1.1rem; color: var(--soft); }
+.cost b { display: block; font-family: var(--show); font-size: clamp(2.1rem, 3.2vw, 2.7rem); line-height: 1.05; letter-spacing: -.04em; font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
+.year { color: var(--soft); font-size: .95rem; min-height: 1.6rem; }
+.who { margin-top: 1.2rem; font-weight: 650; line-height: 1.4; min-height: 2.8em; }
+.plus { margin-top: 1rem; color: var(--soft); font-size: .97rem; }
+.plans ul { list-style: none; padding: 0; margin-top: .8rem; display: grid; gap: .65rem; }
+.plans li { padding-left: 1.55rem; position: relative; font-size: .98rem; line-height: 1.45; }
+.plans li::before { content: ""; position: absolute; left: .2rem; top: .32em; width: .38rem; height: .72rem; border: solid var(--brand); border-width: 0 2.5px 2.5px 0; transform: rotate(42deg); }
+[data-plan='business'] :is(.cost, .year, .plus) { color: var(--pale); } [data-plan='business'] .cost b { color: var(--emerald); } [data-plan='business'] li::before { border-color: var(--emerald); }
+.more { max-width: 62ch; margin: 1.8rem 0; color: var(--soft); } .more b { color: var(--text); font-weight: 650; white-space: nowrap; }
+@media (max-width: 1020px) { .plans { grid-template-columns: 1fr 1fr; } .plans article { border-left: 0; } .plans article:nth-child(n+3) { border-top: 1px solid #dbe4e8; } .plans article:nth-child(2) { border-left: 1px solid #dbe4e8; } }
+@media (max-width: 640px) { .prices .intro { grid-template-columns: 1fr; } .plans { grid-template-columns: 1fr; } .plans article + article { border-left: 0 !important; border-top: 1px solid #dbe4e8; } .who { min-height: 0; } }
+
 .ask { padding-bottom: clamp(5rem, 10vw, 8rem); }
 .ask .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 6vw, 6rem); }
 .ask h2 { font-size: clamp(1.9rem, 3.4vw, 2.7rem); }

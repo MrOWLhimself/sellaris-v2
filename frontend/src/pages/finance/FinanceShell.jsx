@@ -1,6 +1,8 @@
 import { Outlet } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { can } from '@/lib/permissions'
+import { PlanGate } from '@/components/PlanGate'
+import { withLocks } from '@/lib/plans'
 import { Stage, Tabs } from '@/components/ui/Kit'
 
 const tabs = [
@@ -22,8 +24,8 @@ export default function FinanceShell() {
   const isFinance = can(staff, 'finance')
   return (
     <div>
-      <Stage title={isFinance ? 'Finance' : 'Payments'} tabs={isFinance && <Tabs tabs={tabs} />} />
-      <Outlet />
+      <Stage title={isFinance ? 'Finance' : 'Payments'} tabs={isFinance && <Tabs tabs={withLocks(staff, tabs)} />} />
+      <PlanGate><Outlet /></PlanGate>
     </div>
   )
 }

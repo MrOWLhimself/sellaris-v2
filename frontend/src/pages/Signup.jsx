@@ -78,7 +78,7 @@ export default function Signup() {
   const alert = error && <p role="alert" className="text-[14px] text-[var(--danger)] bg-[var(--danger-bg)] rounded-[var(--radius-sm)] px-3.5 py-3">{error}</p>
   if (account) return (
     <AuthShell title={invited ? 'Join your team' : 'Start your free trial'}
-      intro={invited ? 'Choose a password to create your Sellaris login. Keep the email your manager invited.' : 'First your login, then your business. Two short steps.'}
+      intro={invited ? 'Choose a password to create your Sellaris login. Keep the email your manager invited.' : 'Use everything free first. After the trial, stay on the Free plan or choose a bigger one. No card needed.'}
       story={invited ? ['Your work counts here. So does your name on it.', 'Every order you take and every payment you collect is recorded under your name.'] : ['Tonight could be the last night you wonder where the money went.', 'Sellaris counts with you, from the first sale to the last naira in the drawer.']}>
       <form onSubmit={handleCreateAccount} className="grid gap-5">
         <Field label="Email"><Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@yourbusiness.com" required className="h-12" /></Field>

@@ -8,15 +8,17 @@ import { useBranch } from '@/context/BranchContext'
 import { useOfflineSync } from '@/hooks/useOfflineSync'
 import { Badge } from '@/components/ui/Badge'
 import { can } from '@/lib/permissions'
+import { stores } from '@/lib/plans'
 import { Bell } from '@/components/layout/Bell'
 import { Logo } from '@/components/ui/Logo'
 import { splitNav } from '@/lib/modules'
 import { deviceMode } from '@/lib/floor'
 import { AlertStack, SoundButton } from '@/components/floor/Alerts'
 import { PageGuard } from '@/components/ErrorBoundary'
+import { PlanGate } from '@/components/PlanGate'
 import { PhoneBanner } from '@/components/ThisPhone'
 
-// Reminds the owner before Sellaris stops selling, and says why once it has.
+// Tells the owner before a plan runs out, and when the business has outgrown its plan.
 function PlanNotice({ staff }) {
   const [sub, setSub] = useState(null)
   const { pathname } = useLocation()
@@ -28,12 +30,13 @@ function PlanNotice({ staff }) {
   const notice = sub?.notice && <div className="no-print text-[14px] px-4 md:px-8 py-2.5 bg-[var(--info-bg)] text-[var(--info)]">{sub.notice}</div>
   if (sub?.state === 'paused') return <>{notice}<div role="alert" className="no-print text-[14px] px-4 md:px-8 py-2.5 bg-[var(--danger-bg)] text-[var(--danger)]">Sellaris has paused this business, so the till cannot make new sales. Reason: {sub.paused_reason}</div></>
   const soon = sub && ['trial', 'paid'].includes(sub.state) && new Date(sub.ends_at) - Date.now() < 5 * 86400000
-  if (!sub || !(soon || ['grace', 'ended'].includes(sub.state)) || (soon && !can(staff, 'settings'))) return notice || null
-  const bad = !soon
+  const over = sub?.state === 'free' && (sub.stores > sub.branch_limit || (sub.staff_limit != null && sub.staff > sub.staff_limit))
+  if (!sub || !(soon || over || ['grace', 'ended'].includes(sub.state)) || (soon && !can(staff, 'settings'))) return notice || null
+  const bad = !soon && !over
   return (
     <>{notice}<div className={`no-print text-[14px] px-4 md:px-8 py-2.5 ${bad ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--warning-bg)] text-[var(--warning)]'}`}>
-      {soon ? `Your ${sub.state === 'trial' ? 'free trial' : 'plan'} ends on ${fmtDate(sub.ends_at)}. ` : sub.state === 'grace' ? 'Your Sellaris payment is due. The till will stop soon. ' : 'Your Sellaris plan has ended, so the till cannot make new sales. '}
-      {can(staff, 'settings') ? <NavLink to="/settings/billing" className="underline">{sub.state === 'trial' ? 'Choose a plan' : 'Renew now'}</NavLink> : 'Tell the owner.'}
+      {soon ? `Your ${sub.state === 'trial' ? 'free trial' : 'plan'} ends on ${fmtDate(sub.ends_at)}. After that you are on the Free plan. ` : over ? `The Free plan covers ${stores(sub.branch_limit)}, the owner and ${sub.staff_limit} staff. Your other stores and staff cannot make new sales. ` : sub.state === 'grace' ? `Your plan ended on ${fmtDate(sub.ends_at)}. In a few days you move to the Free plan. ` : 'Your Sellaris plan has ended, so the till cannot make new sales. '}
+      {can(staff, 'settings') ? <NavLink to="/settings/billing" className="underline">{sub.state === 'trial' || over ? 'Choose a plan' : 'Renew now'}</NavLink> : 'Tell the owner.'}
     </div></>
   )
 }
@@ -115,7 +118,7 @@ export function AppShell() {
         )}
         {isOnline && pending > 0 && <div className="bg-[var(--info-bg)] text-[var(--info)] text-[14px] px-4 md:px-8 py-2.5">Sending {pending} offline sale{pending > 1 ? 's' : ''}…</div>}
         {failedCount > 0 && <div className="bg-[var(--danger-bg)] text-[var(--danger)] text-[14px] px-4 md:px-8 py-2.5">{failedCount} offline sale{failedCount > 1 ? 's' : ''} could not be sent yet. We keep trying. Open the till to see why.</div>}
-        <main className="work flex-1 min-w-0"><div className="max-w-[1440px]"><PageGuard /></div></main>
+        <main className="work flex-1 min-w-0"><div className="max-w-[1440px]"><PlanGate outer><PageGuard /></PlanGate></div></main>
         <AlertStack floating />
       </div>
     </div>

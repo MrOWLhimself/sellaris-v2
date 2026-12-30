@@ -1,3 +1,4 @@
+import { HistoryNote } from '@/components/PlanGate'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
@@ -35,6 +36,7 @@ export default function Receipts() {
           <option value="">All receipts</option><option value="open">Open</option><option value="on_account">On account</option><option value="settled">Paid</option><option value="voided">Voided</option>
         </Select>
       </form>
+      <HistoryNote />
       <ErrorText>{error}</ErrorText>
       {loading ? <Loading /> : (
         <DataTable rows={rows} onRow={(r) => setOpenId(r.id)} empty="No receipts match." columns={[

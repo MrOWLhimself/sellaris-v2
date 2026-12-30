@@ -4,6 +4,8 @@ import { useAuth } from '@/context/AuthContext'
 import { rpc } from '@/lib/api'
 import { downloadCsv, fmtDate, naira } from '@/lib/format'
 import { lagosDay, loadPayments, loadRefunds, loadSales } from '@/lib/sales'
+import { lockedBy } from '@/lib/plans'
+import { HistoryNote } from '@/components/PlanGate'
 import { DateRangePicker, daysAgo } from '@/components/ui/DateRangePicker'
 import { Button } from '@/components/ui/Button'
 import { MetricCard } from '@/components/ui/Card'
@@ -17,12 +19,15 @@ const METHODS = { pos: 'POS', loyalty: 'Points', online: 'Online', wallet: 'Wall
 
 // Holds the dates, so they stay the same from one report to the next.
 export default function Reports() {
+  const { staff } = useAuth()
+  const min = lockedBy(staff, 'history') ? daysAgo(29) : undefined
   const [from, setFrom] = useState(daysAgo(29))
   const [to, setTo] = useState(daysAgo(0))
   return (
     <div>
       <Tabs tabs={tabs} />
-      <DateRangePicker from={from} to={to} onFromChange={(v) => v && setFrom(v)} onToChange={(v) => v && setTo(v)} />
+      <DateRangePicker from={from} to={to} min={min} onFromChange={(v) => v && (!min || v >= min) && setFrom(v)} onToChange={(v) => v && (!min || v >= min) && setTo(v)} />
+      {min && <HistoryNote />}
       <Outlet context={{ from, to }} />
     </div>
   )

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { Lock } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Label } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -18,7 +19,7 @@ export function Tabs({ tabs }) {
         <NavLink key={tab.to} to={tab.to} end={tab.end}
           className={({ isActive }) => `px-3.5 h-10 flex items-center rounded-[var(--radius)] text-[14.5px] transition-colors whitespace-nowrap ${isActive
             ? 'bg-[var(--fill)] text-[var(--on-fill)] font-semibold'
-            : 'text-[var(--ink-text-muted)] font-medium hover:text-[var(--ink-text)] hover:bg-[var(--surface-2)]'}`}>
+            : 'text-[var(--ink-text-muted)] font-medium hover:text-[var(--ink-text)] hover:bg-[var(--surface-2)]'}`}>{tab.locked && <Lock size={14} className="mr-1.5" aria-label="Needs a bigger plan" />}
           {tab.label}
         </NavLink>
       ))}

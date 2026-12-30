@@ -1,3 +1,5 @@
+import { lockedBy } from '@/lib/plans'
+import { daysAgo } from '@/components/ui/DateRangePicker'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
@@ -210,14 +212,15 @@ function DaysForm({ x, types, onClose, onDone }) {
 
 function Money({ d, onOpen }) {
   const { staff } = useAuth()
-  const [r, setR] = useState({ from: `${today().slice(0, 8)}01`, to: today() })
+  const min = lockedBy(staff, 'history') ? daysAgo(29) : undefined
+  const [r, setR] = useState(() => { const first = `${today().slice(0, 8)}01`; return { from: min && first < min ? min : first, to: today() } })
   const [paying, setPaying] = useState(false)
   const { data: m, error, loading, reload } = useLoad(() => rpc('hotel_income', { p_tenant_id: staff.tenant_id, p_from: r.from, p_to: r.to }), [staff.tenant_id, r.from, r.to])
   const owing = d.stays.filter((s) => !s.history && ['in', 'out'].includes(s.status) && Number(s.owed) > 0)
   const row = (label, v, note, strong) => <div className={`flex justify-between gap-4 px-5 py-3.5 text-[15px] ${strong ? 'font-semibold' : ''}`}><span>{label}{note && <Muted className="block font-normal">{note}</Muted>}</span><span className="tabular-nums whitespace-nowrap">{naira(v)}</span></div>
   return (
     <div className="max-w-[920px]">
-      <div className="flex flex-wrap gap-4 mb-6"><Field label="From"><Input type="date" value={r.from} max={r.to} onChange={(e) => e.target.value && setR({ ...r, from: e.target.value })} /></Field><Field label="To"><Input type="date" value={r.to} min={r.from} onChange={(e) => e.target.value && setR({ ...r, to: e.target.value })} /></Field></div>
+      <div className="flex flex-wrap gap-4 mb-6"><Field label="From"><Input type="date" value={r.from} min={min} max={r.to} onChange={(e) => e.target.value && (!min || e.target.value >= min) && setR({ ...r, from: e.target.value })} /></Field><Field label="To"><Input type="date" value={r.to} min={r.from} onChange={(e) => e.target.value && setR({ ...r, to: e.target.value })} /></Field></div>
       <ErrorText>{error}</ErrorText>
       {loading && !m ? <Loading /> : m && <div className="grid md:grid-cols-2 gap-x-6 gap-y-8 items-start">
         <section><Heading>What you sold</Heading><Panel className="divide-y divide-[var(--line)]">{row('Rooms', m.rooms, 'Counted when the guest checks in')}{row('Bar', m.bar)}{row('Kitchen', m.kitchen)}{row('Total', m.total, m.charged > 0 ? `${naira(m.charged)} of it was charged to rooms` : null, true)}{Number(m.refunds) > 0 && row('Refunds', -m.refunds)}</Panel></section>

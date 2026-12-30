@@ -58,11 +58,11 @@ export function AuthProvider({ children }) {
       setStaff(null)
       return
     }
-    const { data, error } = await supabase
+    const [{ data, error }, plan] = await Promise.all([supabase
       .from('staff')
       .select('id, tenant_id, branch_id, name, role, role_id, active, roles(name, permissions, back_office_access), tenants(name, type, enabled_modules, settings), branches(name)')
       .eq('user_id', userId)
-      .maybeSingle()
+      .maybeSingle(), supabase.rpc('my_plan')])
     if (mine !== lastLoad.current) return lastLoad.current.done // someone else signed in meanwhile
 
     if (error) {
@@ -83,6 +83,9 @@ export function AuthProvider({ children }) {
       return
     }
 
+    // What the plan leaves out. If that cannot be read now, keep what this device knew.
+    const locked = (plan.error ? readCachedProfile(userId)?.locked : plan.data?.locked) || {}
+    const chosen = data.tenants?.enabled_modules || []
     const profile = {
       ...data,
       roleName: data.roles?.name || null,
@@ -92,8 +95,9 @@ export function AuthProvider({ children }) {
       businessType: data.tenants?.type || null,
       branchName: data.branches?.name || null,
       onlineOrders: !!data.tenants?.settings?.online_orders?.on,
-      enabledModules: data.tenants?.enabled_modules || [],
-      floor: { ...FLOOR_DEFAULTS, ...data.tenants?.settings?.floor },
+      locked, planState: plan.data?.state, chosenModules: chosen,
+      enabledModules: chosen.filter((k) => !(k in locked) && !(k === 'bar_flow' && 'tables' in locked)),
+      floor: { ...FLOOR_DEFAULTS, ...data.tenants?.settings?.floor, ...('tables' in locked && { on: false }) },
     }
     setStaff(profile)
     try {

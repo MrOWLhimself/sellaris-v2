@@ -5,13 +5,14 @@ export function daysAgo(n) {
   return d.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
 }
 
-export function DateRangePicker({ from, to, onFromChange, onToChange }) {
+export function DateRangePicker({ from, to, min, onFromChange, onToChange }) {
   return (
     <div className="flex gap-3 items-end mb-6">
       <div>
         <label className="block text-[14px] font-semibold mb-1.5">From</label>
         <input
           type="date"
+          min={min}
           value={from}
           onChange={(e) => onFromChange(e.target.value)}
           className="h-11 rounded-[var(--radius)] bg-[var(--surface)] border border-[var(--line-strong)] px-3 text-[14px] text-[var(--ink-text)]"
@@ -21,6 +22,7 @@ export function DateRangePicker({ from, to, onFromChange, onToChange }) {
         <label className="block text-[14px] font-semibold mb-1.5">To</label>
         <input
           type="date"
+          min={min}
           value={to}
           onChange={(e) => onToChange(e.target.value)}
           className="h-11 rounded-[var(--radius)] bg-[var(--surface)] border border-[var(--line-strong)] px-3 text-[14px] text-[var(--ink-text)]"

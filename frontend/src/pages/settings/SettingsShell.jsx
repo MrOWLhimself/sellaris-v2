@@ -1,4 +1,7 @@
 import { Outlet } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
+import { PlanGate } from '@/components/PlanGate'
+import { withLocks } from '@/lib/plans'
 import { Stage, Tabs } from '@/components/ui/Kit'
 
 const tabs = [
@@ -6,5 +9,6 @@ const tabs = [
   { to: '/settings/receipt', label: 'Receipt' }, { to: '/settings/stores', label: 'Stores' }, { to: '/settings/tables', label: 'Tables' }, { to: '/settings/service', label: 'Table service' }, { to: '/settings/online', label: 'Online orders' }, { to: '/settings/approvals', label: 'Approvals' }, { to: '/settings/alerts', label: 'Alerts' }, { to: '/settings/software', label: 'Other software' }, { to: '/settings/billing', label: 'Billing' },
 ]
 export default function SettingsShell() {
-  return <div><Stage title="Settings" tabs={<Tabs tabs={tabs} />} /><Outlet /></div>
+  const { staff } = useAuth()
+  return <div><Stage title="Settings" tabs={<Tabs tabs={withLocks(staff, tabs)} />} /><PlanGate><Outlet /></PlanGate></div>
 }
