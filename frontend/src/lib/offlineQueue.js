@@ -50,10 +50,10 @@ const RETRY_MINUTES = [1, 2, 5, 15, 30]
 
 // Everything ready to send now: pending sales, plus failed ones whose wait is over.
 // An order a waitress sent goes only while she is signed in, so it is never put under someone else's name.
-export async function getSalesDueForSync(tenantId, staffId) {
+export async function getSalesDueForSync(places) {
   const now = Date.now()
   return (await getAllQueuedSales())
-    .filter((s) => s.tenantId === tenantId && (!s.rpc || s.staffId === staffId))
+    .filter((s) => places.some((p) => p.id === s.tenantId && (!s.rpc || s.staffId === p.staffId)))
     .filter((s) => s.status === 'pending' || (s.nextAttemptAt || 0) <= now)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }

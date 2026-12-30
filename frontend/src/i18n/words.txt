@@ -361,3 +361,7 @@ Waiting for a manager to approve. | E dey wait make manager gree. | Ó ń dúró
 Recent shifts | Shifts wey just pass | Àwọn iṣẹ́ àìpẹ́ | Aikin kwanan nan | Oge ọrụ gara aga
 No closed shifts yet. | No shift don close yet. | Kò sí iṣẹ́ tí a ti parí. | Ba a rufe wani aiki ba tukuna. | E mechibeghị oge ọrụ ọ bụla.
 Language | Language | Èdè | Harshe | Asụsụ
+All businesses today | All your business today | Gbogbo òwò rẹ lónìí | Duk kasuwancinka yau | Azụmahịa gị niile taa
+Add another business | Add another business | Fi òwò mìíràn kún un | Ƙara wani kasuwanci | Tinye azụmahịa ọzọ
+Join and open it | Join, then open am | Darapọ̀ kí o sì ṣí i | Shiga ka buɗe shi | Sonye ma mepee ya
+No, thanks | No, thank you | Rárá, ẹ ṣeun | A’a, na gode | Mba, daalụ

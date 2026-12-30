@@ -10,15 +10,18 @@ import { LanguagePicker } from '@/i18n/LanguagePicker'
 import { Bell } from '@/components/layout/Bell'
 import { AlertStack, SoundButton } from '@/components/floor/Alerts'
 import { PageGuard } from '@/components/ErrorBoundary'
+import { Invites, useSwitch } from '@/components/layout/BusinessMenu'
 import { PhoneBanner } from '@/components/ThisPhone'
 import { can } from '@/lib/permissions'
 
 export function FloorShell() {
   const { staff, lock, signOut } = useAuth()
   const { on } = useFloor()
-  const { isOnline } = useOfflineSync(servesTables(staff) ? staff.tenant_id : null, staff.id)
+  const { isOnline } = useOfflineSync(staff)
   const { pathname } = useLocation()
   const [menu, setMenu] = useState(false)
+  const { go, going, error } = useSwitch()
+  const others = (staff.businesses || []).filter((b) => b.id !== staff.tenant_id)
   const box = useRef(null)
   const shared = deviceMode() === 'shared'
   const makes = staff.permissions.bar || staff.permissions.kitchen; const books = can(staff, 'own_bookings')
@@ -61,6 +64,8 @@ export function FloorShell() {
               {makes && <NavLink to="/bar-flow" className={row}>Orders to make</NavLink>}
               <NavLink to="/my-work" className={row}>{lockedBy(staff, 'team') ? 'My work' : 'Clock in, leave and pay'}</NavLink>
               <NavLink to="/approvals" className={row}>My requests</NavLink>
+              {others.map((b) => <button key={b.id} type="button" className={row} disabled={!!going} onClick={() => go(b.id)}>{going === b.id ? 'Opening…' : `Open ${b.name}`}</button>)}
+              {error && <p role="alert" className="px-4 py-2 text-[14px] text-[var(--danger)]">{error}</p>}
               <div className="px-4 py-2.5"><LanguagePicker /></div>
               {shared && <button type="button" className={row} onClick={lock}>Switch person</button>}
               <button type="button" className={row} onClick={() => { if (!shared || window.confirm('Remove your name from this device? You will need your email and password next time.')) signOut() }}>{shared ? 'Remove me from this device' : 'Log out'}</button>
@@ -70,6 +75,7 @@ export function FloorShell() {
       </header>
       {!isOnline && <p role="status" className="shrink-0 bg-[var(--warning-bg)] text-[#7A5806] text-[14px] px-4 py-2.5">No internet. {servesTables(staff) ? 'New orders wait on this phone, so tell the kitchen and bar yourself.' : !makes ? 'You see what was here before.' : 'New orders will not show until it is back.'}</p>}
       <PhoneBanner />
+      <Invites />
       <AlertStack />
       <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
         <div className={pathname === '/bar-flow' ? 'p-3 md:p-4' : pathname.startsWith('/serve') ? 'flex-1 flex flex-col' : 'p-4 w-full max-w-[760px] mx-auto'}><PageGuard /></div>

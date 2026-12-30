@@ -21,6 +21,7 @@ import { listPrice } from '@/lib/prices'
 import { PrescriptionDialog } from '@/components/pos/PrescriptionDialog'
 import { queueSale, getAllQueuedSales, retrySale, removeSale } from '@/lib/offlineQueue'
 import { syncPendingSales } from '@/lib/offlineSync'
+import { sellingPlaces } from '@/lib/business'
 import { isNetworkError } from '@/lib/errors'
 import { logAudit } from '@/lib/audit'
 
@@ -315,7 +316,7 @@ export default function POS() {
   async function retry(localId) {
     setRetrying(localId)
     await retrySale(localId)
-    await syncPendingSales(staff.tenant_id, staff.id)
+    await syncPendingSales(sellingPlaces(staff))
     await refreshQueue()
     setRetrying(null)
   }

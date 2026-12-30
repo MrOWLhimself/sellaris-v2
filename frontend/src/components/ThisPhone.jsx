@@ -54,10 +54,10 @@ export function PhoneBanner() {
 }
 
 function ChangePin({ onClose, onDone }) {
-  const { staff } = useAuth()
+  const { staff, session: mine } = useAuth()
   const [old, setOld] = useState(false)
   const [error, setError] = useState(null)
-  async function check(pin) { setError(null); const r = await tryPin(staff.id, pin); if (r.ok) setOld(true); else setError(r.error) }
+  async function check(pin) { setError(null); const r = await tryPin(staff.id, pin, mine.user.id); if (r.ok) setOld(true); else setError(r.error) }
   async function put(pin) {
     const { data: { session } } = await supabase.auth.getSession()
     if (!session?.refresh_token) { setError('Your PIN was not saved. Try again.'); return }

@@ -16,15 +16,16 @@ import { deviceKey } from '@/lib/floor'
 let running = null
 
 // One run at a time, so the timer and a manual retry can't overlap.
-export function syncPendingSales(tenantId, staffId) {
-  if (!running) running = runSync(tenantId, staffId).finally(() => { running = null })
+// places: each business where this person sells, as { id, staffId }.
+export function syncPendingSales(places) {
+  if (!running) running = runSync(places).finally(() => { running = null })
   return running
 }
 
-async function runSync(tenantId, staffId) {
-  if (!navigator.onLine || !tenantId) return { synced: 0, failed: 0 }
+async function runSync(places) {
+  if (!navigator.onLine || !places.length) return { synced: 0, failed: 0 }
 
-  const due = await getSalesDueForSync(tenantId, staffId)
+  const due = await getSalesDueForSync(places)
   let synced = 0
   let failed = 0
 
@@ -102,9 +103,9 @@ async function runSync(tenantId, staffId) {
 // Call once on app start, then keep retrying: on every 'online' event,
 // and on a slow background interval in case the browser's online
 // event doesn't fire reliably (happens on some mobile networks).
-export function startSyncEngine(tenantId, onSyncComplete, staffId) {
+export function startSyncEngine(places, onSyncComplete) {
   const run = async () => {
-    const result = await syncPendingSales(tenantId, staffId)
+    const result = await syncPendingSales(places)
     if (result.synced > 0 || result.failed > 0) onSyncComplete?.(result)
   }
 

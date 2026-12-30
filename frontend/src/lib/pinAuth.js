@@ -84,6 +84,8 @@ async function hashPin(pin, staffId) {
 export async function savePinProfile({ staffId, userId, name, businessName, pin, refreshToken }) {
   const db = await getDb()
   const pinHash = await hashPin(pin, staffId)
+  // One login has one PIN on this device, whichever business it opens.
+  if (userId) for (const p of await db.getAll(STORE_NAME)) if (p.userId === userId && p.staffId !== staffId) await db.delete(STORE_NAME, p.staffId)
   await db.put(STORE_NAME, { staffId, userId, name, businessName, pinHash, refreshToken, updatedAt: new Date().toISOString() })
 }
 
@@ -101,10 +103,16 @@ export async function listPinProfiles() {
   return db.getAll(STORE_NAME)
 }
 
-export async function hasPinProfile(staffId) {
+// The PIN of this staff record, or of the same login in another business.
+async function findProfile(staffId, userId) {
   const db = await getDb()
-  const existing = await db.get(STORE_NAME, staffId)
-  return !!existing
+  return (await db.get(STORE_NAME, staffId)) || (userId ? (await db.getAll(STORE_NAME)).find((p) => p.userId === userId) : undefined)
+}
+export const hasPinProfile = async (staffId, userId) => !!(await findProfile(staffId, userId))
+// The name tile on a shared device says which business it opens.
+export async function renamePinProfile(userId, name, businessName) {
+  const db = await getDb()
+  for (const p of await db.getAll(STORE_NAME)) if (p.userId === userId) await db.put(STORE_NAME, { ...p, name, businessName })
 }
 
 // Returns the cached refresh token if the PIN matches this staff
@@ -118,7 +126,8 @@ export async function verifyPin(staffId, pin) {
 }
 
 // One try at a PIN: { ok, token } or what to tell the person.
-export async function tryPin(staffId, pin) {
+export async function tryPin(askedId, pin, userId) {
+  const staffId = (await findProfile(askedId, userId))?.staffId || askedId
   const FULL = { error: 'Too many wrong PINs. Use your password instead.', usePassword: true }
   const wait = await checkLockout(staffId)
   if (wait.usePassword) return FULL

@@ -25,7 +25,7 @@ export function LockScreen() {
 
   async function check(pin) {
     setError(null)
-    const r = await tryPin(staff.id, pin)
+    const r = await tryPin(staff.id, pin, session.user.id)
     if (r.ok) return unlock()
     setError(r.error); if (r.usePassword) setForgot(true)
   }

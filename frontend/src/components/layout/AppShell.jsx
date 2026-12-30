@@ -16,6 +16,7 @@ import { deviceMode } from '@/lib/floor'
 import { AlertStack, SoundButton } from '@/components/floor/Alerts'
 import { PageGuard } from '@/components/ErrorBoundary'
 import { PlanGate } from '@/components/PlanGate'
+import { BusinessMenu, Invites } from '@/components/layout/BusinessMenu'
 import { PhoneBanner } from '@/components/ThisPhone'
 
 // Tells the owner before a plan runs out, and when the business has outgrown its plan.
@@ -46,7 +47,7 @@ const ITEM = 'px-3.5 h-11 shrink-0 rounded-[var(--radius)] text-[14.5px] flex it
 
 export function AppShell() {
   const { staff, signOut, lock } = useAuth()
-  const { isOnline, pending, failedCount } = useOfflineSync(can(staff, 'sales') || can(staff, 'serve') ? staff.tenant_id : null, staff.id)
+  const { isOnline, pending, failedCount } = useOfflineSync(staff)
   const { activeBranchId, setActiveBranchId, availableBranches, canSwitch } = useBranch()
   const { main, more } = splitNav(staff)
   const { pathname } = useLocation()
@@ -91,15 +92,15 @@ export function AppShell() {
   return (
     <div className="min-h-dvh md:flex side-safe">
       <aside className="no-print sidebar-dark hidden md:flex w-[256px] shrink-0 sticky top-0 h-dvh flex-col p-4">
-        <div className="flex items-center justify-between pl-1 mb-6 mt-1"><Logo white className="h-6" />{tools}</div>
-        {store}
+        <div className="flex items-center justify-between pl-1 mb-5 mt-1"><Logo white className="h-6" />{tools}</div>
+        <BusinessMenu />{store}
         <nav className="flex-1 min-h-0 overflow-y-auto grid gap-0.5 content-start [scrollbar-width:thin] [scrollbar-color:#4b3180_transparent]">{links}</nav>
         {account}
       </aside>
 
-      <header className="no-print sidebar-dark md:hidden sticky top-0 z-20 bar-top pl-4 pr-2 flex items-center justify-between"><Logo white className="h-6" />{tools}</header>
+      <header className="no-print sidebar-dark md:hidden sticky top-0 z-20 bar-top pl-4 pr-2 flex items-center justify-between gap-3">{staff.businesses?.length > 1 ? <span className="font-display text-[18px] font-semibold truncate">{staff.businessName}</span> : <Logo white className="h-6" />}{tools}</header>
       {menu && (
-        <div className="no-print sidebar-dark md:hidden fixed inset-x-0 over-bar z-30 overflow-y-auto p-4">{store}<div className="grid gap-0.5">{links}</div>{account}</div>
+        <div className="no-print sidebar-dark md:hidden fixed inset-x-0 over-bar z-30 overflow-y-auto p-4"><BusinessMenu />{store}<div className="grid gap-0.5">{links}</div>{account}</div>
       )}
       <div aria-label="Main menu" role="navigation" className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 bar-bottom bg-[var(--surface)] border-t border-[var(--line)] flex">
         {quick.map(({ to, end, label, short, icon: Icon }) => (
@@ -110,6 +111,7 @@ export function AppShell() {
 
       <div className="flex-1 flex flex-col min-w-0">
         <PhoneBanner />
+        <Invites />
         <PlanNotice staff={staff} />
         {!isOnline && (
           <div className="bg-[var(--warning-bg)] text-[var(--warning)] text-[14px] px-4 md:px-8 py-2.5 flex items-center justify-between">

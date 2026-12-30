@@ -42,14 +42,14 @@ export default function Login() {
 
   useEffect(() => {
     if (!staff || locked) return
-    hasPinProfile(staff.id).then((has) => {
+    hasPinProfile(staff.id, session?.user.id).then((has) => {
       const mode = deviceMode(); const f = staff.floor
       if (has) return setStep('done')
       if (!mode && f.shared === false) { setDeviceMode('own'); return setStep('pin') }
       if (!mode && isFloorOnly(staff) && f.own_phone === false) { setDeviceMode('shared'); return setStep('pin') }
       setStep(mode ? 'pin' : 'device')
     }).catch(() => setStep('done')) // this browser cannot keep a PIN
-  }, [staff, locked])
+  }, [staff, locked, session?.user.id])
   useEffect(() => { if (staff && !locked && step === 'done') navigate('/', { replace: true }) }, [staff, locked, step, navigate])
 
   async function chooseDevice(mode) {
@@ -76,7 +76,7 @@ export default function Login() {
     setPinBusy(true)
     const r = await tryPin(activeProfile.staffId, pin)
     if (!r.ok) { setPinBusy(false); setPinError(r.error); return }
-    const { error } = await switchToStaffSession(activeProfile.staffId, r.token)
+    const { error } = await switchToStaffSession(activeProfile, r.token)
     setPinBusy(false)
     if (error && isNetworkError(error)) setPinError(`There is no internet. Until it is back, only ${staff?.name || 'the last person'} can open this device.`)
     else if (error) {
@@ -157,12 +157,13 @@ export default function Login() {
     )
   }
 
+  const places = [...new Set((pinProfiles || []).map((p) => p.businessName))]
   // --- Quick-switch tiles for staff who've logged in on this device before ---
   if (pinProfiles && pinProfiles.length > 0 && !showEmailForm) {
     return (
       <AuthShell wide>
         <h1 className="font-display text-[28px] font-semibold mb-1.5">Who is using this device?</h1>
-        <p className="text-[14px] text-[var(--ink-text-muted)] mb-6">{pinProfiles[0]?.businessName}</p>
+        <p className="text-[14px] text-[var(--ink-text-muted)] mb-6">{places.length === 1 && places[0]}</p>
         <div className="flex flex-wrap gap-3 mb-6">
           {pinProfiles.map((p) => (
             <button
@@ -173,7 +174,7 @@ export default function Login() {
               <span className="w-16 h-16 rounded-full bg-[var(--fill)] text-[var(--on-fill)] flex items-center justify-center text-[24px] font-semibold font-display">
                 {p.name.charAt(0).toUpperCase()}
               </span>
-              <span className="text-[14px] font-medium text-center truncate w-full">{p.name}</span>
+              <span className="text-[14px] font-medium text-center truncate w-full">{p.name}{places.length > 1 && <span className="block text-[12.5px] font-normal text-[var(--ink-text-muted)] truncate">{p.businessName}</span>}</span>
             </button>
           ))}
         </div>

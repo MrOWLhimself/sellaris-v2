@@ -6,7 +6,8 @@ self.addEventListener('push', (e) => {
     const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const looking = pages.some((c) => c.visibilityState === 'visible' && c.focused)
     // The open app rings by itself. iPhones still insist on showing it, so there it comes without a sound.
-    if (looking && m.tag !== 'test' && !/iPhone|iPad|Macintosh/.test(self.navigator.userAgent)) return
+    // An alert about another of their businesses is always shown.
+    if (looking && m.tag !== 'test' && !m.link?.startsWith('/open/') && !/iPhone|iPad|Macintosh/.test(self.navigator.userAgent)) return
     await self.registration.showNotification(m.title || 'Sellaris', { body: m.body || '', tag: m.tag, renotify: !!m.tag, icon: 'pwa-192.png', badge: 'badge.png', silent: looking && m.tag !== 'test', vibrate: looking ? undefined : [300, 120, 300], data: { link: m.link } })
     if (!looking) self.navigator.setAppBadge?.().catch(() => {})
   })())

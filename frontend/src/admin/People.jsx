@@ -20,7 +20,7 @@ export default function People() {
   const setAdmin = async (who, on) => { setDone(''); if (await save(() => rpc('admin_set_admin', { p_email: who, p_on: on }))) { setAdding(false); setEmail(''); setDone(on ? `${who} is now an admin.` : `${who} is no longer an admin.`); reload() } }
   const remove = (p) => window.confirm(`Remove admin access from ${p.email}?${p.business ? ` They keep their login at ${p.business}.` : ''}`) && setAdmin(p.email, false)
   const reset = async (p) => { setDone(''); if (window.confirm(`Send a password reset email to ${p.email}?`) && await save(async () => { const { error: e } = await sendPasswordReset(p.email, 'https://v.sellarisapp.com/'); if (e) throw e })) setDone(`Password reset email sent to ${p.email}.`) }
-  const rows = data.filter((p) => [p.email, p.business, p.role].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+  const rows = data.map((p) => ({ ...p, id: `${p.id}${p.tenant_id || ''}` })).filter((p) => [p.email, p.business, p.role].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <>
       <PageIntro title="People" action={<Button variant="primary" onClick={() => { setError(null); setAdding(true) }}>Add an admin</Button>}>Everyone with a Sellaris login. Admins control the whole platform, so keep that list short.</PageIntro>

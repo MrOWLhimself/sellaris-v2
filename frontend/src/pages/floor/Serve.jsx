@@ -9,6 +9,7 @@ import { deviceKey, floorDay, floorToday, isFloorOnly, linesText, methodName, mi
 import { naira } from '@/lib/format'
 import { getAllQueuedSales, removeSale, retrySale } from '@/lib/offlineQueue'
 import { syncPendingSales } from '@/lib/offlineSync'
+import { sellingPlaces } from '@/lib/business'
 import { buildOrderBytes, printViaBluetooth } from '@/lib/printer'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -53,7 +54,7 @@ function Unsent() {
   const [error, setError] = useState(null)
   const look = useCallback(() => getAllQueuedSales().then((all) => setRows(all.filter((s) => s.rpc === 'floor_order' && s.staffId === staff.id))).catch(() => {}), [staff.id])
   useEffect(() => { look(); const t = setInterval(look, 3000); return () => clearInterval(t) }, [look, tick])
-  async function send(s) { setBusy(s.localId); if (s.status === 'failed') await retrySale(s.localId); await syncPendingSales(staff.tenant_id, staff.id); await look(); bump(); setBusy(null) }
+  async function send(s) { setBusy(s.localId); if (s.status === 'failed') await retrySale(s.localId); await syncPendingSales(sellingPlaces(staff)); await look(); bump(); setBusy(null) }
   async function print(s) { setError(null); try { await printViaBluetooth(buildOrderBytes({ label: s.payload.table_label || s.label, by: staff.name, at: s.createdAt, lines: s.cartLines, allergy: s.payload.allergy })) } catch (e) { if (e.name !== 'NotFoundError') setError(e.message) } }
   async function drop(s) { if (window.confirm(`Delete this order for ${s.label}? It was never sent.`)) { await removeSale(s.localId); look() } }
   if (!rows.length) return null

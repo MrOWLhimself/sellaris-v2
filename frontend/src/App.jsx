@@ -23,6 +23,9 @@ const page = (load, name = 'default') => lazy(() => load().then((m) => ({ defaul
   throw e
 }))
 const Dashboard = page(() => import('@/pages/Dashboard'))
+const Businesses = page(() => import('@/pages/Businesses'))
+const AddBusiness = page(() => import('@/pages/Businesses'), 'AddBusiness')
+const OpenBusiness = page(() => import('@/pages/Businesses'), 'OpenBusiness')
 const POS = page(() => import('@/pages/POS'))
 const InventoryShell = page(() => import('@/pages/inventory/InventoryShell'))
 const CategoriesAndExtras = page(() => import('@/pages/inventory/CategoriesAndExtras'))
@@ -54,7 +57,7 @@ const Changes = page(() => import('@/pages/finance/Changes'))
 const Bank = page(() => import('@/pages/finance/Bank'))
 const Reports = page(() => import('@/pages/finance/Reports'))
 const ByCategory = page(() => import('@/pages/finance/Reports'), 'ByCategory')
-const ByDay = page(() => import('@/pages/finance/Reports'), 'ByDay')
+const SalesSummary = page(() => import('@/pages/finance/SalesSummary'))
 const ByEmployee = page(() => import('@/pages/finance/Reports'), 'ByEmployee')
 const ByItem = page(() => import('@/pages/finance/Reports'), 'ByItem')
 const ByPaymentType = page(() => import('@/pages/finance/Reports'), 'ByPaymentType')
@@ -188,6 +191,8 @@ export default function App() {
           <Route path="/reservation/:token" element={<ReservationPage />} />
           <Route path="/hotel-setup" element={<ProtectedRoute><RequirePermission any={['settings']}><HotelSetup /></RequirePermission></ProtectedRoute>} />
           <Route path="/welcome" element={<ProtectedRoute><RequirePermission any={['inventory']}><Welcome /></RequirePermission></ProtectedRoute>} />
+          <Route path="/businesses/new" element={<ProtectedRoute><AddBusiness /></ProtectedRoute>} />
+          <Route path="/open/:tenant/*" element={<ProtectedRoute><OpenBusiness /></ProtectedRoute>} />
           <Route path="/rider/:token" element={<RiderPage />} />
           <Route
             element={
@@ -197,6 +202,7 @@ export default function App() {
             }
           >
             <Route path="/" element={<Home />} />
+            <Route path="/businesses" element={<Businesses />} />
             <Route path="/my-work" element={<MyWork />} />
             <Route path="/my-bookings" element={<RequirePermission any={['own_bookings', 'bookings', 'sales']} tool="appointments"><MyBookings /></RequirePermission>} />
             <Route path="/approvals" element={<Approvals />} />
@@ -248,7 +254,7 @@ export default function App() {
             <Route path="/finance" element={<RequirePermission any={['finance', 'sales']}><FinanceShell /></RequirePermission>}>
               <Route index element={<Payments />} />
               <Route path="reports" element={<RequirePermission any={['finance']}><Reports /></RequirePermission>}>
-                <Route index element={<ByDay />} />
+                <Route index element={<SalesSummary />} />
                 <Route path="by-item" element={<ByItem />} />
                 <Route path="by-category" element={<ByCategory />} />
                 <Route path="by-employee" element={<ByEmployee />} />

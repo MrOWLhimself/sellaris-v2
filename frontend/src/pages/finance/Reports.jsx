@@ -2,20 +2,21 @@ import { useState } from 'react'
 import { Outlet, useOutletContext } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { rpc } from '@/lib/api'
-import { downloadCsv, fmtDate, naira } from '@/lib/format'
-import { lagosDay, loadPayments, loadRefunds, loadSales } from '@/lib/sales'
+import { addDays, downloadCsv, fmtDate, naira } from '@/lib/format'
+import { loadPayments, loadSales } from '@/lib/sales'
 import { lockedBy } from '@/lib/plans'
 import { HistoryNote } from '@/components/PlanGate'
 import { DateRangePicker, daysAgo } from '@/components/ui/DateRangePicker'
 import { Button } from '@/components/ui/Button'
-import { MetricCard } from '@/components/ui/Card'
 import { DataTable, ErrorText, Loading, Tabs, useLoad } from '@/components/ui/Kit'
 
 const tabs = [
-  { to: '/finance/reports', label: 'Sales by day', end: true }, { to: '/finance/reports/by-item', label: 'By item' }, { to: '/finance/reports/by-category', label: 'By category' },
+  { to: '/finance/reports', label: 'Sales summary', end: true }, { to: '/finance/reports/by-item', label: 'By item' }, { to: '/finance/reports/by-category', label: 'By category' },
   { to: '/finance/reports/by-employee', label: 'By employee' }, { to: '/finance/reports/by-payment-type', label: 'By payment type' }, { to: '/finance/reports/discounts', label: 'Discounts' }, { to: '/finance/reports/taxes', label: 'VAT' }, { to: '/finance/reports/by-store', label: 'Profit by store' },
 ]
 const METHODS = { pos: 'POS', loyalty: 'Points', online: 'Online', wallet: 'Wallet', 'gift card': 'Gift card' }
+
+const QUICK = () => { const d = daysAgo(0); const month = `${d.slice(0, 8)}01`; const lastEnd = addDays(month, -1); return [['Today', d, d], ['Yesterday', daysAgo(1), daysAgo(1)], ['7 days', daysAgo(6), d], ['30 days', daysAgo(29), d], ['This month', month, d], ['Last month', `${lastEnd.slice(0, 8)}01`, lastEnd], ['This year', `${d.slice(0, 4)}-01-01`, d]] }
 
 // Holds the dates, so they stay the same from one report to the next.
 export default function Reports() {
@@ -26,7 +27,8 @@ export default function Reports() {
   return (
     <div>
       <Tabs tabs={tabs} />
-      <DateRangePicker from={from} to={to} min={min} onFromChange={(v) => v && (!min || v >= min) && setFrom(v)} onToChange={(v) => v && (!min || v >= min) && setTo(v)} />
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4 mb-5 [&>:last-child]:mb-0"><div role="group" aria-label="Days" className="flex flex-wrap gap-1.5">{QUICK().filter(([, a]) => !min || a >= min).map(([name, a, b], i, all) => { const on = all.findIndex(([, x, y]) => from === x && to === y) === i; return <button key={name} type="button" aria-pressed={on} onClick={() => { setFrom(a); setTo(b) }} className={`px-3.5 h-10 rounded-[var(--radius)] border text-[14.5px] ${on ? 'bg-[var(--fill)] border-transparent text-[var(--on-fill)] font-semibold' : 'border-[var(--line-strong)] bg-[var(--surface)] font-medium hover:bg-[var(--surface-2)]'}`}>{name}</button> })}</div>
+      <DateRangePicker from={from} to={to} min={min} onFromChange={(v) => v && (!min || v >= min) && setFrom(v)} onToChange={(v) => v && (!min || v >= min) && setTo(v)} /></div>
       {min && <HistoryNote />}
       <Outlet context={{ from, to }} />
     </div>
@@ -51,7 +53,7 @@ const linesOf = (sales) => sales.flatMap((o) => o.order_items.map((l) => {
 const text = (label, get) => ({ label, get, csv: get })
 const money = (label, get) => ({ label, right: true, get: (r) => naira(get(r)), csv: (r) => Math.round(get(r) * 100) / 100, sum: get })
 
-function Report({ name, load, note, columns, cards, empty = 'No sales in these dates.' }) {
+function Report({ name, load, note, columns, empty = 'No sales in these dates.' }) {
   const { staff } = useAuth()
   const { from, to } = useOutletContext()
   const { data, error, loading } = useLoad(() => load(staff.tenant_id, from, to), [staff.tenant_id, from, to])
@@ -60,7 +62,6 @@ function Report({ name, load, note, columns, cards, empty = 'No sales in these d
   return (
     <div>
       <ErrorText>{error}</ErrorText>
-      {cards && <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">{cards(rows).map(([label, v]) => <MetricCard key={label} label={label} value={v} />)}</div>}
       <DataTable rows={rows} empty={empty} columns={columns} foot={rows.length > 1 && columns.some((c) => c.sum) ? columns.map((c, i) => (i === 0 ? 'Total' : c.sum ? naira(total(rows, c.sum)) : '')) : undefined} />
       {note && <p className="text-[13.5px] text-[var(--ink-text-muted)] mt-3">{note}</p>}
       {rows.length > 0 && <Button className="mt-4" onClick={() => downloadCsv(`${name}-${from}-to-${to}.csv`, columns.map((c) => c.label), rows.map((r) => columns.map((c) => c.csv(r))))}>Download</Button>}
@@ -68,13 +69,6 @@ function Report({ name, load, note, columns, cards, empty = 'No sales in these d
   )
 }
 const total = (rows, f) => rows.reduce((s, r) => s + f(r), 0)
-
-export const ByDay = () => <Report name="sales" note="Refunds are listed but not taken off the profit here. For profit after refunds and running costs, open Accounts." load={async (t, a, b) => {
-  const [sales, refunds] = await Promise.all([loadSales(t, a, b), loadRefunds(t, a, b)])
-  return group([...sales.map((o) => ({ day: lagosDay(o.at), sales: o.subtotal, discount: o.discount, vat: o.vat, cost: o.cost, one: 1 })), ...refunds.map((r) => ({ day: lagosDay(r.created_at), refunds: r.amount }))],
-    (r) => r.day, (r) => ({ sales: r.sales || 0, discount: r.discount || 0, vat: r.vat || 0, cost: r.cost || 0, refunds: r.refunds || 0, qty: r.one || 0 })).sort((x, y) => (x.name < y.name ? 1 : -1))
-}} cards={(rows) => { const net = total(rows, (r) => r.sales - r.discount); const n = total(rows, (r) => r.qty); return [['Sales before VAT', naira(net)], ['Number of sales', n], ['Average sale', naira(n ? net / n : 0)], ['Profit before running costs', naira(net - total(rows, (r) => r.cost))]] }}
-  columns={[text('Day', (r) => fmtDate(r.name)), { ...text('Sales made', (r) => r.qty), right: true }, money('Before discount', (r) => r.sales), money('Discounts', (r) => r.discount), money('VAT', (r) => r.vat), money('Refunds, VAT included', (r) => r.refunds), money('Cost of goods', (r) => r.cost), money('Gross profit', (r) => r.sales - r.discount - r.cost)]} />
 
 const lineCols = (label) => [text(label, (r) => r.name), { ...text('Quantity', (r) => Math.round(r.qty * 1000) / 1000), right: true }, money('Sales', (r) => r.sales), money('Cost', (r) => r.cost), money('Gross profit', (r) => r.sales - r.cost)]
 const lineValues = (l) => ({ qty: l.qty, sales: l.sales, cost: l.cost })

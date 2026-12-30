@@ -95,10 +95,11 @@ export default function Signup() {
 
 const STATES = ['Abia', 'Abuja (FCT)', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara']
 // Two short pages: what you do, then who you are. The next one, Welcome, adds what you sell.
-function NewBusiness({ email, onSignOut, onMade }) {
+// The same pages add another business to a login that already has one (from = the one on screen).
+export function NewBusiness({ email, onSignOut, onMade, owner = '', from, onLeave }) {
   const { busy, error, save } = useSave()
   const [step, setStep] = useState(1)
-  const [f, setF] = useState({ type: '', owner: '', name: '', phone: '', address: '', city: '', state: 'Lagos', vat: false })
+  const [f, setF] = useState({ type: '', owner, name: '', phone: '', address: '', city: '', state: 'Lagos', vat: false })
   const [logo, setLogo] = useState(null)
   const seen = useMemo(() => logo && URL.createObjectURL(logo), [logo])
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -106,15 +107,16 @@ function NewBusiness({ email, onSignOut, onMade }) {
   const pickLogo = (e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) save(async () => setLogo(await shrinkPicture(file))) }
   const submit = async (e) => {
     e.preventDefault()
-    if (await save(async () => {
-      const t = await rpc('setup_business', { p: f })
+    let id
+    if (await save(async (key) => {
+      const t = await (from ? rpc('add_business', { p: f, p_key: key }) : rpc('setup_business', { p: f })); id = t.id
       // The business exists now. A logo that will not upload must not stop anyone: it can be added on the Website page.
       if (logo) try { const logo_url = await uploadItemPicture(t.id, logo); await patchSettings(t.id, { shop: { ...t.settings?.shop, logo_url } }) } catch { /* added later */ }
-    })) onMade(f.type)
+    })) try { await onMade(f.type, id) } catch { window.location.reload() } // it is made; only opening it failed
   }
-  const foot = <p className="text-[14px] text-[var(--ink-text-muted)] mt-9 pt-6 border-t border-[var(--line)]">Signed in as {email}. Joining an existing business? Ask the owner to invite this email. <button type="button" onClick={onSignOut} className="font-semibold text-[var(--brand)]">Log out</button></p>
+  const foot = from ? <p className="text-[14px] text-[var(--ink-text-muted)] mt-9 pt-6 border-t border-[var(--line)]">It starts on the Free plan with its own items, staff and money. {from} stays as it is. <button type="button" onClick={onLeave} className="font-semibold text-[var(--brand)]">Go back</button></p> : <p className="text-[14px] text-[var(--ink-text-muted)] mt-9 pt-6 border-t border-[var(--line)]">Signed in as {email}. Joining an existing business? Ask the owner to invite this email. <button type="button" onClick={onSignOut} className="font-semibold text-[var(--brand)]">Log out</button></p>
   if (step === 1) return (
-    <SetupPage at={1} title="What do you do?" intro="Pick the closest one. We set up the right tools for it, and you can change them later.">
+    <SetupPage at={1} title={from ? 'What does the new business do?' : 'What do you do?'} intro="Pick the closest one. We set up the right tools for it, and you can change them later.">
       <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">{TRADES.map(([k, name, text]) => (
         <li key={k}><button type="button" aria-pressed={f.type === k} onClick={() => { setF({ ...f, type: k }); setStep(2) }} style={{ '--tile': 'var(--surface-3)' }} className={`group w-full h-full text-left rounded-[22px] overflow-hidden border-2 bg-[var(--surface)] transition-[border-color,transform] active:scale-[0.98] ${f.type === k ? 'border-[var(--brand)]' : 'border-[var(--line)] hover:border-[var(--brand)]'}`}>
           <span className="block bg-[var(--tile)]"><TradeArt type={k} className="h-[104px] md:h-[128px] mx-auto py-3 transition-transform duration-300 group-hover:-translate-y-1" /></span>
@@ -122,7 +124,7 @@ function NewBusiness({ email, onSignOut, onMade }) {
     </SetupPage>)
   const trade = TRADES.find(([k]) => k === f.type)
   return (
-    <SetupPage at={2} of={f.type === 'hotel' ? 4 : 3} narrow title="Your business" intro="This goes on your receipts and your website.">
+    <SetupPage at={2} of={f.type === 'hotel' ? 4 : 3} narrow title={from ? 'The new business' : 'Your business'} intro="This goes on your receipts and your website.">
       <div className="flex items-center gap-3.5 mb-7" style={{ '--tile': 'var(--surface-3)' }}><TradeArt type={f.type} className="w-14 h-14 p-1.5 rounded-[14px] bg-[var(--tile)]" /><span className="text-[15px] font-semibold">{trade[1]}</span><button type="button" className="text-[14.5px] font-semibold text-[var(--brand)]" onClick={() => setStep(1)}>Change</button></div>
       <form onSubmit={submit} className="grid gap-5">
         <div className="grid sm:grid-cols-2 gap-5"><Field label="Business name"><Input autoComplete="organization" value={f.name} onChange={on('name')} minLength={2} maxLength={80} required className="h-12" /></Field><Field label="Your name"><Input autoComplete="name" value={f.owner} onChange={on('owner')} minLength={2} maxLength={80} required className="h-12" /></Field></div>
