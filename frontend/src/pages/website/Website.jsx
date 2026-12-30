@@ -198,7 +198,7 @@ function Share({ d, f, onDone }) {
   const { data: own, reload } = useLoad(() => rpc('domain_info', { p_tenant_id: staff.tenant_id }), [staff.tenant_id])
   const shared = () => { markShared(staff.tenant_id).catch(() => {}) }
   const link = siteLink(d.web, own); const short = link.replace(/^https?:\/\//, '')
-  const words = f.kind === 'shop' ? 'Scan to shop' : d.booking ? 'Scan to book' : d.rooms ? 'Scan to book a room' : 'Scan to visit us'
+  const words = f.kind === 'shop' ? 'Scan to shop' : d.booking ? 'Scan to book' : d.rooms || d.hotel ? 'Scan to book a room' : 'Scan to visit us'
   async function submit(e) { e.preventDefault(); let v; if (await save(async () => { v = await rpc('site_name_set', { p_tenant_id: staff.tenant_id, p_name: name }) })) { setName(v); setGood('Your new address is ready. The old one still works.'); onDone() } }
   const download = async () => {
     shared()

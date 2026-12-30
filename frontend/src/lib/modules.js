@@ -2,6 +2,7 @@ import { BadgeCheck, BedDouble, CalendarCheck, CalendarDays, Calculator, ChefHat
 import { can, canAny, isOwner } from '@/lib/permissions'
 import { floorHome, isFloorOnly, servesTables } from '@/lib/floor'
 import { hasTool } from '@/lib/tools'
+import { needsHotelPass } from '@/lib/hotel'
 
 // The dashboard is for people who run the business. Everyone else starts on the page they work in.
 export function seesDashboard(staff) { return isOwner(staff) || can(staff, 'settings') || (can(staff, 'finance') && canAny(staff, ['sales', 'inventory'])) }
@@ -22,7 +23,7 @@ export const CORE_NAV_ITEMS = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard', end: true, when: seesDashboard },
   { to: '/appointments', icon: CalendarDays, label: 'Appointments', short: 'Bookings', needs: ['bookings'], when: (s) => hasTool(s, 'appointments') },
   { to: '/rooms', icon: BedDouble, label: 'Rooms', needs: ['bookings'], when: (s) => hasTool(s, 'rooms') },
-  { to: '/hotel', icon: BedDouble, label: 'Hotel', needs: ['bookings', 'finance'], when: (s) => hasTool(s, 'hotelpass') },
+  { to: '/hotel', icon: BedDouble, label: 'Hotel', needs: ['bookings', 'finance'], when: (s) => hasTool(s, 'hotelpass') || (needsHotelPass(s) && can(s, 'settings')) },
   { to: '/receipts', icon: ReceiptText, label: 'Receipts', needs: ['sales', 'finance'] },
   { to: '/online-orders', icon: ShoppingBag, label: 'Online orders', needs: ['sales'], when: (s) => s.onlineOrders },
   { to: '/quotes', icon: FileText, label: 'Quotes and invoices', short: 'Quotes', needs: ['jobs', 'finance'], when: (s) => hasTool(s, 'quotes') },

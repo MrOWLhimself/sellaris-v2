@@ -90,7 +90,7 @@ export default function Signup() {
       <p className="text-[14px] text-[var(--ink-text-muted)] mt-7 pt-6 border-t border-[var(--line)]">Already have a login? <Link to="/login" className="font-semibold text-[var(--brand)]">Sign in</Link></p>
     </AuthShell>
   )
-  return <NewBusiness email={session?.user.email} onSignOut={signOut} onMade={async () => { made.current = true; await refreshStaff(); navigate('/welcome') }} />
+  return <NewBusiness email={session?.user.email} onSignOut={signOut} onMade={async (type) => { made.current = true; await refreshStaff(); navigate(type === 'hotel' ? '/hotel-setup' : '/welcome') }} />
 }
 
 const STATES = ['Abia', 'Abuja (FCT)', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara']
@@ -110,7 +110,7 @@ function NewBusiness({ email, onSignOut, onMade }) {
       const t = await rpc('setup_business', { p: f })
       // The business exists now. A logo that will not upload must not stop anyone: it can be added on the Website page.
       if (logo) try { const logo_url = await uploadItemPicture(t.id, logo); await patchSettings(t.id, { shop: { ...t.settings?.shop, logo_url } }) } catch { /* added later */ }
-    })) onMade()
+    })) onMade(f.type)
   }
   const foot = <p className="text-[14px] text-[var(--ink-text-muted)] mt-9 pt-6 border-t border-[var(--line)]">Signed in as {email}. Joining an existing business? Ask the owner to invite this email. <button type="button" onClick={onSignOut} className="font-semibold text-[var(--brand)]">Log out</button></p>
   if (step === 1) return (
@@ -122,7 +122,7 @@ function NewBusiness({ email, onSignOut, onMade }) {
     </SetupPage>)
   const trade = TRADES.find(([k]) => k === f.type)
   return (
-    <SetupPage at={2} narrow title="Your business" intro="This goes on your receipts and your website.">
+    <SetupPage at={2} of={f.type === 'hotel' ? 4 : 3} narrow title="Your business" intro="This goes on your receipts and your website.">
       <div className="flex items-center gap-3.5 mb-7" style={{ '--tile': 'var(--surface-3)' }}><TradeArt type={f.type} className="w-14 h-14 p-1.5 rounded-[14px] bg-[var(--tile)]" /><span className="text-[15px] font-semibold">{trade[1]}</span><button type="button" className="text-[14.5px] font-semibold text-[var(--brand)]" onClick={() => setStep(1)}>Change</button></div>
       <form onSubmit={submit} className="grid gap-5">
         <div className="grid sm:grid-cols-2 gap-5"><Field label="Business name"><Input autoComplete="organization" value={f.name} onChange={on('name')} minLength={2} maxLength={80} required className="h-12" /></Field><Field label="Your name"><Input autoComplete="name" value={f.owner} onChange={on('owner')} minLength={2} maxLength={80} required className="h-12" /></Field></div>

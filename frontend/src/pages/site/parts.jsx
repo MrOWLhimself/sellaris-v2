@@ -22,8 +22,12 @@ export function ItemPicture({ item, className }) {
     : <span aria-hidden="true" className={`w-full flex items-center justify-center font-display text-[40px] text-white ${className}`} style={{ backgroundColor: item.color || 'var(--brand)' }}>{item.name[0]?.toUpperCase()}</span>
 }
 // The one thing the page asks people to do: order, book, or write.
+// A connected hotel is booked on TicketPass, which knows what is free. Other rooms are booked here.
+export const RoomLink = ({ s, q = '', className, children, ...p }) => (s.hotel ? <a href={s.hotel.link} target="_blank" rel="noreferrer" className={className} {...p}>{children}</a> : <Link to={`/stay/${s.slug}${q}`} className={className} {...p}>{children}</Link>)
+export const roomsOf = (s) => (s.hotel ? s.hotel.types : s.rooms ? s.room_types || [] : [])
 export function Act({ s, className, children }) {
-  const [text, to] = s.shop ? [s.shop.ordering ? 'Start an order' : 'See what we have', null] : s.booking ? ['Book a visit', `/book/${s.slug}`] : s.rooms ? ['Book a room', `/stay/${s.slug}`] : [s.brand.messages === false ? 'Contact us' : 'Send us a message', null]
+  if (!s.shop && !s.booking && (s.hotel || s.rooms)) return <RoomLink s={s} className={className}>{children || 'Book a room'}</RoomLink>
+  const [text, to] = s.shop ? [s.shop.ordering ? 'Start an order' : 'See what we have', null] : s.booking ? ['Book a visit', `/book/${s.slug}`] : [s.brand.messages === false ? 'Contact us' : 'Send us a message', null]
   return to ? <Link to={to} className={className}>{children || text}</Link> : <button type="button" className={className} onClick={() => go(s.shop ? 'shop' : s.brand.messages === false ? 'visit' : 'message')}>{children || text}</button>
 }
 export const solid = 'inline-flex items-center justify-center h-12 px-6 rounded-[var(--radius)] bg-[var(--brand)] text-white font-semibold text-[15.5px] hover:bg-[var(--brand-deep)]'
@@ -73,7 +77,7 @@ export function Visit({ s, ...p }) {
   const b = s.brand; const wa = b.whatsapp || s.store?.phone
   const a = 'underline underline-offset-4 decoration-1 hover:text-[var(--brand)]'
   return <Section id="visit" title="Visit us" {...p}><div className="grid sm:grid-cols-2 gap-8 text-[17px] leading-relaxed">
-    <div className="grid gap-4 content-start">{s.store?.address && <p>{s.store.address}<br /><a className={a} target="_blank" rel="noreferrer" href={mapLink(s)}>Get directions</a></p>}<Hours s={s} />{s.reserve && <p><Link to={`/reserve/${s.slug}`} className={solid}>Reserve a table</Link></p>}{s.shop && (s.booking || s.rooms) && <p><Link to={s.booking ? `/book/${s.slug}` : `/stay/${s.slug}`} className={solid}>{s.booking ? 'Book a visit' : 'Book a room'}</Link></p>}</div>
+    <div className="grid gap-4 content-start">{s.store?.address && <p>{s.store.address}<br /><a className={a} target="_blank" rel="noreferrer" href={mapLink(s)}>Get directions</a></p>}<Hours s={s} />{s.reserve && <p><Link to={`/reserve/${s.slug}`} className={solid}>Reserve a table</Link></p>}{s.shop && s.booking && <p><Link to={`/book/${s.slug}`} className={solid}>Book a visit</Link></p>}{s.shop && (s.rooms || s.hotel) && <p><RoomLink s={s} className={solid}>Book a room</RoomLink></p>}</div>
     <ul className="grid gap-2.5 content-start">{s.store?.phone && <li><a className={a} href={`tel:${s.store.phone}`}>Call {s.store.phone}</a></li>}{wa && <li><a className={a} target="_blank" rel="noreferrer" href={whatsappLink(wa, `Hello ${s.name}, `)}>Chat on WhatsApp</a></li>}{Object.entries(social).map(([k, [l, base]]) => b[k] && <li key={k}><a className={a} target="_blank" rel="noreferrer" href={base + encodeURIComponent(b[k].replace(/^@/, ''))}>{l}</a></li>)}</ul></div></Section>
 }
 export function Message({ s, preview, title, ...p }) {

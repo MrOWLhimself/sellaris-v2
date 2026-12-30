@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { rpc } from '@/lib/api'
@@ -24,10 +24,18 @@ export default function Hotel() {
   const [booking, setBooking] = useState(null)
   const [said, setSaid] = useState(null)
   const { data: d, error, loading, reload } = useLoad(async () => { const x = await rpc('hotel_page', { p_tenant_id: staff.tenant_id }); return { ...x, stays: x.stays || [], setup: x.setup || {} } }, [staff.tenant_id])
+  const where = q.get('tab')
+  useEffect(() => { reload() }, [where, reload])
+  // Bookings, rooms and photos change on HotelPass, so this page looks again by itself.
+  useEffect(() => {
+    const look = () => { if (document.visibilityState === 'visible') reload() }
+    const t = setInterval(look, 20000); document.addEventListener('visibilitychange', look)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', look) }
+  }, [reload])
   if (loading && !d) return <Loading />
   if (!d) return <ErrorText>{error}</ErrorText>
   const on = d.link?.status === 'on'
-  const tabs = [['now', 'Today'], ['list', 'Bookings'], ...(on ? [['rooms', 'Rooms and prices']] : []), ...(can(staff, 'finance') ? [['money', 'Money']] : [])]
+  const tabs = [['now', 'Today'], ['list', 'Bookings'], ...(on ? [['rooms', 'Rooms and prices'], ['about', 'Hotel details']] : []), ...(can(staff, 'finance') ? [['money', 'Money']] : [])]
   const tab = tabs.some(([k]) => k === q.get('tab')) ? q.get('tab') : 'now'
   const now = d.stays.find((s) => s.id === open)
   return (
@@ -37,7 +45,8 @@ export default function Hotel() {
       <ErrorText>{error}</ErrorText><GoodText>{said}</GoodText>
       {!on && <Panel className="p-5 mb-5 text-[14.5px]">The hotel is not connected now. These are your past records.</Panel>}
       {on && d.link.error && <Panel className="p-5 mb-5 text-[14.5px]"><span className="font-semibold">HotelPass is not answering.</span> Since {fmtTime(d.link.error_since)}. {d.link.waiting > 0 ? `${d.link.waiting === 1 ? '1 room charge is' : `${d.link.waiting} room charges are`} waiting to reach the front desk. Tell reception about ${d.link.waiting === 1 ? 'it' : 'them'} until it is back.` : 'New bookings and payments will show here when it is back.'} We keep trying, and nothing is lost.</Panel>}
-      {tab === 'now' ? <Now d={d} onOpen={setOpen} /> : tab === 'list' ? <List d={d} onOpen={setOpen} /> : tab === 'rooms' ? <Rooms d={d} reload={reload} /> : <Money d={d} onOpen={setOpen} />}
+      {on && d.setup.live === false && <Panel className="p-5 mb-5 text-[15px]"><span className="font-semibold">Guests cannot book online yet.</span> {(d.setup.types || []).some((t) => t.active) ? 'Press Go live on HotelPass when you are ready.' : 'Add your rooms and prices, then press Go live on HotelPass.'}{d.edit && <a className="block mt-2 font-semibold text-[var(--brand)]" href={d.edit} target="_blank" rel="noreferrer">Open HotelPass</a>}</Panel>}
+      {tab === 'now' ? <Now d={d} onOpen={setOpen} /> : tab === 'list' ? <List d={d} onOpen={setOpen} /> : tab === 'rooms' ? <Rooms d={d} reload={reload} /> : tab === 'about' ? <About d={d} /> : <Money d={d} onOpen={setOpen} />}
       {booking && <Book types={d.setup.types || []} onClose={() => setBooking(null)} onDone={(ref) => { setBooking(null); setSaid(`Booked. The front desk has it now, as ${ref}.`); reload() }} />}
       {now && <Stay s={now} on={on} reload={reload} onClose={() => setOpen(null)} />}
     </div>
@@ -135,13 +144,29 @@ function Rooms({ d, reload }) {
   return (
     <div>
       <div className="flex justify-between items-center mb-3"><Heading className="mb-0!">Kinds of room</Heading>{edit && <Button size="sm" onClick={() => setType({})}>Add kind of room</Button>}</div>
-      <div className="mb-9"><DataTable rows={types} onRow={edit ? setType : undefined} empty="Add your first kind of room, such as Standard." columns={[{ label: 'Name', get: (t) => <>{t.name}{!t.active && <Muted className="block">Not on sale</Muted>}</> }, { label: 'Sleeps', get: (t) => t.sleeps }, { label: 'Rooms', get: (t) => t.count }, { label: 'Room numbers', get: (t) => t.rooms.map((r) => r.no).join(', ') || 'None yet' }, { label: 'Price a night', right: true, get: (t) => naira(t.price) }]} /></div>
+      <div className="mb-9"><DataTable rows={types} onRow={edit ? setType : undefined} empty="Add your first kind of room, such as Standard." columns={[{ label: 'Name', get: (t) => <span className="flex items-center gap-3">{t.image && <img src={t.image} alt="" loading="lazy" className="w-12 h-12 rounded-[10px] object-cover shrink-0" />}<span>{t.name}{!t.active && <Muted className="block">Not on sale</Muted>}</span></span> }, { label: 'Sleeps', get: (t) => t.sleeps }, { label: 'Rooms', get: (t) => t.count }, { label: 'Room numbers', get: (t) => t.rooms.map((r) => r.no).join(', ') || 'None yet' }, { label: 'Price a night', right: true, get: (t) => naira(t.price) }]} /></div>
       {types.some((t) => t.active) && <><div className="flex flex-wrap justify-between items-center gap-3 mb-4"><Heading className="mb-0!">Free rooms and prices by day</Heading>{edit && <Button size="sm" onClick={() => setDays({ from: today() })}>Change prices for some days</Button>}</div>
         <div className="mb-4"><DayPicker day={from} onChange={setFrom} step={7} /></div><ErrorText>{error}</ErrorText>
         {loading && !cal ? <Loading /> : cal && <div className="panel overflow-x-auto"><table className="min-w-[1000px] w-full text-[13.5px]"><thead><tr><th className="p-3 text-left font-medium w-[130px]"><span className="sr-only">Kind of room</span></th>{cal.types[0]?.days.map((x) => <th key={x.date} className={`py-2.5 px-1 font-normal border-l border-[var(--line)] ${x.date === d.today ? 'text-[var(--brand)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}>{new Date(`${x.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short' })}<span className="block text-[14px]">{Number(x.date.slice(8))}</span></th>)}</tr></thead>
           <tbody>{cal.types.map((t) => { const me = types.find((x) => x.id === t.id); return <tr key={t.id} className="border-t border-[var(--line)]"><th className="p-3 text-left text-[14.5px] font-semibold">{me?.name}</th>{t.days.map((x) => <td key={x.date} className="p-0 border-l border-[var(--line)] text-center"><button type="button" disabled={!edit || x.date < d.today} aria-label={`${me?.name}, ${longDay(x.date)}: ${x.closed ? 'closed' : `${x.available} free, ${naira(x.price)}`}`} onClick={() => setDays({ type: t.id, from: x.date, price: x.price, closed: x.closed })} className={`w-full px-1 py-2.5 enabled:hover:bg-[var(--surface-2)] ${x.closed || !x.available ? 'text-[var(--danger)]' : ''}`}><span className="block font-semibold text-[14.5px]">{x.closed ? 'Closed' : x.available ? `${x.available} free` : 'Full'}</span><span className={Number(x.price) !== Number(me?.price) ? 'font-medium text-[var(--brand)]' : 'text-[var(--ink-text-muted)]'}>{Number(x.price).toLocaleString('en-NG')}</span></button></td>)}</tr> })}</tbody></table></div>}</>}
       {type && <TypeForm t={type} onClose={() => setType(null)} onDone={done} />}
       {days && <DaysForm x={days} types={types.filter((t) => t.active)} onClose={() => setDays(null)} onDone={done} />}
+    </div>
+  )
+}
+
+// What guests see, exactly as it stands on HotelPass.
+const words = (v) => (Array.isArray(v) ? v : []).map((x) => (typeof x === 'string' ? x : x?.name || x?.label)).filter(Boolean)
+function About({ d }) {
+  const a = d.setup.about || {}; const pics = [...new Set([a.cover_image, ...(Array.isArray(a.images) ? a.images : [])].filter((x) => typeof x === 'string'))]
+  const lines = [['Address', [a.address, a.area, d.setup.city, a.state].filter(Boolean).join(', ')], ['Phone', a.front_desk_phone || a.contact_phone], ['WhatsApp', a.whatsapp_number], ['Check in', a.check_in_time && `From ${String(a.check_in_time).slice(0, 5)}`], ['Check out', a.check_out_time && `By ${String(a.check_out_time).slice(0, 5)}`], ['Breakfast', a.breakfast_hours], ['Pay at the hotel', a.allow_pay_on_arrival === undefined ? null : a.allow_pay_on_arrival ? 'Guests may book online and pay when they arrive' : 'Off, guests pay online'], ['Cancelling', a.cancellation_policy], ['Children', a.child_policy], ['Pets', a.pet_policy], ['House rules', a.house_rules], ['Guest rating', Number(a.total_reviews) > 0 && `${Number(a.average_rating).toFixed(1)} from ${a.total_reviews} ${Number(a.total_reviews) === 1 ? 'review' : 'reviews'}`]].filter(([, v]) => typeof v === 'string' && v)
+  return (
+    <div className="max-w-[920px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5"><p className="text-[15px] max-w-[52ch]">This comes from HotelPass. Change it there and it changes here.</p><div className="flex flex-wrap gap-2.5">{d.web && <a className={`${linkButton} h-11!`} href={d.web} target="_blank" rel="noreferrer">See the booking page</a>}{d.edit && <a className={`${linkButton} h-11!`} href={`${d.edit}?tab=details`} target="_blank" rel="noreferrer">Change on HotelPass</a>}</div></div>
+      {pics.length > 0 ? <div className="grid grid-cols-3 md:grid-cols-4 gap-2 mb-8">{pics.slice(0, 9).map((u, i) => <img key={u} src={u} alt={i ? '' : d.link.name} loading="lazy" className={`w-full h-full object-cover rounded-[12px] ${i ? 'aspect-square' : 'col-span-3 md:col-span-2 md:row-span-2 aspect-[16/10] md:aspect-auto'}`} />)}</div> : <Panel className="p-5 mb-8 text-[15px]">No photos yet. Hotels with photos get far more bookings.</Panel>}
+      {a.description && <p className="text-[16px] leading-relaxed mb-8 max-w-[68ch] whitespace-pre-wrap">{a.description}</p>}
+      {words(a.amenities).length > 0 && <section className="mb-8"><Heading>Facilities</Heading><p className="text-[15px] leading-relaxed">{words(a.amenities).join(', ')}</p></section>}
+      {lines.length > 0 && <Panel className="divide-y divide-[var(--line)]">{lines.map(([k, v]) => <div key={k} className="grid sm:grid-cols-[170px_1fr] gap-x-5 gap-y-0.5 px-5 py-3.5 text-[15px]"><span className="text-[var(--ink-text-muted)]">{k}</span><span className="whitespace-pre-wrap">{v}</span></div>)}</Panel>}
     </div>
   )
 }
@@ -196,7 +221,7 @@ function Money({ d, onOpen }) {
       {loading && !m ? <Loading /> : m && <div className="grid md:grid-cols-2 gap-x-6 gap-y-8 items-start">
         <section><Heading>What you sold</Heading><Panel className="divide-y divide-[var(--line)]">{row('Rooms', m.rooms, 'Counted when the guest checks in')}{row('Bar', m.bar)}{row('Kitchen', m.kitchen)}{row('Total', m.total, m.charged > 0 ? `${naira(m.charged)} of it was charged to rooms` : null, true)}{Number(m.refunds) > 0 && row('Refunds', -m.refunds)}</Panel></section>
         <section><Heading>Taken at the front desk</Heading><Panel className="divide-y divide-[var(--line)]">{m.desk.filter((x) => x.method !== 'ticketpass').length ? m.desk.filter((x) => x.method !== 'ticketpass').map((x, i) => <div key={i}>{row(HOTEL_METHOD[x.method], x.amount, x.by)}</div>) : <Muted className="block p-5">No payment at the front desk in these days.</Muted>}</Panel></section>
-        <section><Heading>Held by TicketPass</Heading><Panel className="p-5"><p className="font-display text-[30px] font-semibold tracking-[-0.03em]">{naira(m.held)}</p><p className="text-[14.5px] text-[var(--ink-text-muted)] mt-1">Guests paid this online. It is yours, after TicketPass fees, but it is not in your bank yet.</p>{Number(m.fees) > 0 && <p className="text-[14.5px] mt-3">Fees in these days: {naira(m.fees)}</p>}{Number(m.held) > 0 && <Button className="mt-4" onClick={() => setPaying(true)}>TicketPass paid me</Button>}
+        <section><Heading>{Number(m.held) < 0 ? 'Owed to TicketPass' : 'Held by TicketPass'}</Heading><Panel className="p-5"><p className="font-display text-[30px] font-semibold tracking-[-0.03em]">{naira(Math.abs(m.held))}</p><p className="text-[14.5px] text-[var(--ink-text-muted)] mt-1">{Number(m.held) < 0 ? 'You owe TicketPass this fee, for guests who booked online and paid you at the hotel. It comes off your next online payment.' : 'Guests paid this online. It is yours, after TicketPass fees, but it is not in your bank yet.'}</p>{Number(m.fees) > 0 && <p className="text-[14.5px] mt-3">Fees in these days: {naira(m.fees)}</p>}{Number(m.held) > 0 && <Button className="mt-4" onClick={() => setPaying(true)}>TicketPass paid me</Button>}
           {m.payouts.length > 0 && <ul className="mt-5 border-t border-[var(--line)] pt-3 text-[14.5px] grid gap-1.5">{m.payouts.slice(0, 5).map((p, i) => <li key={i} className="flex justify-between"><span>Paid to you, {fmtDate(p.paid_on)}</span><span>{naira(p.amount)}</span></li>)}</ul>}</Panel></section>
         <section><Heading>Guests who owe</Heading><Panel className="divide-y divide-[var(--line)]">{owing.length ? owing.map((s) => <button key={s.id} type="button" onClick={() => onOpen(s.id)} className="w-full flex justify-between gap-3 px-5 py-3.5 text-left text-[14.5px] hover:bg-[var(--surface-2)]"><span><span className="font-semibold">{s.name}</span><Muted className="block">{s.status === 'in' ? `In room ${s.rooms}` : `Left ${fmtDate(s.leave)}`}</Muted></span><span>{naira(s.owed)}</span></button>) : <Muted className="block p-5">Nobody owes you.</Muted>}</Panel></section>
       </div>}

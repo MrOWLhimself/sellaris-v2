@@ -51,7 +51,7 @@ export default function Welcome() {
   }
   const ways = [['list', ListChecks, 'Pick from a list', 'Common items for your trade'], ['type', PencilLine, 'Type them in', 'Best for a few items'], ['file', FileUp, 'Import a file', 'From Loyverse or Excel']]
   return (
-    <SetupPage at={3} title={`What do you ${sells}?`} intro="Add a few now to start selling today. You can add the rest any time." action={<Button variant="ghost" className="text-white! hover:bg-white/10!" onClick={done}>Skip for now</Button>}>
+    <SetupPage at={staff.businessType === 'hotel' ? 4 : 3} of={staff.businessType === 'hotel' ? 4 : 3} title={`What do you ${sells}?`} intro="Add a few now to start selling today. You can add the rest any time." action={<Button variant="ghost" className="text-white! hover:bg-white/10!" onClick={done}>Skip for now</Button>}>
       <div role="tablist" aria-label="How to add items" className="grid grid-cols-3 gap-2.5 md:gap-4 mb-9">{ways.map(([k, Icon, name, text]) => (
         <button key={k} type="button" role="tab" aria-selected={how === k} onClick={() => { setHow(k); setError(null) }} className={`text-left p-3.5 md:p-5 rounded-[18px] border-2 ${how === k ? 'border-[var(--brand)] bg-[var(--surface-3)]' : 'border-[var(--line)] hover:border-[var(--line-strong)]'}`}><Icon size={22} className="text-[var(--brand)] mb-2.5" /><span className="block font-semibold text-[14.5px] md:text-[17px] leading-tight">{name}</span><span className="hidden md:block text-[14px] text-[var(--ink-text-muted)] mt-1">{text}</span></button>))}</div>
       {how === 'list' && <><p className="text-[16px] mb-7">Type your price beside what you {sells}. We skip the ones you leave empty.</p>

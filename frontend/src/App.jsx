@@ -121,6 +121,7 @@ const Reservations = page(() => import('@/pages/tools/Reservations'))
 const ReservationPage = page(() => import('@/pages/public/Reserve'), 'ReservationPage')
 const Reserve = page(() => import('@/pages/public/Reserve'), 'Reserve')
 const Welcome = page(() => import('@/pages/Welcome'))
+const HotelSetup = page(() => import('@/pages/HotelSetup'))
 const Quotes = page(() => import('@/pages/tools/Quotes'))
 const Jobs = page(() => import('@/pages/tools/Jobs'))
 const Deliveries = page(() => import('@/pages/tools/Deliveries'))
@@ -183,6 +184,7 @@ export default function App() {
           <Route path="/room/:token" element={<StayPage />} />
           <Route path="/reserve/:slug" element={<Reserve />} />
           <Route path="/reservation/:token" element={<ReservationPage />} />
+          <Route path="/hotel-setup" element={<ProtectedRoute><RequirePermission any={['settings']}><HotelSetup /></RequirePermission></ProtectedRoute>} />
           <Route path="/welcome" element={<ProtectedRoute><RequirePermission any={['inventory']}><Welcome /></RequirePermission></ProtectedRoute>} />
           <Route path="/rider/:token" element={<RiderPage />} />
           <Route

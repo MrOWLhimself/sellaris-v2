@@ -12,6 +12,6 @@ export function ProtectedRoute({ children }) {
   if (!session || !staff || (locked && deviceMode() === 'shared')) return <Navigate to="/login" replace />
   if (hasPin === undefined) return <Wait />
   // Everyone needs a PIN. A new owner first finishes telling us about the business.
-  if (!hasPin && pathname !== '/welcome') return <Navigate to="/login" replace />
+  if (!hasPin && !['/welcome', '/hotel-setup'].includes(pathname)) return <Navigate to="/login" replace />
   return <>{children}{locked && hasPin && <LockScreen />}</>
 }

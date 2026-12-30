@@ -1,10 +1,10 @@
-import { openingSomething } from '@/lib/lock'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BedDouble, Mail, Ticket, Vote } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { rpc } from '@/lib/api'
+import { openHotelPass } from '@/lib/hotel'
 import { fmtDate, fmtTime } from '@/lib/format'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -33,12 +33,12 @@ export default function AddOns() {
       <Panel className="p-6 mb-4">
         <div className="flex items-start gap-4"><span className="w-11 h-11 shrink-0 grid place-items-center rounded-[var(--radius)] bg-[var(--fill)] text-[var(--on-fill)]"><BedDouble size={22} /></span>
           <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2.5"><h2 className="font-display text-[21px] font-semibold">Hotel</h2>{h?.status === 'on' && <Badge tone={h.error ? 'warning' : 'success'}>{h.error ? 'Connection problem' : 'Connected'}</Badge>}</div>
-            <p className="text-[14.5px] text-[var(--ink-text-muted)] mt-1">Reception works on HotelPass. You see bookings, rooms and money here, and your bar and kitchen can charge a guest’s room.</p>
+            <p className="text-[14.5px] text-[var(--ink-text-muted)] mt-1">Reception works on HotelPass, which is free. You see bookings, rooms and money here, and your bar and kitchen can charge a guest’s room.</p>
             {h?.status === 'on' && <><p className="text-[14.5px] mt-4">{h.name}, connected {fmtDate(h.on_at)}. Hotel money goes to {h.store}.</p>{h.error && <p className="text-[14.5px] mt-1 text-[var(--danger)]">{h.error} Since {fmtTime(h.error_since)}. We keep trying, and nothing is lost.</p>}</>}
             {h?.status === 'waiting' && <p role="status" className="text-[14.5px] mt-4">Finish on the HotelPass page that opened. This page changes by itself when it is done.</p>}
             {h?.status === 'expired' && <p className="text-[14.5px] mt-4">The connection was not finished in time. Start again.</p>}
             {d.own_rooms > 0 && !h && <p className="text-[14.5px] mt-4 text-[var(--danger)]">You still have {d.own_rooms === 1 ? '1 guest or booking' : `${d.own_rooms} guests or bookings`} in the Sellaris rooms tool. Finish them first, so that no room is sold twice.</p>}
-            {d.owner ? <div className="flex flex-wrap gap-2.5 mt-5">{h?.status === 'on' ? <><Link to="/hotel"><Button variant="primary">Open the hotel</Button></Link><Button disabled={busy} onClick={off}>Disconnect</Button></> : <><Button variant="primary" disabled={d.own_rooms > 0} onClick={() => setOpen(true)}>{h ? 'Start again' : 'Connect HotelPass'}</Button>{h?.status === 'waiting' && <Button disabled={busy} onClick={async () => { if (await save(() => rpc('hotel_disconnect', { p_tenant_id: staff.tenant_id }))) reload() }}>Cancel</Button>}</>}</div> : <Muted className="block mt-4">Only the owner can change this.</Muted>}
+            {d.owner ? <div className="flex flex-wrap gap-2.5 mt-5">{h?.status === 'on' ? <><Link to="/hotel"><Button variant="primary">Open the hotel</Button></Link>{d.edit && <a href={d.edit} target="_blank" rel="noreferrer"><Button>Change hotel details</Button></a>}<Button disabled={busy} onClick={off}>Disconnect</Button></> : <><Button variant="primary" disabled={d.own_rooms > 0} onClick={() => setOpen(true)}>{h ? 'Start again' : 'Connect HotelPass'}</Button>{h?.status === 'waiting' && <Button disabled={busy} onClick={async () => { if (await save(() => rpc('hotel_disconnect', { p_tenant_id: staff.tenant_id }))) reload() }}>Cancel</Button>}</>}</div> : <Muted className="block mt-4">Only the owner can change this.</Muted>}
           </div></div>
       </Panel>
       <div className="grid md:grid-cols-3 gap-4">{SOON.map(([Icon, title, text]) => <Panel key={title} className="p-5"><Icon size={22} className="text-[var(--ink-text-muted)]" /><h2 className="font-display text-[19px] font-semibold mt-3">{title}</h2><p className="text-[14.5px] text-[var(--ink-text-muted)] mt-1 mb-3">{text}</p><Badge>Coming soon</Badge></Panel>)}</div>
@@ -54,10 +54,7 @@ function Connect({ onClose, onDone }) {
   const [store, setStore] = useState(activeBranchId || branches[0]?.id || '')
   async function submit(e) {
     e.preventDefault()
-    // Opened before waiting, or phones block the new page.
-    openingSomething(); const page = window.open('', '_blank')
-    const ok = await save(async () => { const url = await rpc('hotel_connect', { p_tenant_id: staff.tenant_id, p_branch_id: store }); if (page) page.location.href = url; else window.location.assign(url) })
-    if (ok) onDone(); else page?.close()
+    if (await openHotelPass(staff.tenant_id, store, save)) onDone()
   }
   return (
     <Modal title="Connect HotelPass" onClose={onClose}><form onSubmit={submit}>
