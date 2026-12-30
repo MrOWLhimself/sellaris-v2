@@ -46,7 +46,7 @@ export function AuthProvider({ children }) {
     }
     const { data, error } = await supabase
       .from('staff')
-      .select('id, tenant_id, branch_id, name, role, role_id, active, roles(name, permissions, back_office_access), tenants(name, enabled_modules, settings), branches(name)')
+      .select('id, tenant_id, branch_id, name, role, role_id, active, roles(name, permissions, back_office_access), tenants(name, type, enabled_modules, settings), branches(name)')
       .eq('user_id', userId)
       .maybeSingle()
     if (mine !== lastLoad.current) return lastLoad.current.done // someone else signed in meanwhile
@@ -75,6 +75,7 @@ export function AuthProvider({ children }) {
       permissions: data.roles?.permissions || {},
       backOfficeAccess: data.roles?.back_office_access ?? null,
       businessName: data.tenants?.name || null,
+      businessType: data.tenants?.type || null,
       branchName: data.branches?.name || null,
       onlineOrders: !!data.tenants?.settings?.online_orders?.on,
       enabledModules: data.tenants?.enabled_modules || [],

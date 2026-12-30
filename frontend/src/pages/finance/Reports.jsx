@@ -41,7 +41,7 @@ function group(rows, key, values) {
 // Each line carries its share of the sale's discount, so items add up to what was sold.
 const linesOf = (sales) => sales.flatMap((o) => o.order_items.map((l) => {
   const full = l.qty * l.unit_price
-  return { name: l.items?.name || 'Removed item', category: l.items?.categories?.name || 'No category', qty: l.qty, sales: o.subtotal ? full * (o.net / o.subtotal) : 0, cost: l.qty * (l.unit_cost || 0) }
+  return { name: l.items?.name || 'Removed item', category: l.items?.categories?.name || 'No category', qty: l.qty * (l.unit_size || 1), sales: o.subtotal ? full * (o.net / o.subtotal) : 0, cost: l.qty * (l.unit_cost || 0) }
 }))
 const text = (label, get) => ({ label, get, csv: get })
 const money = (label, get) => ({ label, right: true, get: (r) => naira(get(r)), csv: (r) => Math.round(get(r) * 100) / 100, sum: get })
@@ -73,9 +73,9 @@ export const ByDay = () => <Report name="sales" note="Refunds are listed but not
 
 const lineCols = (label) => [text(label, (r) => r.name), { ...text('Quantity', (r) => Math.round(r.qty * 1000) / 1000), right: true }, money('Sales', (r) => r.sales), money('Cost', (r) => r.cost), money('Gross profit', (r) => r.sales - r.cost)]
 const lineValues = (l) => ({ qty: l.qty, sales: l.sales, cost: l.cost })
-export const ByItem = () => <Report name="sales-by-item" load={async (t, a, b) => group(linesOf(await loadSales(t, a, b)), (l) => l.name, lineValues)} columns={lineCols('Item')} />
-export const ByCategory = () => <Report name="sales-by-category" load={async (t, a, b) => group(linesOf(await loadSales(t, a, b)), (l) => l.category, lineValues)} columns={lineCols('Category')} />
-export const ByEmployee = () => <Report name="sales-by-employee" load={async (t, a, b) => group(await loadSales(t, a, b, ', staff:staff!orders_opened_by_fkey(name)'), (o) => o.staff?.name || 'Unknown', (o) => ({ sales: o.net, discount: o.discount }))}
+export const ByItem = () => <Report name="sales-by-item" note="Refunds and returned goods are not taken off here. For profit after refunds, open Accounts." load={async (t, a, b) => group(linesOf(await loadSales(t, a, b)), (l) => l.name, lineValues)} columns={lineCols('Item')} />
+export const ByCategory = () => <Report name="sales-by-category" note="Refunds and returned goods are not taken off here. For profit after refunds, open Accounts." load={async (t, a, b) => group(linesOf(await loadSales(t, a, b)), (l) => l.category, lineValues)} columns={lineCols('Category')} />
+export const ByEmployee = () => <Report name="sales-by-employee" note="Refunds and returned goods are not taken off here. For profit after refunds, open Accounts." load={async (t, a, b) => group(await loadSales(t, a, b, ', staff:staff!orders_opened_by_fkey(name)'), (o) => o.staff?.name || 'Unknown', (o) => ({ sales: o.net, discount: o.discount }))}
   columns={[text('Employee', (r) => r.name), { ...text('Sales made', (r) => r.count), right: true }, money('Discounts given', (r) => r.discount), money('Sales', (r) => r.sales)]} />
 export const ByPaymentType = () => <Report name="payments" empty="No confirmed payments in these dates." load={async (t, a, b) => group(await loadPayments(t, a, b), (p) => p.method, (p) => ({ sales: p.amount }))}
   columns={[text('Paid by', (r) => METHODS[r.name] || r.name[0].toUpperCase() + r.name.slice(1)), { ...text('Payments', (r) => r.count), right: true }, money('Amount', (r) => r.sales)]} />

@@ -6,6 +6,7 @@ import { hasTool } from '@/lib/tools'
 const tabs = [
   { to: '/inventory', label: 'Items', end: true },
   { to: '/inventory/categories', label: 'Categories and extras' },
+  { to: '/inventory/labels', label: 'Print labels' },
   { to: '/inventory/expiry', label: 'Expiry dates', tool: 'expiry' },
   { to: '/inventory/serials', label: 'Serial numbers', tool: 'serials' },
   { to: '/inventory/purchase-orders', label: 'Purchase orders' },

@@ -17,6 +17,7 @@ import { ErrorText, Field, GoodText, Heading, Loading, Modal, Muted, Panel, Stag
 import { QrCode } from '@/components/QrCode'
 import { PrintSheet } from '@/components/Payslip'
 import { linkButton } from '@/components/ShareLink'
+import { markShared } from '@/components/FirstSteps'
 
 const EMPTY = { on: false, colour: '#047857', tagline: '', about: '', hours: '', shop_title: '', whatsapp: '', instagram: '', facebook: '', tiktok: '', logo_url: '', cover_url: '', services: [], people: [], reviews: [], gallery: [], messages: true }
 
@@ -194,10 +195,13 @@ function Share({ d, f, onDone }) {
   const [name, setName] = useState(d.web)
   const [good, setGood] = useState(null)
   const code = useRef(null)
-  const link = siteLink(d.web); const short = link.replace(/^https?:\/\//, '')
+  const { data: own, reload } = useLoad(() => rpc('domain_info', { p_tenant_id: staff.tenant_id }), [staff.tenant_id])
+  const shared = () => { markShared(staff.tenant_id).catch(() => {}) }
+  const link = siteLink(d.web, own); const short = link.replace(/^https?:\/\//, '')
   const words = f.kind === 'shop' ? 'Scan to shop' : d.booking ? 'Scan to book' : d.rooms ? 'Scan to book a room' : 'Scan to visit us'
   async function submit(e) { e.preventDefault(); let v; if (await save(async () => { v = await rpc('site_name_set', { p_tenant_id: staff.tenant_id, p_name: name }) })) { setName(v); setGood('Your new address is ready. The old one still works.'); onDone() } }
   const download = async () => {
+    shared()
     const svg = new XMLSerializer().serializeToString(code.current.querySelector('svg')); const img = new Image()
     img.src = `data:image/svg+xml;base64,${btoa(svg)}`; await img.decode()
     const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 1200 }); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1200, 1200); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, 1200, 1200)
@@ -208,10 +212,25 @@ function Share({ d, f, onDone }) {
     <div className="grid gap-7">
       <form onSubmit={submit}><Field label="Your web address" hint="Letters, numbers and hyphens. Choose it before you print your code. If you change it later, the old one still works."><span className="flex gap-2"><Input value={name} minLength={3} maxLength={40} onChange={(e) => { setName(e.target.value); setGood(null) }} required /><Button className="h-11 shrink-0" disabled={busy || name === d.web}>{busy ? 'Saving…' : 'Use this'}</Button></span></Field><div className="mt-2"><ErrorText>{error}</ErrorText><GoodText>{good}</GoodText></div></form>
       {!f.on && <Panel className="p-4 text-[14.5px]">Your website is not online yet. The code will work once you put it online.</Panel>}
-      <div className="flex flex-wrap items-center gap-6"><div ref={code}><QrCode text={link} size={170} label="Code for your website" /></div><div className="min-w-0 flex-1"><a href={link} target="_blank" rel="noreferrer" className="text-[15.5px] font-semibold text-[var(--brand)] break-all">{short}</a><div className="flex flex-wrap gap-2 mt-3"><Button size="sm" onClick={() => navigator.clipboard.writeText(link).then(() => setGood('Link copied.'))}>Copy link</Button><a className={linkButton} target="_blank" rel="noreferrer" href={whatsappLink('', `${d.name}: ${link}`)}>Share on WhatsApp</a><Button size="sm" onClick={download}>Download code</Button></div></div></div>
-      <div><Heading>A poster for your door or table</Heading>{poster}<div className="text-center mt-4"><Button variant="primary" onClick={() => window.print()}>Print poster</Button></div><PrintSheet>{poster}</PrintSheet></div>
+      <div className="flex flex-wrap items-center gap-6"><div ref={code}><QrCode text={link} size={170} label="Code for your website" /></div><div className="min-w-0 flex-1"><a href={link} target="_blank" rel="noreferrer" className="text-[15.5px] font-semibold text-[var(--brand)] break-all">{short}</a><div className="flex flex-wrap gap-2 mt-3"><Button size="sm" onClick={() => { shared(); navigator.clipboard.writeText(link).then(() => setGood('Link copied.')) }}>Copy link</Button><a className={linkButton} target="_blank" rel="noreferrer" onClick={shared} href={whatsappLink('', `${d.name}: ${link}`)}>Share on WhatsApp</a><Button size="sm" onClick={download}>Download code</Button></div></div></div>
+      <div><Heading>A poster for your door or table</Heading>{poster}<div className="text-center mt-4"><Button variant="primary" onClick={() => { shared(); window.print() }}>Print poster</Button></div><PrintSheet>{poster}</PrintSheet></div>
+      <OwnAddress own={own} reload={reload} />
     </div>
   )
+}
+
+// A paid extra: the business's own name on the internet, such as adirehouse.com.
+function OwnAddress({ own, reload }) {
+  const { staff } = useAuth()
+  const { busy, error, save } = useSave()
+  const [v, setV] = useState('')
+  const [change, setChange] = useState(false)
+  const ask = async (e) => { e.preventDefault(); if (await save(() => rpc('domain_ask', { p_tenant_id: staff.tenant_id, p_domain: v }))) { setChange(false); reload() } }
+  return (
+    <div><Heading>Use your own web address</Heading>
+      {own && !change ? <Panel className="p-4 text-[15px]"><p className="font-semibold">{own.domain}</p><p className="mt-1">{own.status === 'on' ? 'It is on. Your link and code above now use it, and the old address still works.' : own.status === 'off' ? 'It is off for now. Ask Sellaris to turn it back on.' : 'We have your request. Sellaris will contact you about the price and what to change where you bought the name.'}</p><button type="button" className="text-[14.5px] font-semibold text-[var(--brand)] mt-3" onClick={() => { setV(own.domain); setChange(true) }}>Use a different address</button></Panel>
+        : <form onSubmit={ask}><Muted className="block mb-3">Customers type your name and see only your business. This is a paid extra. If you do not own a name yet, tell us the one you want.</Muted><span className="flex gap-2"><Input value={v} onChange={(e) => setV(e.target.value)} aria-label="Your own web address" placeholder="e.g. adirehouse.com" maxLength={120} autoCapitalize="none" autoCorrect="off" required /><Button className="h-11 shrink-0" disabled={busy}>{busy ? 'Sending…' : 'Ask for it'}</Button></span>{own?.status === 'on' && <Muted className="block mt-2">{own.domain} stops working when you ask for another.</Muted>}</form>}
+      <div className="mt-2"><ErrorText>{error}</ErrorText></div></div>)
 }
 
 export function WebsiteMessages() {

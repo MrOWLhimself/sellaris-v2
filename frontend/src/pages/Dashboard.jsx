@@ -8,6 +8,7 @@ import { addDays, fmtTime, naira, today } from '@/lib/format'
 import { lagosDay, loadSales } from '@/lib/sales'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
+import { FirstSteps } from '@/components/FirstSteps'
 import { Lines } from '@/pages/Insights'
 import { STATUS } from '@/components/ReceiptSheet'
 import { DataTable, ErrorText, Heading, Loading, Muted, Panel, Stage, useLoad } from '@/components/ui/Kit'
@@ -58,6 +59,7 @@ export default function Dashboard() {
           </>}
         </div>}
       </Stage>
+      {can(staff, 'settings') && <div className="mb-9 mt-4 empty:hidden"><FirstSteps /></div>}
       <ErrorText>{error}</ErrorText>
       {!sells && loading && <Loading />}
       {data && <div className="grid gap-10 mt-4">

@@ -6,6 +6,6 @@ import { Stage, Tabs } from '@/components/ui/Kit'
 
 export default function CustomersShell() {
   const { staff } = useAuth()
-  const tabs = [{ to: '/customers', label: 'People', end: true }, ...(hasTool(staff, 'gift_cards') ? [{ to: '/customers/gift-cards', label: 'Gift cards' }] : []), { to: '/customers/offers', label: 'Offers and birthdays' }, ...(can(staff, 'settings') ? [{ to: '/customers/messages', label: 'Messages' }] : [])]
+  const tabs = [{ to: '/customers', label: 'People', end: true }, ...(hasTool(staff, 'wholesale') ? [{ to: '/customers/prices', label: 'Price lists' }] : []), ...(hasTool(staff, 'gift_cards') ? [{ to: '/customers/gift-cards', label: 'Gift cards' }] : []), { to: '/customers/offers', label: 'Offers and birthdays' }, ...(can(staff, 'settings') ? [{ to: '/customers/messages', label: 'Messages' }] : [])]
   return <div><Stage title="Customers" tabs={<Tabs tabs={tabs} />} /><Outlet /></div>
 }

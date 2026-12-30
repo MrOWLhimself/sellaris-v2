@@ -87,6 +87,13 @@ import OrderStatus, { Paid } from '@/pages/OrderStatus'
 import Tools from '@/pages/settings/Tools'
 import Expiry from '@/pages/inventory/Expiry'
 import Serials from '@/pages/inventory/Serials'
+import Labels from '@/pages/inventory/Labels'
+import PriceLists from '@/pages/customers/PriceLists'
+import Prescriptions from '@/pages/tools/Prescriptions'
+import Instalments from '@/pages/tools/Instalments'
+import Reservations from '@/pages/tools/Reservations'
+import { ReservationPage, Reserve } from '@/pages/public/Reserve'
+import Welcome from '@/pages/Welcome'
 import Quotes from '@/pages/tools/Quotes'
 import Jobs from '@/pages/tools/Jobs'
 import Deliveries from '@/pages/tools/Deliveries'
@@ -96,6 +103,7 @@ import Hotel from '@/pages/hotel/Hotel'
 import AddOns from '@/pages/settings/AddOns'
 import Website, { WebsiteMessages } from '@/pages/website/Website'
 import Site, { SitePreview } from '@/pages/site/Site'
+import { ownAddress } from '@/lib/site'
 import { Book, VisitPage } from '@/pages/public/Book'
 import { HotelBook, StayPage } from '@/pages/public/Hotel'
 import QuotePage from '@/pages/public/QuotePage'
@@ -105,7 +113,7 @@ import InsightsShell, { Cash, Overview, SalesForecast, Stock } from '@/pages/Ins
 
 // Waitresses, barmen and the kitchen get their own simple screens; everyone else gets the full app.
 function Shell() { const { staff } = useAuth(); return <FloorProvider>{isFloorOnly(staff) ? <FloorShell /> : <AppShell />}</FloorProvider> }
-function Home() { const { staff } = useAuth(); return isFloorOnly(staff) ? <Navigate to={floorHome(staff)} replace /> : <Dashboard /> }
+function Home() { const { staff } = useAuth(); /* a business's own address opens its website */ return isFloorOnly(staff) ? <Navigate to={floorHome(staff)} replace /> : <Dashboard /> }
 
 export default function App() {
   return (
@@ -114,6 +122,7 @@ export default function App() {
       <BranchProvider>
       <HashRouter>
         <Routes>
+          {ownAddress ? <Route path="/" element={<Site address={ownAddress} />} /> : null}
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -135,6 +144,9 @@ export default function App() {
           <Route path="/visit/:token" element={<VisitPage />} />
           <Route path="/stay/:slug" element={<HotelBook />} />
           <Route path="/room/:token" element={<StayPage />} />
+          <Route path="/reserve/:slug" element={<Reserve />} />
+          <Route path="/reservation/:token" element={<ReservationPage />} />
+          <Route path="/welcome" element={<ProtectedRoute><RequirePermission any={['inventory']}><Welcome /></RequirePermission></ProtectedRoute>} />
           <Route path="/rider/:token" element={<RiderPage />} />
           <Route
             element={
@@ -152,6 +164,9 @@ export default function App() {
             <Route path="/website/messages" element={<RequirePermission any={['sales', 'settings']}><WebsiteMessages /></RequirePermission>} />
             <Route path="/hotel" element={<RequirePermission any={['sales', 'finance']}><Hotel /></RequirePermission>} />
             <Route path="/rooms" element={<RequirePermission any={['sales']}><Rooms /></RequirePermission>} />
+            <Route path="/reservations" element={<RequirePermission any={['sales']}><Reservations /></RequirePermission>} />
+            <Route path="/instalments" element={<RequirePermission any={['sales', 'finance']}><Instalments /></RequirePermission>} />
+            <Route path="/prescriptions" element={<RequirePermission any={['sales']}><Prescriptions /></RequirePermission>} />
             <Route path="/quotes" element={<RequirePermission any={['sales']}><Quotes /></RequirePermission>} />
             <Route path="/jobs" element={<RequirePermission any={['sales']}><Jobs /></RequirePermission>} />
             <Route path="/deliveries" element={<RequirePermission any={['sales']}><Deliveries /></RequirePermission>} />
@@ -166,6 +181,7 @@ export default function App() {
             <Route path="/inventory" element={<RequirePermission any={['inventory']}><InventoryShell /></RequirePermission>}>
               <Route index element={<ItemsList />} />
               <Route path="categories" element={<CategoriesAndExtras />} />
+              <Route path="labels" element={<Labels />} />
               <Route path="purchase-orders" element={<PurchaseOrders />} />
               <Route path="transfer-orders" element={<TransferOrders />} />
               <Route path="adjustments" element={<StockAdjustments />} />
@@ -211,6 +227,7 @@ export default function App() {
             </Route>
             <Route path="/customers" element={<RequirePermission any={['sales']}><CustomersShell /></RequirePermission>}>
               <Route index element={<Customers />} />
+              <Route path="prices" element={<PriceLists />} />
               <Route path="gift-cards" element={<GiftCards />} />
               <Route path="offers" element={<Offers />} />
               <Route path="messages" element={<RequirePermission any={['settings']}><Messages /></RequirePermission>} />

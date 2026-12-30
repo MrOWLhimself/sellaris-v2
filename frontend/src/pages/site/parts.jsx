@@ -10,7 +10,7 @@ import { Logo } from '@/components/ui/Logo'
 import { openNow, weekLines, weekOf } from '@/lib/site'
 
 export const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-export const soldOut = (i) => (i.variants.length ? i.variants.every((v) => v.out) : i.out)
+export { soldOut } from '@/pages/PublicMenu'
 export const priceOf = (i) => (i.variants.length ? `From ${naira(Math.min(...i.variants.map((v) => v.price)))}` : naira(i.price))
 const social = { instagram: ['Instagram', 'https://instagram.com/'], facebook: ['Facebook', 'https://facebook.com/'], tiktok: ['TikTok', 'https://tiktok.com/@'] }
 const full = (list, key) => (Array.isArray(list) ? list : []).filter((x) => x && x[key])
@@ -73,7 +73,7 @@ export function Visit({ s, ...p }) {
   const b = s.brand; const wa = b.whatsapp || s.store?.phone
   const a = 'underline underline-offset-4 decoration-1 hover:text-[var(--brand)]'
   return <Section id="visit" title="Visit us" {...p}><div className="grid sm:grid-cols-2 gap-8 text-[17px] leading-relaxed">
-    <div className="grid gap-4 content-start">{s.store?.address && <p>{s.store.address}<br /><a className={a} target="_blank" rel="noreferrer" href={mapLink(s)}>Get directions</a></p>}<Hours s={s} />{s.shop && (s.booking || s.rooms) && <p><Link to={s.booking ? `/book/${s.slug}` : `/stay/${s.slug}`} className={solid}>{s.booking ? 'Book a visit' : 'Book a room'}</Link></p>}</div>
+    <div className="grid gap-4 content-start">{s.store?.address && <p>{s.store.address}<br /><a className={a} target="_blank" rel="noreferrer" href={mapLink(s)}>Get directions</a></p>}<Hours s={s} />{s.reserve && <p><Link to={`/reserve/${s.slug}`} className={solid}>Reserve a table</Link></p>}{s.shop && (s.booking || s.rooms) && <p><Link to={s.booking ? `/book/${s.slug}` : `/stay/${s.slug}`} className={solid}>{s.booking ? 'Book a visit' : 'Book a room'}</Link></p>}</div>
     <ul className="grid gap-2.5 content-start">{s.store?.phone && <li><a className={a} href={`tel:${s.store.phone}`}>Call {s.store.phone}</a></li>}{wa && <li><a className={a} target="_blank" rel="noreferrer" href={whatsappLink(wa, `Hello ${s.name}, `)}>Chat on WhatsApp</a></li>}{Object.entries(social).map(([k, [l, base]]) => b[k] && <li key={k}><a className={a} target="_blank" rel="noreferrer" href={base + encodeURIComponent(b[k].replace(/^@/, ''))}>{l}</a></li>)}</ul></div></Section>
 }
 export function Message({ s, preview, title, ...p }) {

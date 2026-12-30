@@ -79,6 +79,9 @@ function Visit({ v, reload, onClose, onEdit }) {
   const { staff } = useAuth()
   const { busy, error, save } = useSave()
   const [receipt, setReceipt] = useState(null)
+  const [taking, setTaking] = useState(false)
+  const paid = Number(v.deposit_paid) || 0; const owe = Math.max(0, Number(v.deposit) - paid)
+  const keepIt = async () => { let id; if (window.confirm(`Keep the ${naira(paid)} deposit? It counts as a sale. Otherwise it stays in their wallet to spend or be given back.`) && await save(async () => { id = await rpc('visit_keep', { p_id: v.id }) })) { await reload(); setReceipt(id) } }
   const go = async (s) => { if (await save(() => rpc('visit_status', { p_id: v.id, p_status: s }))) reload() }
   const bill = async () => { let id; if (await save(async () => { id = await rpc('visit_bill', { p_id: v.id }) })) { await reload(); setReceipt(id) } }
   return (
@@ -86,11 +89,15 @@ function Visit({ v, reload, onClose, onEdit }) {
       <div className="flex justify-between gap-3 mb-4 text-[14px]"><div><div className="font-medium">{longDay(dayIn(v.starts_at))}, {clock12(v.starts_at)} to {clock12(v.ends_at)}</div><Muted>{v.staff ? `With ${v.staff}` : 'Not given to anyone'}{v.phone && `, ${v.phone}`}{v.source === 'online' && ', booked online'}</Muted></div><Badge tone={VISIT[v.status][1]}>{VISIT[v.status][0]}</Badge></div>
       <ul className="border-y border-[var(--line)] divide-y divide-[var(--line)] text-[14.5px] mb-3">{v.services.map((s, i) => <li key={i} className="py-2 flex justify-between"><span>{s.name} <Muted>{s.minutes} min</Muted></span><span>{naira(s.price)}</span></li>)}</ul>
       {v.note && <p className="text-[14.5px] mb-3">“{v.note}”</p>}
+      {(Number(v.deposit) > 0 || paid > 0) && <p className="text-[14.5px] mb-3">{owe > 0 ? <>Deposit of {naira(v.deposit)}{paid > 0 && `, ${naira(paid)} paid`}. {v.hold_until ? `Not kept if unpaid by ${clock12(v.hold_until)}.` : 'Not paid yet.'}</> : <>Deposit of {naira(paid)} paid. {v.order_id ? '' : 'It comes off the bill.'}</>}</p>}
       <ErrorText>{error}</ErrorText>
+      {taking && <DepositForm owe={owe || Math.max(0, priceOf(v) - paid)} busy={busy} onCancel={() => setTaking(false)} onSave={async (amount, method) => { if (await save((key) => rpc('visit_deposit', { p_id: v.id, p_amount: amount, p_method: method, p_key: String(key) }))) { setTaking(false); reload() } }} />}
       <div className="flex flex-wrap gap-2 mb-4">
         {v.order_id ? <Button variant="primary" onClick={() => setReceipt(v.order_id)}>{v.order_status === 'settled' ? 'See the receipt' : 'Open the bill'}</Button> : <>
           {v.status === 'booked' && <Button disabled={busy} onClick={() => go('arrived')}>They are here</Button>}
-          {!['cancelled', 'no_show'].includes(v.status) && <Button variant="primary" disabled={busy} onClick={bill}>Take payment, {naira(priceOf(v))}</Button>}
+          {!['cancelled', 'no_show'].includes(v.status) && <Button variant="primary" disabled={busy} onClick={bill}>Take payment, {naira(Math.max(0, priceOf(v) - paid))}</Button>}
+          {['booked', 'arrived'].includes(v.status) && !taking && <Button onClick={() => setTaking(true)}>Take a deposit</Button>}
+          {['cancelled', 'no_show'].includes(v.status) && paid > 0 && can(staff, 'finance') && <Button variant="primary" disabled={busy} onClick={keepIt}>Keep the deposit, {naira(paid)}</Button>}
           {['cancelled', 'no_show'].includes(v.status) && <Button disabled={busy} onClick={() => go('booked')}>Put it back</Button>}
           {['booked', 'arrived'].includes(v.status) && <Button onClick={onEdit}>Change</Button>}</>}
       </div>
@@ -99,6 +106,12 @@ function Visit({ v, reload, onClose, onEdit }) {
       {receipt && <ReceiptSheet orderId={receipt} onClose={() => { setReceipt(null); reload() }} />}
     </Modal>
   )
+}
+
+function DepositForm({ owe, busy, onSave, onCancel }) {
+  const [amount, setAmount] = useState(owe ? String(owe) : '')
+  const [method, setMethod] = useState('transfer')
+  return <form className="p-4 mb-4 rounded-[var(--radius)] bg-[var(--surface-2)]" onSubmit={(e) => { e.preventDefault(); onSave(Number(amount), method) }}><div className="grid grid-cols-2 gap-3"><Field label="Deposit received"><Input type="number" min="1" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required autoFocus /></Field><Field label="Paid by"><Select value={method} onChange={(e) => setMethod(e.target.value)}><option value="transfer">Transfer</option><option value="cash">Cash</option><option value="pos">POS</option></Select></Field></div><SaveBar busy={busy} label="Record deposit" onCancel={onCancel} /></form>
 }
 
 function VisitForm({ visit: v, services, people, onClose, onDone }) {
@@ -189,15 +202,17 @@ function OnlineForm({ t }) {
   const { staff } = useAuth()
   const { busy, error, setError, save } = useSave()
   const [saved, setSaved] = useState(false)
-  const [f, setF] = useState({ on: false, open: '09:00', close: '18:00', days: [1, 2, 3, 4, 5, 6], message: '', ...t.settings?.booking })
+  const [f, setF] = useState({ on: false, open: '09:00', close: '18:00', days: [1, 2, 3, 4, 5, 6], message: '', deposit_type: '', deposit_value: '', ...t.settings?.booking })
   const set = (k, v) => { setF({ ...f, [k]: v }); setSaved(false) }
   return (
     <div className="max-w-[640px]">
       <PageIntro>Customers choose a service, a person and a free time. The booking goes straight into your day, and staff are told.</PageIntro>
-      <form className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); if (!f.days.length) { setError('Choose at least one day.'); return } if (await save(() => patchSettings(staff.tenant_id, { booking: f }))) setSaved(true) }}>
+      <form className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); if (!f.days.length) { setError('Choose at least one day.'); return } if (await save(() => patchSettings(staff.tenant_id, { booking: { ...f, deposit_value: f.deposit_type ? Number(f.deposit_value) || 0 : 0 } }))) setSaved(true) }}>
         <ToggleRow title="Take bookings online" checked={f.on} onChange={(v) => set('on', v)} />
         <div><Label>Days you open</Label><WeekDays value={f.days} onChange={(v) => set('days', v)} /></div>
         <div className="grid grid-cols-2 gap-4"><Field label="Opens"><Input type="time" value={f.open} onChange={(e) => set('open', e.target.value)} required /></Field><Field label="Closes"><Input type="time" value={f.close} onChange={(e) => set('close', e.target.value)} required /></Field></div>
+        <div className="grid grid-cols-2 gap-4"><Field label="Deposit when they book"><Select value={f.deposit_type || ''} onChange={(e) => setF({ ...f, deposit_type: e.target.value, deposit_value: e.target.value === 'percent' ? 30 : e.target.value ? 5000 : '' })}><option value="">No deposit</option><option value="percent">Part of the price</option><option value="flat">The same amount every time</option></Select></Field>{f.deposit_type && <Field label={f.deposit_type === 'percent' ? 'Percent' : 'Naira'}><Input type="number" min="1" max={f.deposit_type === 'percent' ? 100 : undefined} step="any" value={f.deposit_value} onChange={(e) => set('deposit_value', e.target.value)} required /></Field>}</div>
+        {f.deposit_type && <Muted>With online payments on, the time is kept for one hour while they pay. Without it, they see your bank details and you record the deposit when it lands.</Muted>}
         <Field label="Message at the top"><Input value={f.message} maxLength={200} onChange={(e) => set('message', e.target.value)} placeholder="Optional, e.g. Please come with your hair washed." /></Field>
         <div><ErrorText>{error}</ErrorText><GoodText>{saved && 'Saved.'}</GoodText><SaveBar busy={busy} label="Save changes" /></div>
       </form>

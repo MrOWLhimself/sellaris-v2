@@ -6,6 +6,7 @@ import { get, updateRow } from '@/lib/api'
 import { naira } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
+import { GuideGrid } from '@/components/ItemExtras'
 import { DataTable, ErrorText, Field, Heading, Loading, Modal, Muted, SaveBar, useLoad, useSave } from '@/components/ui/Kit'
 
 const STATIONS = { bar: 'Bar', kitchen: 'Kitchen', none: 'Nowhere, handed over at once' }
@@ -14,16 +15,18 @@ export default function CategoriesAndExtras() {
   const { staff } = useAuth()
   const [category, setCategory] = useState(null)
   const [group, setGroup] = useState(null)
+  const [guide, setGuide] = useState(null)
   const { data, error, loading, reload } = useLoad(async () => {
-    const [categories, groups] = await Promise.all([
+    const [categories, groups, guides] = await Promise.all([
       get(supabase.from('categories').select('id, name, sort_order, station').eq('tenant_id', staff.tenant_id).order('sort_order').order('name')),
       get(supabase.from('modifier_groups').select('id, name, min_select, max_select, modifier_options(id, name, price, sort_order)').eq('tenant_id', staff.tenant_id).order('name')),
+      get(supabase.from('size_guides').select('id, name, grid, note').eq('tenant_id', staff.tenant_id).order('name')),
     ])
-    return { categories, groups }
+    return { categories, groups, guides }
   }, [staff.tenant_id])
   if (loading) return <Loading />
-  const { categories = [], groups = [] } = data || {}
-  const close = () => { setCategory(null); setGroup(null); reload() }
+  const { categories = [], groups = [], guides = [] } = data || {}
+  const close = () => { setCategory(null); setGroup(null); setGuide(null); reload() }
   return (
     <div className="grid lg:grid-cols-2 gap-8">
       <ErrorText>{error}</ErrorText>
@@ -37,6 +40,11 @@ export default function CategoriesAndExtras() {
           { label: 'Name', get: (g) => g.name }, { label: 'Choices', get: (g) => g.modifier_options.map((o) => `${o.name}${o.price > 0 ? ` +${naira(o.price)}` : ''}`).join(', ') },
         ]} />
       </section>
+      <section>
+        <div className="flex justify-between items-center mb-3"><Heading className="mb-0!">Size guides</Heading><Button size="sm" onClick={() => setGuide({})}>Add size guide</Button></div>
+        <DataTable rows={guides} onRow={setGuide} empty="No size guides yet. Write your measurements once, then choose the guide on each dress, shirt or shoe." columns={[{ label: 'Name', get: (g) => g.name }, { label: 'Measures', get: (g) => g.grid[0]?.slice(1).join(', ') }]} />
+      </section>
+      {guide && <GuideForm guide={guide} onClose={() => setGuide(null)} onDone={close} />}
       {category && <CategoryForm category={category} next={categories.length + 1} onClose={() => setCategory(null)} onDone={close} />}
       {group && <GroupForm group={group} onClose={() => setGroup(null)} onDone={close} />}
     </div>
@@ -127,4 +135,24 @@ function GroupForm({ group, onClose, onDone }) {
       </form>
     </Modal>
   )
+}
+
+function GuideForm({ guide, onClose, onDone }) {
+  const { staff } = useAuth()
+  const { busy, error, save } = useSave()
+  const [f, setF] = useState({ name: guide.name || '', note: guide.note || '', grid: guide.grid?.length ? guide.grid : [['Size', 'Bust, inches', 'Waist, inches', 'Hips, inches'], ...['8', '10', '12', '14', '16'].map((s) => [s, '', '', ''])] })
+  async function submit(e) {
+    e.preventDefault()
+    const row = { name: f.name.trim(), note: f.note.trim() || null, grid: f.grid.filter((r, i) => i === 0 || r.some((x) => x.trim())) }
+    if (await save(() => (guide.id ? updateRow('size_guides', guide.id, row) : get(supabase.from('size_guides').insert({ ...row, tenant_id: staff.tenant_id }))))) onDone()
+  }
+  const remove = async () => { if (window.confirm(`Remove ${guide.name}? Items that use it will show no size guide.`) && await save(() => get(supabase.from('size_guides').delete().eq('id', guide.id)))) onDone() }
+  return (
+    <Modal title={guide.id ? 'Edit size guide' : 'Add size guide'} onClose={onClose} wide>
+      <form onSubmit={submit} className="grid gap-5"><Field label="Name"><Input value={f.name} maxLength={60} onChange={(e) => setF({ ...f, name: e.target.value })} required placeholder="e.g. Women’s dresses" /></Field>
+        <GuideGrid grid={f.grid} onChange={(grid) => setF({ ...f, grid })} />
+        <Field label="Note"><Input value={f.note} maxLength={300} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Between two sizes? Choose the bigger one." /></Field>
+        <div><ErrorText>{error}</ErrorText><SaveBar busy={busy} label="Save size guide" onCancel={onClose} /></div>
+        {guide.id && <button type="button" onClick={remove} disabled={busy} className="justify-self-start text-[14px] font-medium text-[var(--danger)]">Remove size guide</button>}</form>
+    </Modal>)
 }

@@ -5,6 +5,8 @@ import { can } from '@/lib/permissions'
 import { submitAction, WAITING } from '@/lib/actions'
 import { hasTool } from '@/lib/tools'
 import { DeliveryForm } from '@/pages/tools/Deliveries'
+import { MedicineLabels } from '@/components/MedicineLabels'
+import { PartsList, PlanForm } from '@/pages/tools/Instalments'
 import { SerialLine } from '@/components/SerialLine'
 import { DoneBy, RoomPicker } from '@/components/LineExtras'
 import { PayLink } from '@/components/PayLink'
@@ -100,6 +102,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
   const live = r.payments.filter((p) => p.status !== 'rejected')
   const left = r.total - live.reduce((s, p) => s + Number(p.amount), 0)
   const payWith = [...methods, ...(wallet > 0 ? ['wallet'] : []), ...(hasTool(staff, 'gift_cards') ? ['gift card'] : [])]; const refundWith = customerId ? [...methods, 'wallet'] : methods
+  const medicines = hasTool(staff, 'pharmacy') ? r.lines.filter((l) => l.directions || l.reg_no) : []
   const [label, tone] = STATUS[r.status] || [r.status, 'neutral']
 
   return (
@@ -146,6 +149,8 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
       {r.refunds.map((f, i) => <Sum key={i} label={`Refund, ${f.method}${f.reason ? `, ${f.reason}` : ''}`} value={-f.amount} />)}
 
       {onRoom && left > 0 && <p className="text-[14.5px] mt-3">The guest pays this at the front desk.</p>}
+      {r.prescription && <p className="text-[14px] mt-3">Prescription {r.prescription.number} for {r.prescription.patient}, from {r.prescription.prescriber}.</p>}
+      {r.plan && !r.plan.ended_at && <div className="mt-4"><p className="text-[14.5px] font-semibold mb-2">Paying in parts</p><PartsList parts={r.plan.parts} paid={Number(r.paid)} /></div>}
       <div className="mt-4"><ErrorText>{error}</ErrorText><GoodText>{done}</GoodText></div>
 
       {!action && (
@@ -158,6 +163,8 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
             {open && live.length === 0 && <Button size="sm" onClick={() => setAction('move')}>Split or move</Button>}
             {open && <Button size="sm" onClick={() => setAction('rename')}>Rename</Button>}
             {open && isFinance && <Button size="sm" onClick={() => setAction('account')}>Pay later</Button>}
+            {open && isFinance && left > 0 && hasTool(staff, 'instalments') && <Button size="sm" onClick={() => setAction('parts')}>Pay in parts</Button>}
+            {medicines.length > 0 && !['voided', 'merged'].includes(r.status) && <Button size="sm" onClick={() => setAction('labels')}>Medicine labels</Button>}
             {owing && live.length === 0 && <Button size="sm" onClick={() => setAction('void')}>{isFinance ? 'Void' : 'Ask to void'}</Button>}
             {r.status === 'settled' && <Button size="sm" onClick={() => setAction('refund')}>{isFinance ? 'Refund' : 'Ask to refund'}</Button>}
             {open && (hasTool(staff, 'rooms') || hasTool(staff, 'hotelpass')) && can(staff, 'sales') && !r.table_label?.startsWith('Room ') && <Button size="sm" onClick={() => setAction('room')}>Put on a room</Button>}
@@ -165,6 +172,8 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
           </div>
         </>
       )}
+      {action === 'parts' && <PlanForm {...{ r, left, busy, methods }} onCancel={() => setAction(null)} onSave={(customer, p) => run((p_key) => rpc('start_plan', { p_order_id: r.id, p_customer_id: customer, p, p_key }), 'The plan has started. You can follow it under Paying in parts.')} />}
+      {action === 'labels' && <MedicineLabels lines={medicines} patient={r.prescription?.patient || r.customer?.name} prescriber={r.prescription?.prescriber} date={r.opened_at} onClose={() => setAction(null)} />}
       {action === 'pay' && <PayForm {...{ methods: payWith, left, busy, bank, wallet }} onCancel={() => setAction(null)} onSave={(m, a, ref) => run((p_key) => rpc('take_payment', { p_order_id: r.id, p_method: m, p_amount: a, p_reference: ref || null, p_key }), 'Payment recorded.')} />}
       {action === 'link' && <PayLink kind="order" id={r.id} phone={r.customer?.phone} business={staff.businessName} onPaid={() => refresh().then((n) => onChanged?.(n))} onClose={() => setAction(null)} />}
       {action === 'discount' && <DiscountForm {...{ r, busy }} onCancel={() => setAction(null)} onCode={(c) => run(() => rpc('use_voucher', { p_order_id: r.id, p_code: c }), 'Code used.')} onSave={(t, v, why) => (v > 0 ? ask('discount', { type: t, value: v, reason: why }, why, 'Discount applied.') : run(() => rpc('discount_order', { p_order_id: r.id, p_type: t, p_value: v, p_reason: why }), 'Discount removed.'))} />}

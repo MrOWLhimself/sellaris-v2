@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { LogOut, Menu, Users, X } from 'lucide-react'
+import { ChevronDown, LogOut, Menu, Users, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { fmtDate } from '@/lib/format'
 import { useAuth } from '@/context/AuthContext'
@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/Badge'
 import { can } from '@/lib/permissions'
 import { Bell } from '@/components/layout/Bell'
 import { Logo } from '@/components/ui/Logo'
-import { getNavItems } from '@/lib/modules'
+import { splitNav } from '@/lib/modules'
 import { deviceMode } from '@/lib/floor'
 import { AlertStack, SoundButton } from '@/components/floor/Alerts'
 
@@ -42,12 +42,14 @@ export function AppShell() {
   const { staff, signOut, lock } = useAuth()
   const { isOnline, pending, failedCount } = useOfflineSync(can(staff, 'sales') || can(staff, 'serve') ? staff.tenant_id : null, staff.id)
   const { activeBranchId, setActiveBranchId, availableBranches, canSwitch } = useBranch()
-  const items = getNavItems(staff)
+  const { main, more } = splitNav(staff)
   const { pathname } = useLocation()
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [pathname])
+  const inMore = more.some((i) => pathname.startsWith(i.to))
+  const [wide, setWide] = useState(false)
   const shared = deviceMode() === 'shared'
-  const quick = items.slice(0, 4)
+  const quick = main.slice(0, 4)
   const inMenu = !quick.some((i) => (i.end ? pathname === i.to : pathname.startsWith(i.to)))
 
   const store = canSwitch && (
@@ -58,9 +60,11 @@ export function AppShell() {
       </select>
     </label>
   )
-  const links = items.map(({ to, end, label, icon: Icon }) => (
+  const link = ({ to, end, label, icon: Icon }) => (
     <NavLink key={to} to={to} end={end} className={({ isActive }) => `${ITEM} ${isActive ? 'bg-white text-[var(--navy)] font-semibold' : 'font-medium text-[var(--ink-text-muted)] hover:text-white hover:bg-white/8'}`}><Icon size={19} strokeWidth={1.9} />{label}</NavLink>
-  ))
+  )
+  const showMore = wide || inMore
+  const links = <>{main.map(link)}{more.length > 0 && !inMore && <button type="button" aria-expanded={showMore} onClick={() => setWide(!showMore)} className={`${ITEM} max-md:hidden font-medium text-[var(--ink-text-muted)] hover:text-white hover:bg-white/8`}><ChevronDown size={19} strokeWidth={1.9} className={`transition-transform ${showMore ? 'rotate-180' : ''}`} />{showMore ? 'Show less' : 'More'}</button>}<div className={`grid gap-0.5 ${showMore ? '' : 'md:hidden'}`}>{more.map(link)}</div></>
   const account = (
     <div className="pt-3 mt-3 border-t border-[var(--line)]">
       <div className="flex items-center gap-3 px-1 mb-2">

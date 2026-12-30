@@ -19,9 +19,9 @@ export default function QuotePage() {
   const [saying, setSaying] = useState(null) // yes | no
   if (loading) return <PublicFrame><Muted className="block text-center pt-16">Loading…</Muted></PublicFrame>
   if (!q) return <PublicFrame><p className="text-center pt-16 text-[14px]">{error || 'We could not find this. Check the link with the business.'}</p></PublicFrame>
-  const inv = q.invoice; const left = inv ? Number(inv.total) - Number(inv.paid) : 0
+  const inv = q.invoice; const left = inv ? Number(inv.total) - Number(inv.paid) : 0; const first = inv ? Math.min(left, Number(q.deposit) - Number(inv.paid)) : 0
   const answer = async (yes) => { if (await save(() => rpc('quote_answer', { p_token: token, p_accept: yes, p_name: name, p_reason: reason || null }))) { setSaying(null); reload() } }
-  const pay = () => save(async () => { const r = await shopPay({ action: 'link', kind: 'invoice', id: token }); window.location = r.url })
+  const pay = (amount) => save(async () => { const r = await shopPay({ action: 'link', kind: 'invoice', id: token, amount }); window.location = r.url })
   const sheet = <Sheet q={q} />
   return (
     <PublicFrame>
@@ -33,11 +33,12 @@ export default function QuotePage() {
           <Field label="Your name"><Input value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={80} autoComplete="name" required /></Field>
           {saying === 'no' && <Field label="Why?"><Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="Optional, it helps them make a better offer" /></Field>}
           <div className="flex gap-2 justify-end"><Button type="button" variant="ghost" onClick={() => setSaying(null)}>Back</Button><Button type="submit" variant="primary" disabled={busy}>{saying === 'yes' ? `Accept ${naira(q.totals.total)}` : 'Send answer'}</Button></div></form>}
-        {q.status === 'accepted' && <p role="status" className="text-[14px] text-[var(--success)]">Accepted. {q.business.name} has been told.</p>}
+        {q.status === 'accepted' && <p role="status" className="text-[14px] text-[var(--success)]">Accepted. {q.business.name} has been told{Number(q.deposit) > 0 && ` and will send an invoice so you can pay the ${naira(q.deposit)} deposit`}.</p>}
         {q.status === 'declined' && <p role="status" className="text-[14px]">You declined this quotation.</p>}
         {q.expired && <p className="text-[14px] text-[var(--danger)]">This quotation has expired. Ask {q.business.name} for a new one.</p>}
-        {inv && left > 0 && inv.status === 'on_account' && <>{q.can_pay && <Button variant="primary" size="lg" className="w-full mb-3" disabled={busy} onClick={pay}>{busy ? 'Opening…' : `Pay ${naira(left)} online`}</Button>}
-          {q.bank && <p className="text-[14.5px] p-4 rounded-[var(--radius)] bg-[var(--surface-3)]">To pay by transfer, send {naira(left)} to <span className="font-medium">{q.bank.number}</span>, {q.bank.bank}, {q.bank.name}. Write {inv.number} as the reason.</p>}</>}
+        {inv && left > 0 && inv.status === 'on_account' && <>{q.can_pay && first >= 100 && first < left && <Button variant="primary" size="lg" className="w-full mb-3" disabled={busy} onClick={() => pay(first)}>{busy ? 'Opening…' : `Pay the ${naira(first)} deposit online`}</Button>}
+          {q.can_pay && <Button variant={first >= 100 && first < left ? 'secondary' : 'primary'} size="lg" className="w-full mb-3" disabled={busy} onClick={() => pay()}>{busy ? 'Opening…' : `Pay ${naira(left)} online`}</Button>}
+          {q.bank && <p className="text-[14.5px] p-4 rounded-[var(--radius)] bg-[var(--surface-3)]">To pay by transfer, send {first >= 100 && first < left ? `${naira(first)} as the deposit, or ${naira(left)} in full,` : naira(left)} to <span className="font-medium">{q.bank.number}</span>, {q.bank.bank}, {q.bank.name}. Write {inv.number} as the reason.</p>}</>}
         <button type="button" className="text-[14.5px] text-[var(--brand)] mt-5" onClick={() => window.print()}>Print or save as PDF</button>
       </div>
     </PublicFrame>
@@ -55,7 +56,7 @@ function Sheet({ q }) {
         {(inv ? inv.due : q.valid_until) && <div className="text-right"><div className="text-[14px] text-[var(--ink-text-muted)]">{inv ? 'Pay by' : 'Good until'}</div><div className="font-medium">{fmtDate(inv ? inv.due : q.valid_until)}</div></div>}</div>
       <table className="w-full mb-3"><thead><tr className="text-left text-[14px] text-[var(--ink-text-muted)] border-b border-[var(--line-strong)]"><th className="font-medium py-2">Description</th><th className="font-medium py-2 text-right">Quantity</th><th className="font-medium py-2 text-right">Amount</th></tr></thead>
         <tbody>{lines.map((l, i) => <tr key={i} className="border-b border-[var(--line)] align-top"><td className="py-2.5 pr-3">{l.name}{Number(l.qty) !== 1 && <span className="block text-[13.5px] text-[var(--ink-text-muted)]">{naira(l.price)} each</span>}</td><td className="py-2.5 text-right">{Number(l.qty)}</td><td className="py-2.5 text-right tabular-nums">{naira(l.qty * l.price)}</td></tr>)}</tbody></table>
-      {row('Subtotal', t.subtotal)}{Number(t.discount) > 0 && row('Discount', -t.discount)}{Number(t.vat) > 0 && row(`VAT (${(Number(q.vat_rate) * 100).toFixed(1)}%)`, t.vat)}{row('Total', t.total, true)}
+      {row('Subtotal', t.subtotal)}{Number(t.discount) > 0 && row('Discount', -t.discount)}{Number(t.vat) > 0 && row(`VAT (${(Number(q.vat_rate) * 100).toFixed(1)}%)`, t.vat)}{row('Total', t.total, true)}{Number(q.deposit) > 0 && Number(q.deposit) < Number(t.total) && row('Deposit before we start', q.deposit)}
       {inv && Number(inv.paid) > 0 && <>{row('Paid', inv.paid)}{row('Left to pay', inv.total - inv.paid, true)}</>}
       {q.note && <p className="mt-5 pt-4 border-t border-[var(--line)] whitespace-pre-wrap">{q.note}</p>}
     </div>

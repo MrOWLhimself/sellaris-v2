@@ -1,11 +1,18 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+// own.php shows a business's website at its own address. It needs the database address and its public key.
+const own = { name: 'own', generateBundle() {
+  const env = loadEnv('production', __dirname)
+  this.emitFile({ type: 'asset', fileName: 'own.php', source: fs.readFileSync(path.join(__dirname, 'site/own.php'), 'utf8').replaceAll('%URL%', env.VITE_SUPABASE_URL).replaceAll('%KEY%', env.VITE_SUPABASE_PUBLISHABLE_KEY) })
+} }
 
 export default defineConfig({
   // Relative paths: the same build works at a domain root or in a subfolder.
@@ -13,6 +20,7 @@ export default defineConfig({
   plugins: [
     react({ jsxImportSource: '@/i18n' }),
     tailwindcss(),
+    own,
     VitePWA({
       registerType: 'autoUpdate',
       // App-shell caching only (JS/CSS/HTML/icons) — NOT Supabase API

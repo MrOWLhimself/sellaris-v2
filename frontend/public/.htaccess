@@ -8,6 +8,9 @@ AddType application/manifest+json .webmanifest
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # A business's own address shows its website, with its own name in link previews.
+  RewriteCond %{HTTP_HOST} !(^|\.)sellarisapp\.com(:\d+)?$ [NC]
+  RewriteRule ^(index\.html)?$ own.php [L]
 </IfModule>
 
 <IfModule mod_headers.c>

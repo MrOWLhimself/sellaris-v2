@@ -76,7 +76,7 @@ function One({ q, reload, onClose, onEdit, onInvoiced }) {
     <Modal title={invoiced ? `Invoice ${q.receipt_no}` : `Quotation ${q.number}`} onClose={onClose}>
       <div className="flex justify-between gap-3 mb-4 text-[14.5px]"><div><div className="font-medium">{q.customer}</div>{q.title && <Muted>{q.title}</Muted>}</div><Badge tone={tone}>{state}</Badge></div>
       <ul className="border-y border-[var(--line)] divide-y divide-[var(--line)] text-[14.5px] mb-3">{q.lines.map((l, i) => <li key={i} className="py-2 flex justify-between gap-3"><span>{Number(l.qty)} × {l.name}</span><span className="tabular-nums">{naira(l.qty * l.price)}</span></li>)}</ul>
-      <div className="text-[14.5px] grid gap-1 mb-4">{Number(q.totals.discount) > 0 && <Row l="Discount" v={-q.totals.discount} />}{Number(q.totals.vat) > 0 && <Row l="VAT" v={q.totals.vat} />}<div className="font-semibold text-[16px]"><Row l="Total" v={totalOf(q)} /></div>{invoiced && Number(q.paid) > 0 && <><Row l="Paid" v={q.paid} /><Row l="Left to pay" v={totalOf(q) - q.paid} /></>}</div>
+      <div className="text-[14.5px] grid gap-1 mb-4">{Number(q.totals.discount) > 0 && <Row l="Discount" v={-q.totals.discount} />}{Number(q.totals.vat) > 0 && <Row l="VAT" v={q.totals.vat} />}<div className="font-semibold text-[16px]"><Row l="Total" v={totalOf(q)} /></div>{Number(q.deposit_pct) > 0 && <Row l={`Deposit to start (${Number(q.deposit_pct)}%)`} v={Math.round((totalOf(q) * q.deposit_pct) / 100)} />}{invoiced && Number(q.paid) > 0 && <><Row l="Paid" v={q.paid} /><Row l="Left to pay" v={totalOf(q) - q.paid} /></>}</div>
       {q.answered_by && <p className="text-[14px] mb-4">{q.status === 'declined' ? 'Declined' : 'Accepted'} by {q.answered_by.replace(/^Marked by /, '')}, {fmtDate(q.answered_at)}{q.reason ? `. “${q.reason}”` : ''}</p>}
       <ErrorText>{error}</ErrorText><GoodText>{said}</GoodText>
       <ShareLink url={appLink(`/quote/${q.token}`)} phone={q.phone} onUse={sent} text={invoiced ? `Hello ${q.customer}, here is invoice ${q.receipt_no} from ${staff.businessName}, ${naira(totalOf(q) - q.paid)}, due ${fmtDate(q.due_date)}:` : `Hello ${q.customer}, here is your quotation from ${staff.businessName}:`} />
@@ -110,7 +110,7 @@ function QuoteForm({ quote, onClose, onDone }) {
     return { items: stockable(items), vat: Number(t.vat_rate) }
   }, [staff.tenant_id])
   const [customer, setCustomer] = useState(quote.id ? { id: quote.customer_id, name: quote.customer, phone: quote.phone } : null)
-  const [f, setF] = useState({ title: quote.title || '', note: quote.note || '', discount: Number(quote.discount) || '', valid_until: quote.valid_until || (quote.id ? '' : new Date(Date.now() + 14 * 86400000).toLocaleDateString('en-CA')) })
+  const [f, setF] = useState({ title: quote.title || '', note: quote.note || '', deposit_pct: Number(quote.deposit_pct) || '', discount: Number(quote.discount) || '', valid_until: quote.valid_until || (quote.id ? '' : new Date(Date.now() + 14 * 86400000).toLocaleDateString('en-CA')) })
   const [lines, setLines] = useState((quote.lines || [{ name: '', qty: 1, price: '' }]).map((l, i) => ({ ...l, key: i })))
   const set = (i, patch) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)))
   // Typing a name from the item list links the line to that item and fills in its price.
@@ -124,7 +124,7 @@ function QuoteForm({ quote, onClose, onDone }) {
     e.preventDefault()
     if (!customer) { setError('Choose the customer.'); return }
     let id
-    if (await save(async () => { id = await rpc('save_quote', { p_tenant_id: staff.tenant_id, p_id: quote.id || null, p: { ...f, discount: Number(f.discount) || 0, branch_id: quote.branch_id || '', customer_id: customer.id, lines: good.map(({ item_id, name: n, qty, price }) => ({ item_id, name: n, qty: Number(qty), price: Number(price) })) } }) })) onDone(id)
+    if (await save(async () => { id = await rpc('save_quote', { p_tenant_id: staff.tenant_id, p_id: quote.id || null, p: { ...f, deposit_pct: Number(f.deposit_pct) || 0, discount: Number(f.discount) || 0, branch_id: quote.branch_id || '', customer_id: customer.id, lines: good.map(({ item_id, name: n, qty, price }) => ({ item_id, name: n, qty: Number(qty), price: Number(price) })) } }) })) onDone(id)
   }
   return (
     <Modal title={quote.id ? `Edit quotation ${quote.number}` : 'New quotation'} onClose={onClose} wide>
@@ -142,9 +142,10 @@ function QuoteForm({ quote, onClose, onDone }) {
             </div>))}
           <Button type="button" size="sm" onClick={() => setLines([...lines, { key: Date.now(), name: '', qty: 1, price: '' }])}>Add line</Button>
         </div>
-        <div className="grid grid-cols-2 gap-4"><Field label="Discount in naira"><Input type="number" min="0" step="any" value={f.discount} onChange={(e) => setF({ ...f, discount: e.target.value })} placeholder="0" /></Field><Field label="Good until"><Input type="date" value={f.valid_until} onChange={(e) => setF({ ...f, valid_until: e.target.value })} /></Field></div>
-        <Field label="Note to the customer"><Textarea rows={2} maxLength={1000} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Half payment before we start. Ready in two weeks." /></Field>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4"><Field label="Discount in naira"><Input type="number" min="0" step="any" value={f.discount} onChange={(e) => setF({ ...f, discount: e.target.value })} placeholder="0" /></Field><Field label="Good until"><Input type="date" value={f.valid_until} onChange={(e) => setF({ ...f, valid_until: e.target.value })} /></Field><Field label="Deposit to start, percent"><Input type="number" min="0" max="100" step="any" value={f.deposit_pct} onChange={(e) => setF({ ...f, deposit_pct: e.target.value })} placeholder="None" /></Field></div>
+        <Field label="Note to the customer"><Textarea rows={2} maxLength={1000} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Ready in two weeks." /></Field>
         <div className="flex justify-between items-baseline text-[14.5px]"><span>Total{t.vat > 0 && `, with ${naira(t.vat)} VAT`}</span><span className="text-[22px] font-semibold tabular-nums">{naira(t.total)}</span></div>
+        {Number(f.deposit_pct) > 0 && <p className="text-[14.5px] -mt-3">They pay {naira(Math.round((t.total * Number(f.deposit_pct)) / 100))} before you start.</p>}
         <div><ErrorText>{error}</ErrorText><SaveBar busy={busy} label="Save quotation" onCancel={onClose} /></div>
       </form>
     </Modal>

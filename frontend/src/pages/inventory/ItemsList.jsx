@@ -32,7 +32,7 @@ export default function ItemsList() {
   async function load() {
     try {
       const [items, branchList, stock, cats, grps] = await Promise.all([
-        getAll(() => supabase.from('items_costed').select('id, name, description, price, cost, sku, barcode, category_id, is_active, track_stock, low_stock_threshold, representation_type, color, image_url, parent_item_id, variant_label, archived_at, track_expiry, track_serials, warranty_months, duration_min, commission_pct, categories(name)').eq('tenant_id', staff.tenant_id).order('name').order('id')),
+        getAll(() => supabase.from('items_costed').select('id, name, description, price, cost, sku, barcode, category_id, is_active, track_stock, low_stock_threshold, representation_type, color, image_url, parent_item_id, variant_label, archived_at, track_expiry, track_serials, warranty_months, duration_min, commission_pct, prescription, reg_no, directions, photos, size_guide_id, categories(name)').eq('tenant_id', staff.tenant_id).order('name').order('id')),
         get(supabase.from('branches').select('id, name, is_warehouse').eq('tenant_id', staff.tenant_id).is('archived_at', null).order('is_warehouse', { ascending: false })),
         getAll(() => supabase.from('item_stock').select('item_id, branch_id, stock').eq('tenant_id', staff.tenant_id).order('item_id').order('branch_id')),
         get(supabase.from('categories').select('id, name').eq('tenant_id', staff.tenant_id).order('name')),
@@ -169,7 +169,7 @@ export default function ItemsList() {
         ...branches.map((b, i) => ({ label: b.name, right: true, get: (r) => (r.isParent || !r.track_stock ? '' : r.stockByBranch[i].stock <= 0 ? <Badge tone="danger">{r.stockByBranch[i].stock}</Badge> : r.stockByBranch[i].stock) })),
         ...(archived ? [{ label: '', right: true, get: (r) => <Button size="sm" onClick={() => restore(r)}>Bring back</Button> }] : []),
       ]} />
-      {editing && <ItemForm item={editing} variantsOf={rows.filter((r) => r.parent_item_id && r.parent_item_id === editing.id && !r.archived_at)} categories={categories} groups={groups}
+      {editing && <ItemForm item={editing} variantsOf={rows.filter((r) => r.parent_item_id && r.parent_item_id === editing.id && !r.archived_at)} categories={categories} groups={groups} items={rows.filter((r) => !r.archived_at && !r.isParent)}
         totalStock={(editing.stockByBranch || []).reduce((s, b) => s + Math.max(b.stock, 0), 0)} onCategory={(c) => setCategories((x) => [...x, c])}
         onClose={() => { setEditing(null); load() }} onDone={() => { setEditing(null); load() }} />}
     </div>

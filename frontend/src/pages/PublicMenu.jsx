@@ -3,13 +3,17 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import { rpc } from '@/lib/api'
 import { naira } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
+import { Input, Select } from '@/components/ui/Input'
+import { GuideTable } from '@/components/ItemExtras'
 import { Logo } from '@/components/ui/Logo'
 import { ErrorText, Field, Modal, Muted, useLoad, useSave } from '@/components/ui/Kit'
 
 const readSaved = (k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* private window */ } }
 export const PublicFrame = ({ children }) => <div className="min-h-screen bg-[var(--ink)] text-[var(--ink-text)] px-4 py-8"><div className="max-w-[620px] mx-auto">{children}<div className="flex items-center justify-center gap-2 text-[13px] text-[var(--ink-text-muted)] mt-12 pb-20">Powered by <Logo className="h-4" /></div></div></div>
+
+// An item sold by the pack can still be bought singly when no full pack is left, and the other way round.
+export const soldOut = (i) => (i.variants.length ? i.variants.every((v) => v.out) : i.out && !(i.units || []).some((u) => !u.out))
 
 // The basket, kept on the phone until the order is sent. Used by the menu and by every shop template.
 export function useBasket(shop, slug, table) {
@@ -24,13 +28,14 @@ export function useBasket(shop, slug, table) {
     return [...by]
   }, [shop])
   const known = new Set((shop?.items || []).flatMap((i) => [i.id, ...i.variants.map((v) => v.id)]))
-  const basket = cart.filter((c) => known.has(c.item_id))
+  const packs = new Set((shop?.items || []).flatMap((i) => (i.units || []).map((u) => u.id)))
+  const basket = cart.filter((c) => known.has(c.item_id) && (!c.unit_id || packs.has(c.unit_id)))
   const count = basket.reduce((s, c) => s + c.qty, 0); const sum = basket.reduce((s, c) => s + c.qty * c.price, 0)
   function add(line) {
-    const same = (c) => c.item_id === line.item_id && !c.note && !line.note && JSON.stringify(c.options) === JSON.stringify(line.options)
+    const same = (c) => c.item_id === line.item_id && (c.unit_id || null) === (line.unit_id || null) && !c.note && !line.note && JSON.stringify(c.options) === JSON.stringify(line.options)
     setCart(basket.some(same) ? basket.map((c) => (same(c) ? { ...c, qty: c.qty + line.qty } : c)) : [...basket, line]); setChoosing(null)
   }
-  const choose = (i) => (i.variants.length || i.groups.length ? setChoosing(i) : add({ item_id: i.id, name: i.name, price: Number(i.price), qty: 1, options: [], extras: [] }))
+  const choose = (i) => (i.variants.length || i.groups.length || i.rx || i.units?.length || i.photos?.length || i.size_guide || i.parts?.length ? setChoosing(i) : add({ item_id: i.id, name: i.name, price: Number(i.price), qty: 1, options: [], extras: [] }))
   const sheets = <>{choosing && <Choose item={choosing} onClose={() => setChoosing(null)} onAdd={add} />}{checkout && <Checkout {...{ shop, slug, table, basket, setCart, sum }} onClose={() => setCheckout(false)} />}</>
   // For a basket shown beside the shelves: one more, one fewer, or gone.
   const setQty = (line, qty) => setCart(qty > 0 ? basket.map((c) => (c === line ? { ...c, qty } : c)) : basket.filter((c) => c !== line))
@@ -59,11 +64,11 @@ export default function PublicMenu() {
       {groups.map(([name, items]) => (
         <section key={name} className="mb-8"><h2 className="font-display text-[19px] font-semibold mb-1">{name}</h2>
           <ul className="divide-y divide-[var(--line)]">{items.map((i) => {
-            const out = i.variants.length ? i.variants.every((v) => v.out) : i.out
+            const out = soldOut(i)
             return (
               <li key={i.id} className="flex items-center gap-3 py-3">
                 {i.look === 'image' && i.image_url ? <img src={i.image_url} alt="" loading="lazy" className="w-20 h-20 rounded-[var(--radius)] object-cover shrink-0" /> : <span aria-hidden="true" className="w-14 h-14 rounded-[var(--radius)] shrink-0 flex items-center justify-center text-[18px] text-white" style={{ backgroundColor: i.color || 'var(--brand)' }}>{i.name[0]?.toUpperCase()}</span>}
-                <div className="flex-1 min-w-0"><div className="text-[14.5px] font-medium">{i.name}</div>{i.description && <Muted className="block">{i.description}</Muted>}<div className="text-[14.5px] mt-0.5">{i.variants.length ? `From ${naira(Math.min(...i.variants.map((v) => v.price)))}` : naira(i.price)}</div></div>
+                <div className="flex-1 min-w-0"><div className="text-[14.5px] font-medium">{i.name}</div>{i.description && <Muted className="block">{i.description}</Muted>}<div className="text-[14.5px] mt-0.5">{i.variants.length ? `From ${naira(Math.min(...i.variants.map((v) => v.price)))}` : naira(i.price)}</div>{i.rx && <Muted>Needs a prescription</Muted>}</div>
                 {out ? <Muted>Sold out</Muted> : shop.ordering && <Button size="sm" aria-label={`Add ${i.name}`} onClick={() => choose(i)}>Add</Button>}
               </li>)
           })}</ul></section>
@@ -74,13 +79,22 @@ export default function PublicMenu() {
   )
 }
 
+export const partsText = (parts) => parts.map((p) => `${Number(p.qty) === 1 ? '' : `${Number(p.qty)} `}${p.name}`).join(', ').replace(/, ([^,]*)$/, ' and $1')
+export const RxNote = () => <p className="text-[15px] mb-2 p-4 rounded-[var(--radius)] bg-[var(--surface-3)]">You need a doctor’s prescription for this. Bring it to the shop, or send us a message first to ask if we have it.</p>
+export function Gallery({ pics, pic, setPic, name, big = 'aspect-square' }) {
+  return <div className="mb-5"><img src={pics[pic]} alt={`${name}, picture ${pic + 1}`} className={`w-full object-cover rounded-[var(--radius)] ${big}`} /><div className="flex gap-2 mt-2 overflow-x-auto p-0.5">{pics.map((u, i) => <button key={u} type="button" aria-label={`Picture ${i + 1}`} aria-pressed={i === pic} onClick={() => setPic(i)} className={`shrink-0 rounded-[var(--radius-sm)] overflow-hidden ${i === pic ? 'ring-2 ring-[var(--brand)]' : 'opacity-70'}`}><img src={u} alt="" className="w-16 h-16 object-cover" /></button>)}</div></div>
+}
+
 function Choose({ item, onClose, onAdd }) {
   const open = item.variants.filter((v) => !v.out)
   const [variant, setVariant] = useState(open.length === 1 ? open[0] : null)
   const [picked, setPicked] = useState({})
   const [qty, setQty] = useState(1)
   const [note, setNote] = useState('')
-  const base = Number(item.variants.length ? variant?.price || 0 : item.price)
+  const [unit, setUnit] = useState(item.out ? (item.units || []).find((u) => !u.out) || null : null)
+  const [pic, setPic] = useState(0)
+  const pics = [item.look === 'image' && item.image_url, ...(item.photos || [])].filter(Boolean)
+  const base = Number(unit ? unit.price : item.variants.length ? variant?.price || 0 : item.price)
   const extras = item.groups.flatMap((g) => g.options.filter((o) => picked[g.id]?.includes(o.id)))
   const price = base + extras.reduce((s, o) => s + Number(o.price), 0)
   const ok = (!item.variants.length || variant) && item.groups.every((g) => (picked[g.id]?.length || 0) >= g.min)
@@ -92,11 +106,16 @@ function Choose({ item, onClose, onAdd }) {
   const row = 'flex items-center gap-3 py-2.5 text-[14px] cursor-pointer'
   return (
     <Modal title={item.name} onClose={onClose}>
+      {pics.length > 1 && <Gallery {...{ pics, pic, setPic }} name={item.name} />}
+      {item.parts?.length > 0 && <p className="text-[15px] mb-5">Comes with {partsText(item.parts)}.</p>}
+      {item.rx && <RxNote />}
+      {!item.rx && item.units?.length > 0 && <fieldset className="mb-5"><legend className="text-[14px] font-medium mb-1">How would you like it?</legend>{[{ id: null, name: 'One', price: item.price, out: item.out }, ...item.units].map((u) => <label key={u.id || 'one'} className={`${row} ${u.out ? 'opacity-50' : ''}`}><input type="radio" name="unit" disabled={u.out} checked={(unit?.id || null) === u.id} onChange={() => setUnit(u.id ? u : null)} className="w-4 h-4 accent-[var(--brand)]" /><span className="flex-1">{u.id ? `${u.name} of ${Number(u.size)}` : u.name}{u.out ? ', sold out' : ''}</span>{naira(u.price)}</label>)}</fieldset>}
       {item.variants.length > 0 && <fieldset className="mb-5"><legend className="text-[14px] font-medium mb-1">Choose one</legend>{item.variants.map((v) => <label key={v.id} className={`${row} ${v.out ? 'opacity-50' : ''}`}><input type="radio" name="variant" disabled={v.out} checked={variant?.id === v.id} onChange={() => setVariant(v)} className="w-4 h-4 accent-[var(--brand)]" /><span className="flex-1">{v.label}{v.out ? ', sold out' : ''}</span>{naira(v.price)}</label>)}</fieldset>}
       {item.groups.map((g) => <fieldset key={g.id} className="mb-5"><legend className="text-[14px] font-medium mb-1">{g.name} <Muted>{g.min > 0 ? (g.min === 1 ? 'Choose at least one' : `Choose at least ${g.min}`) : 'Optional'}</Muted></legend>{g.options.map((o) => <label key={o.id} className={row}><input type="checkbox" checked={!!picked[g.id]?.includes(o.id)} onChange={() => tick(g, o.id)} className="w-4 h-4 accent-[var(--brand)]" /><span className="flex-1">{o.name}</span>{Number(o.price) > 0 && `+${naira(o.price)}`}</label>)}</fieldset>)}
-      <Field label="Note"><Input value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder="Optional, e.g. no onions" /></Field>
+      {item.size_guide && <details className="mb-5"><summary className="text-[15px] font-semibold text-[var(--brand)] cursor-pointer py-1">Size guide</summary><GuideTable grid={item.size_guide.grid} />{item.size_guide.note && <Muted className="block mt-2">{item.size_guide.note}</Muted>}</details>}
+      {!item.rx && <><Field label="Note"><Input value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder="Optional" /></Field>
       <div className="flex items-center gap-3 mt-5"><Stepper qty={qty} onChange={(q) => setQty(Math.max(q, 1))} name={item.name} />
-        <Button variant="primary" className="flex-1" disabled={!ok} onClick={() => onAdd({ item_id: variant?.id || item.id, name: variant ? `${item.name}, ${variant.label}` : item.name, price, qty, options: extras.map((o) => o.id), extras: extras.map((o) => o.name), note: note.trim() })}>Add {naira(price * qty)}</Button></div>
+        <Button variant="primary" className="flex-1" disabled={!ok} onClick={() => onAdd({ item_id: variant?.id || item.id, unit_id: unit?.id, name: unit ? `${item.name}, ${unit.name}` : variant ? `${item.name}, ${variant.label}` : item.name, price, qty, options: extras.map((o) => o.id), extras: extras.map((o) => o.name), note: note.trim() })}>Add {naira(price * qty)}</Button></div></>}
     </Modal>
   )
 }
@@ -107,9 +126,10 @@ function Checkout({ shop, slug, table, basket, setCart, sum, onClose }) {
   const { busy, error, save } = useSave()
   const [key] = useState(() => crypto.randomUUID())
   const kinds = table ? ['table'] : [...(shop.pickup ? ['pickup'] : []), ...(shop.delivery ? ['delivery'] : [])]
-  const [f, setF] = useState(() => ({ name: '', phone: '', address: '', ...readSaved('sellaris-me'), note: '', kind: kinds[0] }))
+  const [f, setF] = useState(() => ({ name: '', phone: '', address: '', ...readSaved('sellaris-me'), note: '', kind: kinds[0], area: '' }))
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
-  const fee = f.kind === 'delivery' ? Number(shop.delivery_fee || 0) : 0
+  const areas = f.kind === 'delivery' ? shop.areas || [] : []
+  const fee = f.kind !== 'delivery' ? 0 : Number(areas.length ? areas.find((a) => a.id === f.area)?.fee || 0 : shop.delivery_fee || 0)
   const [code, setCode] = useState(''); const [offer, setOffer] = useState(null); const check = useSave()
   const off = offer ? Math.round(Math.min(sum + fee, offer.type === 'percent' ? (sum + fee) * offer.value / 100 : offer.value) * 100) / 100 : 0
   const total = Math.round((sum + fee - off) * (1 + Number(shop.vat_rate))); const vat = total - sum - fee + off
@@ -117,7 +137,7 @@ function Checkout({ shop, slug, table, basket, setCart, sum, onClose }) {
   const setQty = (i, q) => { const next = q < 1 ? basket.filter((_, j) => j !== i) : basket.map((c, j) => (j === i ? { ...c, qty: q } : c)); setCart(next); if (!next.length) onClose() }
   async function submit(e) {
     e.preventDefault()
-    if (await save(() => rpc('place_online_order', { p_slug: slug, p_key: key, p_order: { kind: f.kind, name: f.name, phone: f.phone, address: f.address, table_label: table, note: f.note, code: offer?.code || null, items: basket.map(({ item_id, qty, options, note }) => ({ item_id, qty, options, note })) } }))) {
+    if (await save(() => rpc('place_online_order', { p_slug: slug, p_key: key, p_order: { kind: f.kind, name: f.name, phone: f.phone, address: f.address, area: f.area || null, table_label: table, note: f.note, code: offer?.code || null, items: basket.map(({ item_id, unit_id, qty, options, note }) => ({ item_id, unit_id: unit_id || null, qty, options, note })) } }))) {
       keep('sellaris-me', { name: f.name, phone: f.phone, address: f.address }); setCart([]); navigate(`/order/${key}`)
     }
   }
@@ -129,6 +149,7 @@ function Checkout({ shop, slug, table, basket, setCart, sum, onClose }) {
         {kinds.length > 1 && <fieldset className="flex gap-2"><legend className="sr-only">How do you want it?</legend>{kinds.map((k) => <label key={k} className={`flex-1 text-center py-2.5 rounded-[var(--radius)] border text-[14px] cursor-pointer capitalize focus-within:outline-2 focus-within:outline-[var(--brand)] ${f.kind === k ? 'border-[var(--brand)] bg-[var(--surface-3)] font-medium' : 'border-[var(--line-strong)]'}`}><input type="radio" name="kind" className="sr-only" checked={f.kind === k} onChange={() => setF({ ...f, kind: k })} />{k}</label>)}</fieldset>}
         <Field label="Your name"><Input value={f.name} onChange={on('name')} autoComplete="name" minLength={2} maxLength={60} required /></Field>
         <Field label={f.kind === 'table' ? 'Phone number, if you like' : 'Phone number'}><Input type="tel" value={f.phone} onChange={on('phone')} autoComplete="tel" required={f.kind !== 'table'} placeholder="0803 000 0000" /></Field>
+        {areas.length > 0 && <Field label="Your area"><Select value={f.area} onChange={on('area')} required><option value="">Choose…</option>{areas.map((a) => <option key={a.id} value={a.id}>{a.name}, {Number(a.fee) > 0 ? naira(a.fee) : 'free'}</option>)}</Select></Field>}
         {f.kind === 'delivery' && <Field label="Delivery address"><Input value={f.address} onChange={on('address')} autoComplete="street-address" minLength={5} maxLength={300} required /></Field>}
         <Field label="Anything else?"><Input value={f.note} onChange={on('note')} maxLength={300} placeholder="Optional" /></Field>
         {shop.codes && <div><div className="flex items-end gap-2"><Field label="Offer code" className="flex-1"><Input value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setOffer(null) }} placeholder="If you have one" autoComplete="off" /></Field><Button type="button" className="h-11" disabled={check.busy || !code.trim()} onClick={applyCode}>{offer ? 'Added' : 'Use code'}</Button></div><div className="mt-1.5"><ErrorText>{check.error}</ErrorText></div></div>}

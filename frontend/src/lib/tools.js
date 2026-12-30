@@ -9,6 +9,12 @@ export const TOOLS = [
   ['rooms', 'Hotel rooms', 'Room bookings, check in and check out, one bill for each room, and cleaning.'],
   ['gift_cards', 'Gift cards', 'Sell a card worth any amount. The customer spends it bit by bit, and you always know what is still owed.'],
   ['rosters', 'Work timetable', 'Plan who works when. Staff see their shifts on their phones and can cover for each other.'],
+  ['packs', 'Packs and cartons', 'Sell the same item as a single piece, a pack or a carton. Stock is counted in single pieces.'],
+  ['combos', 'Combos', 'Sell several items together for one price, such as rice, chicken and a drink. Each part leaves your stock.'],
+  ['wholesale', 'Trade prices and credit limits', 'Give a customer their own price list, and set the most they may owe you.'],
+  ['instalments', 'Pay in parts', 'Let a customer pay for one sale weekly or monthly. You see who is late.'],
+  ['reservations', 'Table reservations', 'Customers reserve a table from your website. You see the whole day in one place.'],
+  ['pharmacy', 'Prescriptions', 'Keep a record of each prescription, NAFDAC numbers, and print labels that say how to take the medicine.'],
   ['hiring', 'Hiring', 'A page for your open jobs. People apply from their phones, and you follow each one until they start.'],
 ]
 export const hasTool = (staff, key) => !!staff?.enabledModules?.includes(key)

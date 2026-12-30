@@ -14,14 +14,17 @@ export const TEMPLATES = [
   { id: 'p-chambers', kind: 'pro', premium: true, name: 'Chambers', text: 'What you do, set in large type. Each service opens to explain itself.' },
   { id: 'p-residence', kind: 'pro', premium: true, name: 'Residence', text: 'Full-screen photos, dates to check, and every room or space shown properly.' },
 ]
-const PREMIUM_BY_TYPE = { retail: 'p-counter', wholesale: 'p-counter', pharmacy: 'p-counter', electronics: 'p-counter', fashion: 'p-atelier', restaurant: 'p-supper', bar_lounge: 'p-supper', salon: 'p-ritual', hotel: 'p-residence', services: 'p-chambers' }
+const PREMIUM_BY_TYPE = { retail: 'p-counter', supermarket: 'p-counter', food: 'p-supper', wholesale: 'p-counter', pharmacy: 'p-counter', electronics: 'p-counter', fashion: 'p-atelier', restaurant: 'p-supper', bar_lounge: 'p-supper', salon: 'p-ritual', hotel: 'p-residence', services: 'p-chambers' }
 export const suggestedPremium = (type) => TEMPLATES.find((t) => t.id === PREMIUM_BY_TYPE[type])
-const BY_TYPE = { retail: 'market', wholesale: 'market', pharmacy: 'market', electronics: 'market', fashion: 'boutique', restaurant: 'kitchen', bar_lounge: 'kitchen', salon: 'studio', hotel: 'showcase', services: 'practice' }
+const BY_TYPE = { retail: 'market', supermarket: 'market', food: 'kitchen', wholesale: 'market', pharmacy: 'market', electronics: 'market', fashion: 'boutique', restaurant: 'kitchen', bar_lounge: 'kitchen', salon: 'studio', hotel: 'showcase', services: 'practice' }
 export const suggested = (type) => TEMPLATES.find((t) => t.id === (BY_TYPE[type] || 'classic'))
 // Owners who set up the online shop before templates existed keep the look they had.
 export const templateOf = (b, type) => TEMPLATES.find((t) => t.id === b?.template && t.kind === (b.kind || 'shop')) || (type && suggested(type).kind === (b?.kind || 'shop') ? suggested(type) : TEMPLATES.find((t) => (b?.kind === 'pro' ? t.id === 'practice' : t.id === 'classic')))
 // sellarisapp.com/name sends people to the page; everywhere else (tests, the old address) the app's own link is used.
-export const siteLink = (web) => (window.location.hostname === 'v.sellarisapp.com' ? `https://sellarisapp.com/${web}` : `${window.location.origin}${window.location.pathname}#/site/${web}`)
+const OURS = /(^|\.)(sellarisapp\.com|vercel\.app|localhost)$|^[\d.:[\]]+$/
+// A business's own address, such as adirehouse.com, shows its website and nothing of ours.
+export const ownAddress = OURS.test(window.location.hostname) ? null : window.location.hostname.replace(/^www\./, '')
+export const siteLink = (web, domain) => (domain?.status === 'on' ? `https://${domain.domain}` : ownAddress ? window.location.origin : window.location.hostname === 'v.sellarisapp.com' ? `https://sellarisapp.com/${web}` : `${window.location.origin}${window.location.pathname}#/site/${web}`)
 export const FONTS = {
   'p-atelier': ['"Anybody Variable"', () => import('@fontsource-variable/anybody/standard.css')],
   'p-supper': ['"Gloock"', () => import('@fontsource/gloock/latin-400.css')],

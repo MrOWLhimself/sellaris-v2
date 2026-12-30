@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowRight, Minus, Plus, Search, ShoppingBag, X } from 'luci
 import { addDays, naira, today, whatsappLink } from '@/lib/format'
 import { siteLink } from '@/lib/site'
 import { Act, BasketButton, Footer, Hours, ItemPicture, Links, Message, Name, Status, go, mapLink, pagesOf, priceOf, servicesOf, soldOut } from '@/pages/site/parts'
+import { partsText, RxNote } from '@/pages/PublicMenu'
+import { GuideTable } from '@/components/ItemExtras'
 import './premium.css'
 
 const people = (s) => (Array.isArray(s.brand.people) ? s.brand.people : []).filter((x) => x?.name)
@@ -30,7 +32,7 @@ function Contact({ s }) {
   const b = s.brand; const wa = b.whatsapp || s.store?.phone
   return <><ul className="grid gap-2 content-start">{s.store?.phone && <li><a className={under} href={`tel:${s.store.phone}`}>Call {s.store.phone}</a></li>}{wa && <li><a className={under} target="_blank" rel="noreferrer" href={whatsappLink(wa, `Hello ${s.name}, `)}>Chat on WhatsApp</a></li>}{[['instagram', 'Instagram', 'https://instagram.com/'], ['facebook', 'Facebook', 'https://facebook.com/'], ['tiktok', 'TikTok', 'https://tiktok.com/@']].map(([k, l, u]) => b[k] && <li key={k}><a className={under} target="_blank" rel="noreferrer" href={u + encodeURIComponent(b[k].replace(/^@/, ''))}>{l}</a></li>)}</ul></>
 }
-const Find = ({ s }) => <div className="grid gap-5 content-start">{s.store?.address && <p>{s.store.address}<br /><a className={under} target="_blank" rel="noreferrer" href={mapLink(s)}>Get directions</a></p>}{(s.booking || s.rooms) && s.shop && <p><Link className={under} to={s.booking ? `/book/${s.slug}` : `/stay/${s.slug}`}>{s.booking ? 'Book a visit' : 'Book a room'}</Link></p>}</div>
+const Find = ({ s }) => <div className="grid gap-5 content-start">{s.store?.address && <p>{s.store.address}<br /><a className={under} target="_blank" rel="noreferrer" href={mapLink(s)}>Get directions</a></p>}{s.reserve && <p><Link className={under} to={`/reserve/${s.slug}`}>Reserve a table</Link></p>}{(s.booking || s.rooms) && s.shop && <p><Link className={under} to={s.booking ? `/book/${s.slug}` : `/stay/${s.slug}`}>{s.booking ? 'Book a visit' : 'Book a room'}</Link></p>}</div>
 const Close = ({ s, title = 'Visit us', className = '', head = '' }) => <section id="visit" className={`scroll-mt-16 px-5 md:px-10 py-16 md:py-24 ${className}`}><h2 className={`font-display text-[42px] md:text-[72px] leading-none mb-10 ${head}`}>{title}</h2><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-10 text-[17px] leading-relaxed"><Find s={s} /><Hours s={s} /><Contact s={s} /></div></section>
 
 // ---------- One item, on its own page with its own link ----------
@@ -39,17 +41,22 @@ export function ItemPage({ s, basket, id, onClose }) {
   const [, setParams] = useSearchParams()
   useEffect(() => { const was = document.activeElement; box.current?.focus(); document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = ''; was?.focus?.() } }, [])
   useEffect(() => { box.current?.scrollTo(0, 0) }, [id])
+  const [at, setAt] = useState([id, 0])
   if (!i) return null
+  const pics = [photoOf(i), ...(i.photos || [])].filter(Boolean); const pic = at[0] === id ? Math.min(at[1], pics.length - 1) : 0
   const out = soldOut(i); const more = s.shop.items.filter((x) => x.id !== i.id && x.category === i.category).slice(0, 4)
   const link = `${siteLink(s.web)}`
   return (
     <div ref={box} role="dialog" aria-modal="true" aria-label={i.name} tabIndex={-1} onKeyDown={(e) => e.key === 'Escape' && onClose()} className="fixed inset-0 z-40 overflow-y-auto bg-[var(--surface)] text-[var(--ink-text)] outline-none">
       <button type="button" onClick={onClose} className="fixed z-10 top-4 right-4 w-12 h-12 grid place-items-center rounded-full bg-[var(--surface)] text-[var(--ink-text)] border border-[var(--line-strong)]" aria-label="Close"><X size={20} /></button>
-      <div className="lg:grid lg:grid-cols-[1.25fr_1fr] min-h-full"><ItemPicture item={i} className="h-[62svh] lg:h-svh lg:sticky lg:top-0 text-[120px]!" />
+      <div className="lg:grid lg:grid-cols-[1.25fr_1fr] min-h-full"><div className="relative h-[62svh] lg:h-svh lg:sticky lg:top-0"><ItemPicture item={pics[pic] ? { ...i, look: 'image', image_url: pics[pic] } : i} className="h-full text-[120px]!" />{pics.length > 1 && <div className="absolute inset-x-0 bottom-0 p-4 flex justify-center gap-2 overflow-x-auto">{pics.map((u, n) => <button key={u} type="button" aria-label={`Picture ${n + 1}`} aria-pressed={n === pic} onClick={() => setAt([id, n])} className={`shrink-0 border-2 rounded-[var(--radius)] overflow-hidden ${n === pic ? 'border-white' : 'border-transparent opacity-80'}`}><img src={u} alt="" className="w-14 h-[72px] object-cover" /></button>)}</div>}</div>
         <div className="px-5 md:px-12 py-10 lg:py-20 max-w-[620px]"><h2 className="font-display text-[36px] md:text-[54px] leading-[1.04] text-balance">{i.name}</h2><p className="text-[22px] tabular-nums mt-4">{priceOf(i)}</p>
           {i.description && <p className="text-[17px] leading-[1.7] mt-6 whitespace-pre-wrap">{i.description}</p>}
           {i.variants.length > 0 && <ul className="flex flex-wrap gap-2 mt-7" aria-label="Choices">{i.variants.map((v) => <li key={v.id} className={`h-11 px-4 inline-flex items-center border border-[var(--line-strong)] rounded-[var(--radius)] text-[15px] ${v.out ? 'line-through opacity-50' : ''}`}>{v.label}</li>)}</ul>}
-          <div className="mt-9">{out ? <p className="text-[17px] font-semibold">Sold out for now</p> : s.shop.ordering && <button type="button" onClick={() => basket.choose(i)} className="w-full h-14 rounded-[var(--radius)] bg-[var(--brand)] text-white text-[17px] font-semibold hover:bg-[var(--brand-deep)]">{i.variants.length ? 'Choose and add to basket' : 'Add to basket'}</button>}
+          {i.parts?.length > 0 && <p className="text-[17px] mt-6">Comes with {partsText(i.parts)}.</p>}
+          {i.units?.length > 0 && <ul className="mt-7 border-y border-[var(--line)] divide-y divide-[var(--line)]" aria-label="Packs">{i.units.map((u) => <li key={u.id} className={`py-3 flex justify-between text-[16px] ${u.out ? 'line-through opacity-50' : ''}`}><span>{u.name} of {Number(u.size)}</span><span className="tabular-nums">{naira(u.price)}</span></li>)}</ul>}
+          {i.size_guide && <details className="mt-7"><summary className={`text-[16px] cursor-pointer ${under}`}>Size guide</summary><div className="mt-4"><GuideTable grid={i.size_guide.grid} />{i.size_guide.note && <p className="text-[15px] mt-3 opacity-75">{i.size_guide.note}</p>}</div></details>}
+          <div className="mt-9">{i.rx ? <RxNote /> : out ? <p className="text-[17px] font-semibold">Sold out for now</p> : s.shop.ordering && <button type="button" onClick={() => basket.choose(i)} className="w-full h-14 rounded-[var(--radius)] bg-[var(--brand)] text-white text-[17px] font-semibold hover:bg-[var(--brand-deep)]">{i.variants.length || i.units?.length ? 'Choose and add to basket' : 'Add to basket'}</button>}
             <div className="flex flex-wrap gap-x-7 gap-y-3 mt-6 text-[16px]">{basket.count > 0 && <button type="button" className={under} onClick={basket.open}>See your basket, {naira(basket.sum)}</button>}{(s.brand.whatsapp || s.store?.phone) && <a className={under} target="_blank" rel="noreferrer" href={whatsappLink(s.brand.whatsapp || s.store.phone, `Hello ${s.name}, I have a question about ${i.name}. ${link}`)}>Ask about this</a>}</div></div>
           {more.length > 0 && <div className="mt-16"><h3 className="font-display text-[24px] mb-5">More like this</h3><ul className="grid grid-cols-2 gap-4">{more.map((x) => <li key={x.id}><button type="button" className="block w-full text-left" onClick={() => setParams({ item: x.id }, { replace: true })}><ItemPicture item={x} className="aspect-[4/5]" /><span className="block mt-2 text-[15.5px]">{x.name}</span><span className="block text-[15px] tabular-nums opacity-70">{priceOf(x)}</span></button></li>)}</ul></div>}</div></div>
     </div>)

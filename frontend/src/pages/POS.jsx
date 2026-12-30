@@ -16,6 +16,8 @@ import { hasTool } from '@/lib/tools'
 import { naira } from '@/lib/format'
 import { readWeightBarcode, saleTotals } from '@/lib/money'
 import { buildMenu } from '@/lib/menu'
+import { listPrice } from '@/lib/prices'
+import { PrescriptionDialog } from '@/components/pos/PrescriptionDialog'
 import { queueSale, getAllQueuedSales, retrySale, removeSale } from '@/lib/offlineQueue'
 import { syncPendingSales } from '@/lib/offlineSync'
 import { isNetworkError } from '@/lib/errors'
@@ -39,20 +41,26 @@ function writeStore(store, key, value) {
   try { store.setItem(key, JSON.stringify(value)) } catch { /* storage full or blocked */ }
 }
 
-async function loadTill(tenantId, branchId) {
-  const [settings, categories, items, stock, groups, links, tables] = await Promise.all([
+async function loadTill(staff, branchId) {
+  const tenantId = staff.tenant_id
+  const extra = (tool, build) => (hasTool(staff, tool) ? getAll(build) : [])
+  const [settings, categories, items, stock, groups, links, tables, units, parts, priceLists, listPrices] = await Promise.all([
     getSettings(tenantId),
     get(supabase.from('categories').select('id, name, sort_order, station').eq('tenant_id', tenantId).order('sort_order')),
-    getAll(() => supabase.from('items').select('id, name, price, low_stock_threshold, category_id, representation_type, color, image_url, sku, barcode, track_stock, is_active, parent_item_id, variant_label')
+    getAll(() => supabase.from('items').select('id, name, price, low_stock_threshold, category_id, representation_type, color, image_url, sku, barcode, track_stock, is_active, parent_item_id, variant_label, prescription, directions')
       .eq('tenant_id', tenantId).is('archived_at', null).order('name').order('id')),
     getAll(() => supabase.from('item_stock').select('item_id, stock').eq('branch_id', branchId).order('item_id')),
     get(supabase.from('modifier_groups').select('id, name, min_select, max_select, modifier_options(id, name, price, sort_order)').eq('tenant_id', tenantId).order('name')),
     getAll(() => supabase.from('item_modifier_groups').select('item_id, group_id').order('item_id').order('group_id')),
     get(supabase.from('dining_tables').select('id, name, area, seats').eq('branch_id', branchId).order('sort').order('name')),
+    extra('packs', () => supabase.from('item_units').select('id, item_id, name, size, price, barcode').eq('tenant_id', tenantId).order('size').order('id')),
+    extra('combos', () => supabase.from('combo_parts').select('combo_id, part_id, qty').eq('tenant_id', tenantId).order('combo_id').order('part_id')),
+    extra('wholesale', () => supabase.from('price_lists').select('id, name, percent_off').eq('tenant_id', tenantId).order('name').order('id')),
+    extra('wholesale', () => supabase.from('price_list_prices').select('id, list_id, item_id, unit_id, price').eq('tenant_id', tenantId).order('id')),
   ])
   const { vat_rate, payment_types, settings: s } = settings
   return {
-    vatRate: Number(vat_rate ?? 0.075), paymentTypes: payment_types.length ? payment_types : ['cash'], settings: s, categories, items, links, tables,
+    vatRate: Number(vat_rate ?? 0.075), paymentTypes: payment_types.length ? payment_types : ['cash'], settings: s, categories, items, links, tables, units, parts, priceLists, listPrices,
     stock: Object.fromEntries(stock.map((r) => [r.item_id, Number(r.stock)])),
     groups: groups.map((g) => ({ ...g, options: [...g.modifier_options].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)) })),
   }
@@ -73,13 +81,15 @@ export default function POS() {
   const [scanNote, setScanNote] = useState(null)
   const [online, setOnline] = useState(navigator.onLine)
 
-  const [cart, setCart] = useState([])
+  const [lines, setCart] = useState([])
   const [label, setLabel] = useState('')
   const [orderType, setOrderType] = useState(hasTables ? 'table' : 'walk_in')
   const [phone, setPhone] = useState('')
   const [customer, setCustomer] = useState(null)
   const [discount, setDiscount] = useState(null)
   const [ticket, setTicket] = useState(null) // open ticket being added to
+  const [rx, setRx] = useState(null) // the prescription for this sale
+  const [after, setAfter] = useState(null) // what to do once it is written down
   const saleKey = useRef(null)
 
   const [dialog, setDialog] = useState(null) // options | pay | tickets | scan | discount
@@ -101,12 +111,13 @@ export default function POS() {
     setLoadError(null)
     const cached = readStore(localStorage, menuKey(activeBranchId))
     setTill(cached)
-    loadTill(staff.tenant_id, activeBranchId).then((fresh) => {
+    loadTill(staff, activeBranchId).then((fresh) => {
       if (cancelled) return
       setTill(fresh)
       writeStore(localStorage, menuKey(activeBranchId), fresh)
     }).catch((e) => { if (!cancelled && !cached) setLoadError(e.message) })
     return () => { cancelled = true }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [staff.tenant_id, activeBranchId, reloadKey])
 
   // An unfinished order survives a refresh, with the same sale key.
@@ -114,14 +125,14 @@ export default function POS() {
     const d = activeBranchId && readStore(sessionStorage, draftKey(activeBranchId, staff.id))
     resetOrder()
     if (d?.cart?.length) {
-      setCart(d.cart); setLabel(d.label); setOrderType(d.orderType); setPhone(d.phone); setCustomer(d.customer); setDiscount(d.discount); setTicket(d.ticket)
+      setCart(d.cart); setLabel(d.label); setOrderType(d.orderType); setPhone(d.phone); setCustomer(d.customer); setDiscount(d.discount); setTicket(d.ticket); setRx(d.rx || null)
       saleKey.current = d.key
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeBranchId, staff.id])
   const saveDraft = useCallback(() => {
-    if (activeBranchId) writeStore(sessionStorage, draftKey(activeBranchId, staff.id), done ? null : { cart, label, orderType, phone, customer, discount, ticket, key: saleKey.current })
-  }, [activeBranchId, staff.id, cart, label, orderType, phone, customer, discount, ticket, done])
+    if (activeBranchId) writeStore(sessionStorage, draftKey(activeBranchId, staff.id), done ? null : { cart: lines, label, orderType, phone, customer, discount, ticket, rx, key: saleKey.current })
+  }, [activeBranchId, staff.id, lines, label, orderType, phone, customer, discount, ticket, rx, done])
   useEffect(saveDraft, [saveDraft])
 
   const refreshQueue = useCallback(async () => {
@@ -150,30 +161,44 @@ export default function POS() {
   // ---------- The order ----------
   const menu = useMemo(() => (till ? buildMenu(till) : []), [till])
   const settings = till?.settings || {}
+  // A customer or ticket with a price list pays that list's prices, worked out as the lines are shown.
+  const listId = ticket ? ticket.list : customer?.price_list_id
+  const priced = (itemId, unitId, usual) => listPrice(till, listId, itemId, unitId, usual)
+  const cart = lines.map((l) => ({ ...l, price: priced(l.item_id, l.unit?.id, l.base ?? l.price) + (l.base == null ? 0 : l.modifiers.reduce((s, m) => s + m.price, 0)) }))
+  const partsOf = (id) => till.parts?.filter((p) => p.combo_id === id) || []
   const inCart = (id) => cart.filter((l) => l.item_id === id).reduce((s, l) => s + l.qty, 0)
   const stockOf = (i) => till.stock[i.id] ?? 0
-  const soldOut = (i) => (i.hasVariants ? i.variants.every((v) => soldOut(v)) : i.track_stock !== false && stockOf(i) <= 0)
+  const soldOut = (i) => (i.hasVariants ? i.variants.every((v) => soldOut(v)) : (i.track_stock !== false && stockOf(i) <= 0) || partsOf(i.id).some((p) => { const x = till.items.find((y) => y.id === p.part_id); return x && x.track_stock !== false && stockOf(x) < Number(p.qty) }))
+  const packOut = (i, u) => i.track_stock !== false && stockOf(i) < u.size
+  const needsRx = hasTool(staff, 'pharmacy') && cart.some((l) => till?.items.find((i) => i.id === l.item_id)?.prescription)
+  // Asks for the prescription first when something in the order needs one.
+  function begin(next) { setSaleError(null); if (needsRx && !rx) { setAfter(next); setDialog('rx'); return } if (next === 'pay' && totals.total > 0) setDialog('pay'); else save() }
   const totals = saleTotals(cart, till?.vatRate ?? 0, discount)
 
   function changed() { saleKey.current = null; setSaleError(null) }
   function resetOrder() {
-    setCart([]); setLabel(''); setPhone(''); setCustomer(null); setDiscount(null); setTicket(null); setDone(null); setDialog(null); changed()
+    setCart([]); setLabel(''); setPhone(''); setCustomer(null); setDiscount(null); setTicket(null); setRx(null); setDone(null); setDialog(null); changed()
   }
 
-  function addLine({ item, qty = 1, modifiers = [], note = '', price = Number(item.price) }) {
-    const key = [item.id, ...modifiers.map((m) => m.id).sort(), note].join('|')
+  function addLine({ item, unit = null, qty = 1, modifiers = [], note = '' }) {
+    const key = [item.id, ...(unit ? [unit.id] : []), ...modifiers.map((m) => m.id).sort(), note].join('|')
     if (done) resetOrder() // the last order is saved: never sell it twice
     else changed()
     setCart((prev) => {
-      const lines = done ? [] : prev
-      const at = lines.find((l) => l.key === key)
-      if (at) return lines.map((l) => (l === at ? { ...l, qty: Math.round((l.qty + qty) * 100) / 100 } : l))
-      return [...lines, { key, item_id: item.id, name: item.name, price, qty, note, modifiers: modifiers.map((m) => ({ id: m.id, name: m.name, price: Number(m.price) })) }]
+      const now = done ? [] : prev
+      const at = now.find((l) => l.key === key)
+      if (at) return now.map((l) => (l === at ? { ...l, qty: Math.round((l.qty + qty) * 100) / 100 } : l))
+      return [...now, { key, item_id: item.id, name: unit ? `${item.name}, ${unit.name}` : item.name, unit: unit && { id: unit.id, name: unit.name, size: Number(unit.size) }, base: Number(unit ? unit.price : item.price), qty, note, modifiers: modifiers.map((m) => ({ id: m.id, name: m.name, price: Number(m.price) })) }]
     })
   }
   function tapItem(item) {
     if (soldOut(item)) return
-    if (item.hasVariants || item.groups.length) { setChoosing(item); setDialog('options') } else addLine({ item })
+    if (item.hasVariants || item.groups.length || item.units.length) { setChoosing(item); setDialog('options') } else addLine({ item })
+  }
+  // The ticket's customer may have their own prices.
+  function openTicket(t, name) {
+    setTicket({ id: t.id, label: name })
+    if (till.priceLists?.length) get(supabase.from('orders').select('customers(price_list_id)').eq('id', t.id).maybeSingle()).then((o) => setTicket((x) => (x?.id === t.id ? { ...x, list: o?.customers?.price_list_id } : x))).catch(() => {})
   }
   function setQty(key, qty) {
     changed()
@@ -185,6 +210,8 @@ export default function POS() {
     const match = (x) => till.items.find((i) => i.is_active && ((i.barcode || '').toLowerCase() === x || (i.sku || '').toLowerCase() === x))
     const exact = match(c)
     if (exact) return { item: exact, qty: 1 }
+    const unit = till.units?.find((u) => (u.barcode || '').toLowerCase() === c); const whole = unit && till.items.find((i) => i.id === unit.item_id && i.is_active)
+    if (whole) return { item: whole, unit, qty: 1 }
     const w = settings.weight_embedded_barcodes && readWeightBarcode(c)
     const item = w && (match(w.itemCode) || match(String(Number(w.itemCode))))
     return item ? { item, qty: w.qty } : null
@@ -192,10 +219,10 @@ export default function POS() {
   function applyCode(code) {
     const hit = findCode(code)
     if (!hit) { setScanNote({ bad: true, text: `No item has the code ${code.trim()}.` }); return false }
-    if (soldOut(hit.item)) { setScanNote({ bad: true, text: `${hit.item.name} is out of stock.` }); return true }
+    if (soldOut(hit.item) || (hit.unit && packOut(hit.item, hit.unit))) { setScanNote({ bad: true, text: hit.unit && !soldOut(hit.item) ? `There is not enough ${hit.item.name} for one ${hit.unit.name}.` : `${hit.item.name} is out of stock.` }); return true }
     const top = menu.find((m) => m.id === (hit.item.parent_item_id || hit.item.id))
-    if (top?.groups.length) { setChoosing({ ...top, ...hit.item, variants: [], groups: top.groups }); setDialog('options') } else addLine(hit)
-    setScanNote({ text: `Added ${hit.item.name}${hit.qty !== 1 ? `, ${hit.qty}` : ''}.` })
+    if (top?.groups.length) { setChoosing({ ...top, ...hit.item, price: Number(hit.item.price), variants: [], units: hit.unit ? [{ ...hit.unit, size: Number(hit.unit.size), price: Number(hit.unit.price) }] : top.units, unit: hit.unit && { ...hit.unit, size: Number(hit.unit.size), price: Number(hit.unit.price) }, groups: top.groups }); setDialog('options') } else addLine(hit)
+    setScanNote({ text: `Added ${hit.item.name}${hit.unit ? `, ${hit.unit.name}` : ''}${hit.qty !== 1 ? `, ${hit.qty}` : ''}.` })
     return true
   }
   function submitSearch(e) {
@@ -216,7 +243,7 @@ export default function POS() {
   async function lookUpCustomer() {
     const p = phone.trim()
     if (!p || !navigator.onLine) { setCustomer(null); return }
-    const { data } = await supabase.from('customers').select('id, name, phone, loyalty_points').eq('tenant_id', staff.tenant_id).eq('phone', p).is('archived_at', null).order('created_at').limit(1)
+    const { data } = await supabase.from('customers').select('id, name, phone, loyalty_points, price_list_id').eq('tenant_id', staff.tenant_id).in('phone', samePhone(p)).is('archived_at', null).order('created_at').limit(1)
     const found = data?.[0]
     const wallet = found ? await rpc('wallet_info', { p_customer_id: found.id }).then((w) => Number(w.balance), () => 0) : 0
     setCustomer(found ? { ...found, points: Number(found.loyalty_points), wallet } : null)
@@ -231,7 +258,7 @@ export default function POS() {
     send()
     return () => ch.close()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cart, discount, done, till])
+  }, [lines, customer, discount, done, till])
 
   // ---------- Saving ----------
   async function save({ payments = [], points = 0, change = 0 } = {}) {
@@ -246,7 +273,7 @@ export default function POS() {
     const payload = {
       order_id: ticket?.id || null, table_label: label.trim() || null, order_type: orderType,
       customer_id: customer?.id || null, customer_phone: phone.trim() || null, discount: ticket ? null : discount, points,
-      items: cart.map((l) => ({ item_id: l.item_id, qty: l.qty, options: l.modifiers.map((m) => m.id), note: l.note || null })), payments,
+      items: cart.map((l) => ({ item_id: l.item_id, unit_id: l.unit?.id || null, qty: l.qty, options: l.modifiers.map((m) => m.id), note: l.note || null })), payments, ...(needsRx && rx ? { prescription: rx } : {}),
     }
     try {
       if (!navigator.onLine) throw new Error('Failed to fetch')
@@ -259,7 +286,8 @@ export default function POS() {
       await queueSale({ tenantId: staff.tenant_id, branchId: activeBranchId, idempotencyKey: saleKey.current, payload, total: totals.total, cartLines: cart })
       setTill((t) => {
         const stock = { ...t.stock }
-        for (const l of cart) stock[l.item_id] = (stock[l.item_id] ?? 0) - l.qty
+        const take = (id, n) => { stock[id] = (stock[id] ?? 0) - n }
+        for (const l of cart) { take(l.item_id, l.qty * (l.unit?.size || 1)); for (const p of partsOf(l.item_id)) take(p.part_id, l.qty * Number(p.qty)) }
         const next = { ...t, stock }
         writeStore(localStorage, menuKey(activeBranchId), next)
         return next
@@ -296,6 +324,8 @@ export default function POS() {
 
   // On a phone the floating bar leads to the order; once there it would cover the buttons.
   const loaded = !!till
+  // Runs once the prescription is part of this order.
+  useEffect(() => { if (after === 'go' && rx) { setAfter(null); save() } })
   useEffect(() => {
     if (!loaded || !showCart.current) return
     const watch = new IntersectionObserver(([e]) => setCartInView(e.isIntersecting), { rootMargin: '0px 0px -360px 0px' })
@@ -338,7 +368,7 @@ export default function POS() {
           <Input ref={searchRef} value={search} onChange={(e) => { setSearch(e.target.value); setScanNote(null) }} placeholder="Search or scan a barcode" aria-label="Search or scan" autoComplete="off" />
           {canScan() && <Button type="button" onClick={() => setDialog('scan')}>Scan</Button>}
         </form>
-        {scanNote && <p role="status" className={`text-[14px] mb-3 ${scanNote.bad ? 'text-[var(--danger)]' : 'text-[var(--success)]'}`}>{scanNote.text}</p>}
+        {scanNote && <p role="status" className={`text-[14px] mb-3 ${scanNote.bad ? 'text-[#FCA5A5]' : 'text-[#6EE7B7]'}`}>{scanNote.text}</p>}
 
         {!search.trim() && (
           <div className="no-bar flex gap-2 overflow-x-auto pb-5">
@@ -393,7 +423,7 @@ export default function POS() {
                 {(hasTables || settings.dining_options) && <Select value={orderType} onChange={(e) => { setOrderType(e.target.value); changed() }} aria-label="Order type" className="bg-[var(--surface)]">{types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</Select>}
                 <div className="col-span-2">
                   <Input type="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setCustomer(null); changed() }} onBlur={lookUpCustomer} placeholder="Customer phone (optional)" aria-label="Customer phone" className="bg-[var(--surface)]" />
-                  {customer && <Muted className="block mt-1">{customer.name}, {customer.points} points{customer.wallet > 0 ? `, ${naira(customer.wallet)} in their wallet` : ''}</Muted>}
+                  {customer && <Muted className="block mt-1">{customer.name}, {customer.points} points{customer.wallet > 0 ? `, ${naira(customer.wallet)} in their wallet` : ''}{till.priceLists?.some((p) => p.id === customer.price_list_id) ? `, ${till.priceLists.find((p) => p.id === customer.price_list_id).name} prices` : ''}</Muted>}
                 </div>
               </div>
             )}
@@ -420,6 +450,7 @@ export default function POS() {
               </ul>
             )}
 
+            {needsRx && rx && <button type="button" onClick={() => { setAfter(null); setDialog('rx') }} className="text-left text-[14px] mt-3 p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">Prescription for {rx.patient}, from {rx.prescriber}. <span className="font-semibold text-[var(--brand)]">Change</span></button>}
             <div className="pt-4 mt-2">
               <Row label={ticket ? 'New items' : 'Subtotal'} value={naira(totals.subtotal)} />
               {!ticket && cart.length > 0 && online && (
@@ -430,11 +461,11 @@ export default function POS() {
               <div className="mt-4">
                 {dialog !== 'pay' && <ErrorText>{saleError}</ErrorText>}
                 {ticket ? (
-                  <Button variant="primary" size="lg" className="w-full" disabled={!cart.length || saving} onClick={() => save()}>{saving ? 'Saving…' : `Add to ${ticket.label}`}</Button>
+                  <Button variant="primary" size="lg" className="w-full" disabled={!cart.length || saving} onClick={() => begin('save')}>{saving ? 'Saving…' : `Add to ${ticket.label}`}</Button>
                 ) : (
                   <div className={`grid gap-2 ${hasTables ? 'grid-cols-2' : ''}`}>
-                    <Button variant={hasTables ? 'secondary' : 'primary'} size="lg" className={hasTables ? '' : 'order-first'} disabled={!cart.length || saving} onClick={() => { setSaleError(null); if (totals.total > 0) setDialog('pay'); else save() }}>Pay now</Button>
-                    <Button variant={hasTables ? 'primary' : 'secondary'} size="lg" disabled={!cart.length || saving} onClick={() => save()}>{saving && !dialog ? 'Saving…' : hasTables ? 'Send order' : 'Save for later'}</Button>
+                    <Button variant={hasTables ? 'secondary' : 'primary'} size="lg" className={hasTables ? '' : 'order-first'} disabled={!cart.length || saving} onClick={() => begin('pay')}>Pay now</Button>
+                    <Button variant={hasTables ? 'primary' : 'secondary'} size="lg" disabled={!cart.length || saving} onClick={() => begin('save')}>{saving && !dialog ? 'Saving…' : hasTables ? 'Send order' : 'Save for later'}</Button>
                   </div>
                 )}
               </div>
@@ -468,20 +499,23 @@ export default function POS() {
         </button>
       )}
 
-      {dialog === 'options' && choosing && <ItemOptions item={choosing} soldOut={soldOut} onClose={() => setDialog(null)} onAdd={(line) => { setDialog(null); addLine(line) }} />}
+      {dialog === 'options' && choosing && <ItemOptions item={choosing} {...{ soldOut, priced, packOut }} onClose={() => setDialog(null)} onAdd={(line) => { setDialog(null); addLine(line) }} />}
+      {dialog === 'rx' && <PrescriptionDialog value={rx} items={[...new Map(cart.map((l) => [l.item_id, till.items.find((i) => i.id === l.item_id)])).values()].filter((i) => i?.prescription)} customer={customer} phone={phone} onClose={() => setDialog(null)} onSave={(v) => { setRx(v); changed(); setDialog(null); setAfter(null); if (after === 'pay') setDialog('pay'); else if (after) setAfter('go') }} />}
       {dialog === 'scan' && <Scanner onCode={applyCode} onClose={() => setDialog(null)} />}
       {dialog === 'pay' && <PayDialog giftCards={hasTool(staff, 'gift_cards')} total={totals.total} methods={till.paymentTypes} bank={settings.bank_transfer} customer={customer} pointValue={Number(settings.loyalty_point_value ?? 1)} online={online} busy={saving} error={saleError} onClose={() => setDialog(null)} onPay={save} />}
       {dialog === 'discount' && <DiscountDialog {...{ discount, isFinance, limit, customer }} subtotal={totals.subtotal} onClose={() => setDialog(null)} onSave={(d) => { changed(); setDiscount(d); setDialog(null) }} />}
       {dialog === 'tickets' && <Tickets tenantId={staff.tenant_id} branchId={activeBranchId} onClose={() => setDialog(null)} onView={(id) => { setDialog(null); setOpenReceipt(id) }}
-        onAdd={(t) => { if (done) resetOrder(); changed(); setDiscount(null); setTicket({ id: t.id, label: t.table_label || `receipt ${t.receipt_no}` }); setDialog(null) }} />}
+        onAdd={(t) => { if (done) resetOrder(); changed(); setDiscount(null); openTicket(t, t.table_label || `receipt ${t.receipt_no}`); setDialog(null) }} />}
       {dialog === 'tables' && <Tables tables={till.tables} tenantId={staff.tenant_id} branchId={activeBranchId} onClose={() => setDialog(null)} onView={(id) => { setDialog(null); setOpenReceipt(id) }}
         onFree={(name) => { if (done || ticket) resetOrder(); changed(); setLabel(name); setOrderType('table'); setDialog(null) }}
-        onAdd={(t) => { if (done) resetOrder(); changed(); setDiscount(null); setTicket({ id: t.id, label: t.table_label }); setDialog(null) }} />}
+        onAdd={(t) => { if (done) resetOrder(); changed(); setDiscount(null); openTicket(t, t.table_label); setDialog(null) }} />}
       {openReceipt && <ReceiptSheet orderId={openReceipt} onClose={() => setOpenReceipt(null)} onChanged={(r) => { setReloadKey((k) => k + 1); setDone((d) => (d?.receipt.id === r.id ? { ...d, receipt: r } : d)) }} />}
     </div>
   )
 }
 
+// 0803…, 234803… and +234803… are one person, however the number was first written down.
+const samePhone = (p) => { const d = p.replace(/\D/g, '').replace(/^(234|0)/, ''); return d.length === 10 ? [...new Set([p, `0${d}`, `234${d}`, `+234${d}`])] : [p] }
 const Row = ({ label, value }) => <div className="flex justify-between text-[14px] text-[var(--ink-text-muted)] mb-2"><span>{label}</span><span className="tabular-nums">{value}</span></div>
 
 function DonePanel({ done, hasTables, onNew, onOpen, openDrawer }) {

@@ -12,7 +12,7 @@ export const lagosDay = (t) => new Date(t).toLocaleDateString('en-CA', { timeZon
 export async function loadSales(tenantId, from, to, extra = '', costed = true) {
   const a = dayStart(from); const b = dayEnd(to)
   const orders = await getAll(() => supabase.from('orders')
-    .select(`id, receipt_no, table_label, closed_at, on_account_at, discount_type, discount_value, discount_reason, vat_rate, order_items:${costed ? 'order_items_costed' : 'order_items'}(qty, unit_price${costed ? ', unit_cost' : ''}, items(name, categories(name)))${extra}`)
+    .select(`id, receipt_no, table_label, closed_at, on_account_at, discount_type, discount_value, discount_reason, vat_rate, order_items:${costed ? 'order_items_costed' : 'order_items'}(qty, unit_price${costed ? ', unit_cost, unit_size' : ''}, items(name, categories(name)))${extra}`)
     .eq('tenant_id', tenantId).in('status', ['settled', 'on_account'])
     .or(`and(on_account_at.is.null,closed_at.gte."${a}",closed_at.lte."${b}"),and(on_account_at.gte."${a}",on_account_at.lte."${b}")`)
     .order('id'))

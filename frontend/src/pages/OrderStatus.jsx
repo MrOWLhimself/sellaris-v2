@@ -62,6 +62,7 @@ export function Paid() {
       const r = await shopPay({ action: 'check', reference }).catch(() => ({}))
       if (!live) return
       if (r.paid && r.order) navigate(`/order/${r.order}?paid=1`, { replace: true })
+      else if (r.paid && r.visit) navigate(`/visit/${r.visit}`, { replace: true })
       else if (r.paid) setState('paid')
       else if (++tries < 6) t = setTimeout(check, 3000)
       else setState('unknown')

@@ -1,4 +1,4 @@
-import { BadgeCheck, BedDouble, CalendarDays, Calculator, ChefHat, Clock, ConciergeBell, FileText, Globe, Hammer, IdCard, Landmark, LayoutDashboard, MoonStar, Package, ReceiptText, Settings, ShoppingBag, TrendingUp, Truck, UserRound, Users } from 'lucide-react'
+import { BadgeCheck, BedDouble, CalendarCheck, CalendarDays, Calculator, ChefHat, ClipboardPlus, Clock, ConciergeBell, FileText, Globe, Hammer, HandCoins, IdCard, Landmark, LayoutDashboard, MoonStar, Package, ReceiptText, Settings, ShoppingBag, TrendingUp, Truck, UserRound, Users } from 'lucide-react'
 import { can, canAny } from '@/lib/permissions'
 import { servesTables } from '@/lib/floor'
 import { hasTool } from '@/lib/tools'
@@ -16,6 +16,9 @@ export const CORE_NAV_ITEMS = [
   { to: '/quotes', icon: FileText, label: 'Quotes and invoices', short: 'Quotes', needs: ['sales'], when: (s) => hasTool(s, 'quotes') },
   { to: '/jobs', icon: Hammer, label: 'Jobs', needs: ['sales'], when: (s) => hasTool(s, 'jobs') },
   { to: '/deliveries', icon: Truck, label: 'Deliveries', needs: ['sales'], when: (s) => hasTool(s, 'deliveries') },
+  { to: '/reservations', icon: CalendarCheck, label: 'Reservations', short: 'Tables', needs: ['sales'], when: (s) => hasTool(s, 'reservations') },
+  { to: '/instalments', icon: HandCoins, label: 'Paying in parts', short: 'Parts', needs: ['sales', 'finance'], when: (s) => hasTool(s, 'instalments') },
+  { to: '/prescriptions', icon: ClipboardPlus, label: 'Prescriptions', short: 'Rx book', needs: ['sales'], when: (s) => hasTool(s, 'pharmacy') },
   { to: '/website', icon: Globe, label: 'Website', needs: ['settings'] },
   { to: '/approvals', icon: BadgeCheck, label: 'Approvals' },
   { to: '/inventory', icon: Package, label: 'Inventory', needs: ['inventory'] },
@@ -55,20 +58,19 @@ export function getNavItems(staff) {
     .map((item) => (item.to === '/finance' && !can(staff, 'finance') ? { ...item, label: 'Payments' } : item))
 }
 
-// Shown at signup — matches the universal-core-plus-operational-layer
-// model. Types without a dedicated built industry layer yet still get
-// the full universal core; they just don't see hospitality-only nav
-// items they'd never use.
-export const BUSINESS_TYPES = [
-  { value: 'retail', label: 'Retail' },
-  { value: 'restaurant', label: 'Restaurant' },
-  { value: 'bar_lounge', label: 'Bar & Lounge' },
-  { value: 'hotel', label: 'Hotel' },
-  { value: 'salon', label: 'Salon & Beauty' },
-  { value: 'pharmacy', label: 'Pharmacy' },
-  { value: 'fashion', label: 'Fashion & Tailoring' },
-  { value: 'electronics', label: 'Phones & Electronics' },
-  { value: 'wholesale', label: 'Wholesale' },
-  { value: 'services', label: 'Professional Services' },
-  { value: 'other', label: 'Other' },
-]
+// What each trade opens every day. The rest waits under More, so a new owner sees a short menu.
+const SELL = ['/', '/pos', '/online-orders', '/receipts', '/inventory', '/customers', '/finance']
+const TABLES = ['/', '/pos', '/serve', '/bar-flow', '/closing', '/reservations', '/online-orders', '/inventory', '/finance']
+const DAILY = {
+  restaurant: TABLES, bar_lounge: TABLES, food: ['/', '/pos', '/bar-flow', '/online-orders', '/deliveries', '/inventory', '/customers', '/finance'], hotel: ['/', '/hotel', '/rooms', ...TABLES.slice(1)],
+  salon: ['/', '/appointments', '/pos', '/customers', '/inventory', '/website', '/finance'], services: ['/', '/quotes', '/jobs', '/appointments', '/customers', '/website', '/finance', '/pos'],
+  pharmacy: ['/', '/pos', '/prescriptions', '/inventory', '/online-orders', '/customers', '/finance'], fashion: ['/', '/pos', '/jobs', '/quotes', '/online-orders', '/inventory', '/customers', '/finance'],
+  electronics: ['/', '/pos', '/instalments', '/receipts', '/inventory', '/customers', '/finance'], wholesale: ['/', '/pos', '/quotes', '/deliveries', '/inventory', '/customers', '/finance'],
+}
+export function splitNav(staff) {
+  const all = getNavItems(staff)
+  if (all.length <= 9) return { main: all, more: [] }
+  const order = DAILY[staff.businessType] || SELL
+  const main = order.map((to) => all.find((i) => i.to === to)).filter(Boolean)
+  return { main, more: all.filter((i) => !main.includes(i)) }
+}

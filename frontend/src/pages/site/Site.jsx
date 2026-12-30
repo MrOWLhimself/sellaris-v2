@@ -39,8 +39,8 @@ export function SitePage({ s, preview }) {
     </>)
 }
 
-export default function Site() {
-  const { name } = useParams()
+export default function Site({ address }) {
+  const params = useParams(); const name = address || params.name
   const { data: s, error, loading } = useLoad(() => rpc('public_site', { p_name: name }), [name])
   if (loading && !s) return <div className="min-h-screen" role="status" aria-label="Opening" />
   if (!s) return <PublicFrame><p className="text-center pt-16 text-[15px]">{error || 'There is no website at this address. Check it with the business.'}</p></PublicFrame>

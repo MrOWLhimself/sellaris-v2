@@ -4,6 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { get, getAll, rpc, updateRow } from '@/lib/api'
 import { can } from '@/lib/permissions'
+import { hasTool } from '@/lib/tools'
 import { fmtDate, naira, whatsappLink } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
@@ -88,6 +89,7 @@ function CustomerForm({ customer, onClose, onDone }) {
             {customer.phone && <a className="text-[var(--brand)]" href={whatsappLink(customer.phone, `Hello ${customer.name}, `)} target="_blank" rel="noreferrer">Message on WhatsApp</a>}
             {(customer.archived_at || can(staff, 'finance') || can(staff, 'settings')) && <button onClick={archive} disabled={busy} className={customer.archived_at ? 'text-[var(--brand)]' : 'text-[var(--danger)]'}>{customer.archived_at ? 'Bring back' : 'Remove customer'}</button>}
           </div>
+          {hasTool(staff, 'wholesale') && can(staff, 'finance') && <Terms customer={customer} />}
           <Wallet customer={customer} />
           <Heading>Recent purchases</Heading>
           {!orders?.length ? <Muted>Nothing bought yet.</Muted> : (
@@ -101,6 +103,21 @@ function CustomerForm({ customer, onClose, onDone }) {
       )}
     </Modal>
   )
+}
+
+// Their price list, and the most they may owe.
+function Terms({ customer }) {
+  const { staff } = useAuth()
+  const { busy, error, save } = useSave()
+  const { data, reload } = useLoad(async () => { const [t, lists] = await Promise.all([rpc('customer_terms', { p_customer_id: customer.id }), get(supabase.from('price_lists').select('id, name').eq('tenant_id', staff.tenant_id).order('name'))]); return { t, lists } }, [customer.id])
+  const [f, setF] = useState(null)
+  if (!data) return null
+  const { t, lists } = data; const now = f || { list: t.list_id || '', limit: t.limit == null ? '' : String(Number(t.limit)) }
+  const submit = async (e) => { e.preventDefault(); if (await save(() => rpc('set_customer_terms', { p_customer_id: customer.id, p_list_id: now.list || null, p_limit: now.limit === '' ? null : Number(now.limit) }))) { await reload(); setF(null) } }
+  return (
+    <section className="mb-6"><Heading>Prices and credit</Heading><ErrorText>{error}</ErrorText>
+      <form onSubmit={submit}><div className="grid grid-cols-2 gap-3"><Field label="Price list"><Select value={now.list} onChange={(e) => setF({ ...now, list: e.target.value })}><option value="">Usual prices</option>{lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field><Field label="Most they may owe"><Input type="number" min="0" step="0.01" value={now.limit} onChange={(e) => setF({ ...now, limit: e.target.value })} placeholder="No limit" /></Field></div>
+        <div className="flex items-center justify-between gap-3 mt-3 min-h-10"><Muted>They owe {naira(t.owes)} now{t.limit != null && Number(t.limit) > Number(t.owes) ? `, so they can take ${naira(t.limit - t.owes)} more on credit` : t.limit != null ? ', which is their limit' : ''}.</Muted>{f && <Button size="sm" type="submit" variant="primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>}</div></form></section>)
 }
 
 // Money the customer paid in advance. It is theirs until they spend it.
