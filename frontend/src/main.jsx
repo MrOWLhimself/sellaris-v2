@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { startLanguage } from '@/i18n'
 import '@/lib/app'
 import { startUpdates } from '@/lib/updates'
+import { startCounting } from '@/lib/trackApp'
 
 // Emailed links (confirm email, reset password) carry their result after the #,
 // which is also where our page addresses live. Let sign-in read it first, then
@@ -29,6 +30,7 @@ async function readEmailLink() {
 
 startUpdates()
 Promise.allSettled([readEmailLink(), startLanguage()]).then(() => {
+  startCounting()
   createRoot(document.getElementById('root')).render(
     <StrictMode>
       <App />

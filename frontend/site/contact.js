@@ -10,6 +10,6 @@ form.addEventListener('submit', async (e) => {
     if (!r.ok) { const b = await r.json().catch(() => ({})); throw new Error(b.code === 'P0001' ? b.message : 'Your message could not be sent. Try again shortly.') }
     const done = document.createElement('div'); done.className = 'sent'; done.setAttribute('role', 'status'); done.tabIndex = -1
     done.innerHTML = '<h2>We have your message.</h2><p>We will answer on the phone number or email you gave.</p>'
-    form.replaceWith(done); done.focus()
+    form.replaceWith(done); done.focus(); document.dispatchEvent(new Event('sent'))
   } catch (err) { problem.textContent = err instanceof TypeError ? 'There is no internet. Check your connection and try again.' : err.message; button.disabled = false; button.textContent = 'Send message' }
 })

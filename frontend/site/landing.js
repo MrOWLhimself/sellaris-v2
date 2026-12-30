@@ -126,23 +126,4 @@ tabs.forEach((t, i) => {
   }
 })
 show(tabs[0])
-
-// Prices on this page follow the ones set in Admin. The page already shows the usual ones if this cannot be read.
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/price_list`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: key }, body: '{}' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
-  if (!d?.plans) return
-  document.getElementById('days').textContent = d.trial_days
-  document.querySelectorAll('[data-plan]').forEach((el) => {
-    const p = d.plans.find((x) => x.code === el.dataset.plan)
-    if (!p) return el.remove()
-    el.querySelector('h3').textContent = p.name
-    el.querySelector('[data-month]').textContent = naira(p.price)
-    if (p.price > 0) el.querySelector('[data-year]').textContent = `or ${naira(p.price * 10)} a year`
-    el.querySelector('[data-who]').textContent = `${p.stores == null ? 'Any number of stores' : `${p.stores} store${p.stores > 1 ? 's' : ''}`}. You and ${p.staff == null ? 'any number of' : p.staff} staff.`
-  })
-  document.querySelectorAll('[data-extra]').forEach((el) => {
-    const field = { site: 'site_price', setup: 'site_setup', payroll: 'payroll_price' }[el.dataset.extra]
-    const v = field ? d.plans.find((p) => p[field])?.[field] : d.plans.find((p) => p.code === el.dataset.extra)?.store_price
-    if (v) el.textContent = naira(v)
-  })
-}).catch(() => {})
+import './prices.js'

@@ -1,3 +1,4 @@
+import { note, setVisitor } from '@/lib/track'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { clearAttempts, hasPinProfile, listPinProfiles, removePinProfile, renamePinProfile, updateCachedToken } from '@/lib/pinAuth'
@@ -179,7 +180,7 @@ export function AuthProvider({ children }) {
     // Logging failed attempts would need a server-side function; not
     // built yet, noted as a real gap rather than faked.
     if (!error) {
-      logAudit('signin_success', { email })
+      logAudit('signin_success', { email }); note('action', 'signed_in')
       if (newPin) for (const p of await listPinProfiles().catch(() => [])) if (p.userId === data.user.id) { await removePinProfile(p.staffId); await clearAttempts(p.staffId) }
       setStaff(null)
       await loadStaff(data.user.id)
@@ -191,11 +192,13 @@ export function AuthProvider({ children }) {
 
   async function signUp(email, password) {
     const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: siteRoot() } })
+    if (!error) note('action', 'signed_up')
     return { error }
   }
 
   async function sendPasswordReset(email, redirectTo = siteRoot()) {
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
+    if (!error) note('action', 'password_reset')
     return { error }
   }
 
@@ -206,6 +209,8 @@ export function AuthProvider({ children }) {
 
   // No PIN on this device yet: let them in to choose one. A browser that cannot keep a PIN is not locked at all.
   const staffId = staff?.id
+  const tenantId = staff?.tenant_id || null
+  useEffect(() => { setVisitor({ tenant: tenantId }) }, [tenantId])
   const pinUser = session?.user?.id
   useEffect(() => {
     if (!staffId) { setPin({}); return }
@@ -230,6 +235,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem(PROFILE_KEY); forgetKept()
     const userId = session?.user?.id
     for (const p of await listPinProfiles().catch(() => [])) if (p.userId === userId || !p.userId) await removePinProfile(p.staffId)
+    note('action', 'signed_out')
     await supabase.auth.signOut({ scope: 'local' })
     unlock()
   }

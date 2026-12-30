@@ -25,8 +25,9 @@ if (!preg_match('#^https://#', (string) $pic)) $pic = '';
 <title><?= $h($title) ?></title>
 <link rel="canonical" href="https://sellarisapp.com/<?= $h($card['web'] ?? $name) ?>">
 <meta name="description" content="<?= $h($text) ?>">
-<meta property="og:type" content="website"><meta property="og:title" content="<?= $h($title) ?>"><meta property="og:description" content="<?= $h($text) ?>">
+<meta property="og:type" content="website"><meta property="og:url" content="https://sellarisapp.com/<?= $h($card['web'] ?? $name) ?>"><meta property="og:title" content="<?= $h($title) ?>"><meta property="og:description" content="<?= $h($text) ?>">
 <?php if ($pic) { ?><meta property="og:image" content="<?= $h($pic) ?>"><meta name="twitter:card" content="summary_large_image">
-<?php } ?><script>location.replace(<?= json_encode($to, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) ?>)</script>
+<?php } ?><script type="application/ld+json"><?= json_encode(array_filter(['@context' => 'https://schema.org', '@type' => 'LocalBusiness', 'name' => $title, 'description' => $text, 'image' => $pic ?: null, 'url' => 'https://sellarisapp.com/' . ($card['web'] ?? $name)]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
+<script>location.replace(<?= json_encode($to, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) ?>)</script>
 <noscript><meta http-equiv="refresh" content="0;url=<?= $h($to) ?>"></noscript></head>
 <body style="font:17px/1.6 system-ui,sans-serif;max-width:34em;margin:18vh auto;padding:0 20px"><h1 style="font-size:28px"><?= $h($title) ?></h1><p><?= $h($text) ?></p><p><a href="<?= $h($to) ?>">Open the website</a></p></body></html>

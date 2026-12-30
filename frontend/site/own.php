@@ -15,4 +15,5 @@ $name = $card['name'] ?? $host; $text = $card['text'] ?? ''; $pic = (string) ($c
 $head = '<title>' . $h($name) . '</title><meta name="description" content="' . $h($text) . '"><link rel="canonical" href="https://' . $h($host) . '/"><meta property="og:type" content="website"><meta property="og:title" content="' . $h($name) . '"><meta property="og:description" content="' . $h($text) . '">';
 if (preg_match('#^https://#', $pic)) $page = preg_replace('#<link rel="(icon|apple-touch-icon)"[^>]*>#', '', $page);
 if (preg_match('#^https://#', $pic)) $head .= '<meta property="og:image" content="' . $h($pic) . '"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="' . $h($pic) . '">';
+$head .= '<script type="application/ld+json">' . json_encode(array_filter(['@context' => 'https://schema.org', '@type' => 'LocalBusiness', 'name' => $name, 'description' => $text, 'image' => preg_match('#^https://#', $pic) ? $pic : null, 'url' => 'https://' . $host . '/']), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
 echo str_replace('</head>', $head . '</head>', $page);

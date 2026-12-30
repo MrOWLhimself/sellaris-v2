@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { callServer } from '@/lib/billing'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { get, rpc } from '@/lib/api'
@@ -83,6 +84,8 @@ function InviteShare({ invite, onClose, onDone }) {
   const { staff } = useAuth()
   const { busy, error, save } = useSave()
   const [copied, setCopied] = useState(false)
+  const [emailed, setEmailed] = useState(false)
+  useEffect(() => { callServer('notify', { action: 'status' }).then((s) => setEmailed(!!s.email)).catch(() => {}) }, [])
   const link = joinLink(invite.email)
   const message = `${staff.businessName} has invited you to Sellaris. Create your login here with the email ${invite.email}: ${link}`
   const cancel = async () => {
@@ -90,7 +93,7 @@ function InviteShare({ invite, onClose, onDone }) {
   }
   return (
     <Modal title="Send them the link" onClose={onClose}>
-      <p className="text-[14px] text-[var(--ink-text-muted)] mb-4">Sellaris does not email the invite. Send this link yourself. If they already have a login, they only need to sign in with {invite.email}.</p>
+      <p className="text-[14px] text-[var(--ink-text-muted)] mb-4">{emailed ? `We are emailing the invitation to ${invite.email}. You can also send this link yourself.` : 'Send them this link yourself.'} If they already have a login, they only need to sign in with {invite.email}.</p>
       <Input readOnly value={link} aria-label="Invite link" onFocus={(e) => e.target.select()} className="mb-4" />
       <ErrorText>{error}</ErrorText>
       <div className="grid grid-cols-2 gap-2">

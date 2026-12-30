@@ -2,6 +2,7 @@ import { Component, Suspense } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { Loading } from '@/components/ui/Kit'
 import { logAudit } from '@/lib/audit'
+import { note } from '@/lib/track'
 import { Logo } from '@/components/ui/Logo'
 import { Button } from '@/components/ui/Button'
 
@@ -22,6 +23,7 @@ export class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error('Sellaris crashed:', error, info)
+    note('problem', 'The app crashed')
     logAudit('app_error', {
       message: error?.message,
       stack: error?.stack?.slice(0, 2000),

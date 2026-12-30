@@ -20,6 +20,7 @@ import { rpc, get, getSettings } from '@/lib/api'
 import { naira, fmtDate, fmtTime, whatsappLink } from '@/lib/format'
 import { buildReceiptBytes, printViaBluetooth, printViaSerial, receiptText } from '@/lib/printer'
 import { Button } from '@/components/ui/Button'
+import { EmailButton } from '@/components/EmailButton'
 import { Input, Select } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 import { ErrorText, Field, GoodText, Modal, Muted, SaveBar, ToggleRow, useSave } from '@/components/ui/Kit'
@@ -182,6 +183,7 @@ export function ReceiptSheet({ orderId: first, onClose, onChanged }) {
             {open && <Button size="sm" onClick={() => setAction('rename')}>Rename</Button>}
             {open && isFinance && <Button size="sm" onClick={() => setAction('account')}>Pay later</Button>}
             {open && isFinance && left > 0 && hasTool(staff, 'instalments') && <Button size="sm" onClick={() => setAction('parts')}>Pay in parts</Button>}
+            {r.status === 'settled' && (can(staff, 'sales') || isFinance) && <EmailButton key={r.id} kind="receipt" id={r.id} email={r.customer?.email} />}
             {medicines.length > 0 && !['voided', 'merged'].includes(r.status) && <Button size="sm" onClick={() => setAction('labels')}>Medicine labels</Button>}
             {owing && live.length === 0 && <Button size="sm" onClick={() => setAction('void')}>{isFinance ? 'Void' : 'Ask to void'}</Button>}
             {r.status === 'settled' && !hasTool(staff, 'bar_flow') && can(staff, 'sales') && r.lines.some((l) => l.qty > l.returned) && <Button size="sm" onClick={() => setAction('exchange')}>Exchange</Button>}

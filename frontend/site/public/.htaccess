@@ -1,6 +1,7 @@
 # Hostinger settings for sellarisapp.com (landing page and admin)
 Options -Indexes
 DirectoryIndex index.html
+ErrorDocument 404 /lost/index.html
 AddType application/manifest+json .webmanifest
 
 <IfModule mod_rewrite.c>

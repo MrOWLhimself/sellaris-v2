@@ -190,3 +190,21 @@ footer a:hover { color: #fff; text-decoration: underline; }
   th, td { padding-inline: .3rem; font-size: .93rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+/* Every page: the small-screen menu, the footer, and words only screen readers hear */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.menu { display: none; border: 0; position: relative; }
+.menu summary { width: 44px; height: 44px; padding: 0; display: grid; place-content: center; border-radius: 12px; background: rgb(255 255 255 / .1); }
+.menu summary::after { display: none; }
+.menu summary span, .menu summary span::before { display: block; width: 18px; height: 2px; border-radius: 2px; background: #fff; }
+.menu summary span { position: relative; transform: translateY(-3px); } .menu summary span::before { content: ""; position: absolute; top: 7px; }
+.menu[open] summary span { transform: rotate(45deg); } .menu[open] summary span::before { top: 0; transform: rotate(90deg); }
+.nav .menu nav { display: grid; gap: 0; position: absolute; right: -.6rem; top: calc(100% + 1rem); width: min(19rem, 100vw - 1.2rem); padding: .6rem; border-radius: 20px; background: var(--navy); border: 1px solid rgb(255 255 255 / .14); box-shadow: 0 24px 60px -12px rgb(3 7 12 / .7); }
+.nav .menu nav a { padding: .8rem .95rem; border-radius: 12px; font-size: 1.05rem; } .nav .menu nav a:hover { background: rgb(255 255 255 / .08); text-decoration: none; }
+footer { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); align-items: start; gap: 2.5rem clamp(1.5rem, 4vw, 4rem); padding-block: 3.2rem 3rem; }
+footer nav { display: grid; gap: .65rem; justify-items: start; } footer nav h2 { font-family: inherit; font-size: 1rem; line-height: 1.4; font-weight: 650; letter-spacing: 0; color: #fff; max-width: none; margin: 0 0 .2rem; }
+.last footer h2 { font-size: 1rem; line-height: 1.4; letter-spacing: 0; margin: 0 0 .2rem; } .last .who-we-are p { margin: 0; font-size: 1rem; }
+.who-we-are { display: grid; gap: .5rem; } .who-we-are img { margin-bottom: .7rem; } .who-we-are p { color: var(--pale); max-width: 30ch; }
+.faq > .more { margin: 1.5rem 0 0; } .bento .e a { color: inherit; font-weight: 650; }
+@media (max-width: 1000px) { .menu { display: block; } }
+@media (max-width: 860px) { footer { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .nav .login { display: none; } }

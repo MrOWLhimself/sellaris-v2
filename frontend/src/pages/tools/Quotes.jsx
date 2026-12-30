@@ -8,6 +8,7 @@ import { appLink, hasTool } from '@/lib/tools'
 import { saleTotals } from '@/lib/money'
 import { addDays, CURRENCIES, fmtDate, money as inCurrency, naira, today } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
+import { EmailButton } from '@/components/EmailButton'
 import { Input, Select, Textarea } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 import { DataTable, ErrorText, Field, GoodText, Label, Loading, Modal, Muted, PageIntro, SaveBar, useLoad, useSave } from '@/components/ui/Kit'
@@ -118,6 +119,7 @@ function One({ q, reload, onClose, onEdit, onInvoiced, onRepeat }) {
         {q.status !== 'draft' && <a className="inline-flex items-center h-10 md:h-9 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-semibold" href={appLink(`/quote/${q.token}`)} target="_blank" rel="noreferrer">Open and print</a>}
         {!invoiced && <Button size="sm" onClick={onEdit}>Edit</Button>}
         {['sent', 'declined'].includes(q.status) && <Button size="sm" disabled={busy} onClick={() => run(() => rpc('quote_status', { p_id: q.id, p_status: 'accepted' }))}>Mark as accepted</Button>}
+        {invoiced && q.order_status === 'on_account' && <EmailButton key={q.id} kind="invoice" id={q.id} email={q.email} />}
         {invoiced && <Button size="sm" onClick={() => setReceipt(true)}>{q.order_status === 'on_account' ? 'Record a payment' : 'Receipt'}</Button>}
         {hasTool(staff, 'jobs') && ['accepted', 'invoiced'].includes(q.status) && <Button size="sm" onClick={() => setJob(true)}>Start a job</Button>}
         {['accepted', 'invoiced'].includes(q.status) && !repeating && !q.repeats && !q.currency && can(staff, 'finance') && <Button size="sm" onClick={() => setRepeating(true)}>Repeat every month</Button>}

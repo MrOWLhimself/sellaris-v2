@@ -1,0 +1,5 @@
+Contact: mailto:Sellarisapp@gmail.com
+Expires: 2027-12-30T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://sellarisapp.com/.well-known/security.txt
+Policy: https://sellarisapp.com/security/

@@ -4,19 +4,15 @@ import tailwindcss from '@tailwindcss/vite'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { build, PAGES, sitemap } from './site/build.js'
 
 const dir = path.dirname(fileURLToPath(import.meta.url))
-// Who runs Sellaris, shown on the contact, privacy and terms pages. Empty lines in company.json stay hidden.
-const part = (name) => fs.readFileSync(path.join(dir, `site/parts/${name}.html`), 'utf8')
-const about = JSON.parse(fs.readFileSync(path.join(dir, 'site/company.json'), 'utf8'))
-const company = { name: 'company', transformIndexHtml: { order: 'pre', handler: (html) => html
-  .replace('<!--top-->', () => part('top')).replace('<!--bottom-->', () => part('bottom')).replaceAll('%API%', `${process.env.VITE_SUPABASE_URL || 'https://wguxhkuigcotsevvcerk.supabase.co'}/functions/v1/api/v1`)
-  .replace('%RUN%', about.name ? `Sellaris is run by ${about.name}. ` : '').replace('%BY%', about.name ? ` run by ${about.name}` : '')
-  .replace('<!--company-->', [about.name && `<p>${about.name}${about.registration ? `, ${about.registration}` : ''}</p>`, about.address && `<p>${about.address}</p>`, about.email && `<p><a href="mailto:${about.email}">${about.email}</a></p>`, about.phone && `<p>${about.phone}</p>`].filter(Boolean).join('')) } }
+const company = { name: 'company', transformIndexHtml: { order: 'pre', handler: (html) => build(html).replaceAll('%API%', `${process.env.VITE_SUPABASE_URL || 'https://wguxhkuigcotsevvcerk.supabase.co'}/functions/v1/api/v1`) } }
 
 // sellarisapp.com/name opens a business's website. The page needs the database address and its public key.
 const names = { name: 'names', generateBundle() {
   const env = loadEnv('production', dir)
+  this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() })
   this.emitFile({ type: 'asset', fileName: 'open.php', source: fs.readFileSync(path.join(dir, 'site/open.php'), 'utf8').replaceAll('%URL%', env.VITE_SUPABASE_URL).replaceAll('%KEY%', env.VITE_SUPABASE_PUBLISHABLE_KEY).replaceAll('%APP%', env.VITE_APP_URL || 'https://v.sellarisapp.com') })
 } }
 
@@ -30,6 +26,6 @@ export default defineConfig({
   build: {
     outDir: path.join(dir, 'dist-site'),
     emptyOutDir: true,
-    rollupOptions: { input: ['', 'admin/', 'contact/', 'privacy/', 'terms/', 'developers/'].map((p) => path.join(dir, 'site', p, 'index.html')) },
+    rollupOptions: { input: [...PAGES, 'admin/', 'lost/'].map((p) => path.join(dir, 'site', p, 'index.html')) },
   },
 })

@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { get, rpc } from '@/lib/api'
 import { naira } from '@/lib/format'
 import { Input, Select } from '@/components/ui/Input'
-import { ErrorText, Field, Modal, Muted, SaveBar, useLoad, useSave } from '@/components/ui/Kit'
+import { ErrorText, Modal, Muted, SaveBar, useLoad, useSave } from '@/components/ui/Kit'
 
 // Who did this service. Their commission follows from it.
 export function DoneBy({ line, onSaved }) {

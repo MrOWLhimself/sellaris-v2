@@ -8,9 +8,10 @@ import People from './People'
 import Plans from './Plans'
 import Messages from './Messages'
 import Activity from './Activity'
+import Visitors from './Visitors'
 import PlatformSettings from './PlatformSettings'
 
-const PAGES = [['/', 'Overview'], ['/businesses', 'Businesses'], ['/people', 'People'], ['/plans', 'Plans and payments'], ['/messages', 'Messages'], ['/activity', 'Activity'], ['/settings', 'Settings']]
+const PAGES = [['/', 'Overview'], ['/visitors', 'Visitors'], ['/businesses', 'Businesses'], ['/people', 'People'], ['/plans', 'Plans and payments'], ['/messages', 'Messages'], ['/activity', 'Activity'], ['/settings', 'Settings']]
 
 export default function Console() {
   return (
@@ -18,6 +19,7 @@ export default function Console() {
       <Routes>
         <Route element={<Shell />}>
           <Route index element={<Overview />} />
+          <Route path="visitors" element={<Visitors />} />
           <Route path="businesses" element={<Businesses />} />
           <Route path="businesses/:id" element={<Business />} />
           <Route path="people" element={<People />} />

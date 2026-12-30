@@ -12,6 +12,7 @@ import { DataTable, ErrorText, Field, GoodText, Heading, Loading, Muted, PageInt
 
 const KINDS = [['daily', 'Morning summary', 'Yesterday’s sales and what needs your attention, just after 7 each morning.'], ['approval', 'Requests to approve'], ['shift', 'Cash shortages'], ['stock', 'Items running low'], ['order', 'Online orders and deliveries'], ['message', 'Messages from your website'], ['job', 'Jobs'], ['booking', 'Bookings and rooms'], ['payment', 'Online payments'], ['customer', 'Customer birthdays'], ['budget', 'Budget warnings'], ['roster', 'Timetable and phones for clocking in'], ['hiring', 'Job applications']]
 const PEOPLE = [['customer_receipts', 'Receipts to customers', 'When a sale with a customer phone number is paid.'], ['order_updates', 'Online order updates', 'When an order is accepted, ready or declined.'], ['payment_reminders', 'Payment reminders', 'The day before a debt is due, on the day, and a week after.'], ['booking_messages', 'Booking messages', 'When a booking is made, and a reminder the day before.'], ['staff_payslips', 'Payslip messages to staff', 'When a month’s salary is marked as paid.']]
+const EMAILS = [['email_receipts', 'Receipts by email', 'When a sale is paid and the customer has an email address.'], ['email_invoices', 'Invoices by email', 'When you make an invoice for a customer with an email address.']]
 const STATE = { queued: ['Waiting', 'warning'], sending: ['Sending', 'warning'], sent: ['Sent', 'success'], failed: ['Failed', 'danger'], expired: ['Not sent', 'neutral'] }
 
 export default function Alerts() {
@@ -53,11 +54,13 @@ function AlertsForm({ data, reload }) {
       </div>
       <form className="p-4 panel mb-7 grid sm:grid-cols-2 gap-4" onSubmit={(e) => { e.preventDefault(); store({ ...n, whatsapp: (n.whatsapp || '').trim(), email: (n.email || '').trim() }) }}>
         <Field label="WhatsApp number" hint={!service.whatsapp && waiting}><Input type="tel" value={n.whatsapp || ''} onChange={(e) => setN({ ...n, whatsapp: e.target.value })} placeholder="0803 000 0000" /></Field>
-        <Field label="Email" hint={!service.email && waiting}><Input type="email" value={n.email || ''} onChange={(e) => setN({ ...n, email: e.target.value })} /></Field>
+        <Field label="Email" hint={service.email ? 'If you leave this empty, the morning summary and stock alerts go to the owner’s login email.' : waiting}><Input type="email" value={n.email || ''} onChange={(e) => setN({ ...n, email: e.target.value })} /></Field>
         <div className="sm:col-span-2 -mt-3 flex justify-end items-end gap-2"><Button type="button" variant="ghost" disabled={busy} onClick={async () => { if (await save(() => rpc('send_test_message', { p_tenant_id: staff.tenant_id }))) { setSaid('Test sent. It takes up to a minute.'); reload() } }}>Send a test</Button><SaveBar busy={busy} /></div>
       </form>
       <Heading>What to send you</Heading>
       <div className="mb-7">{KINDS.map(([k, title, desc]) => <ToggleRow key={k} title={title} desc={desc} disabled={busy} checked={n[k] !== false} onChange={(v) => flip(k, v)} />)}</div>
+      <Heading>Emails to your customers</Heading>
+      <div className="mb-7">{EMAILS.map(([k, title, desc]) => <ToggleRow key={k} title={title} desc={desc} disabled={busy} checked={n[k] === true} onChange={(v) => flip(k, v)} />)}</div>
       <Heading>WhatsApp messages to other people</Heading>
       <p className="text-[14px] text-[var(--ink-text-muted)] mb-3">WhatsApp charges for each message. Only switch these on for people who agreed to get them.</p>
       <div className="mb-7">{PEOPLE.map(([k, title, desc]) => <ToggleRow key={k} title={title} desc={desc} disabled={busy} checked={n[k] === true} onChange={(v) => flip(k, v)} />)}</div>
