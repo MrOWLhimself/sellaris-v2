@@ -74,7 +74,7 @@ export function AppShell() {
         <div className="min-w-0"><div className="text-[14.5px] font-semibold truncate">{staff.name}</div><div className="text-[13.5px] text-[var(--ink-text-muted)] capitalize truncate">{staff.roleName || staff.role}</div></div>
       </div>
       {shared && <button onClick={lock} className={`${ITEM} w-full text-white hover:bg-white/7`}><Users size={18} />Switch person</button>}
-      <button onClick={signOut} className={`${ITEM} w-full text-[var(--ink-text-muted)] hover:text-white hover:bg-white/7`}><LogOut size={18} strokeWidth={1.9} />Sign out</button>
+      <button onClick={signOut} className={`${ITEM} w-full text-[var(--ink-text-muted)] hover:text-white hover:bg-white/7`}><LogOut size={18} strokeWidth={1.9} />Log out</button>
     </div>
   )
   const tools = (

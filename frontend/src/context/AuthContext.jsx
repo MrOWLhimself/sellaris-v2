@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { listPinProfiles, removePinProfile, updateCachedToken } from '@/lib/pinAuth'
+import { clearAttempts, hasPinProfile, listPinProfiles, removePinProfile, updateCachedToken } from '@/lib/pinAuth'
+import { LOCK_KEY, rememberLocked, rememberOpen, startsLocked, wallScreen, watchScreen } from '@/lib/lock'
 import { logAudit } from '@/lib/audit'
-import { FLOOR_DEFAULTS } from '@/lib/floor'
+import { deviceMode, FLOOR_DEFAULTS } from '@/lib/floor'
 import { forgetKept } from '@/lib/keep'
 import { pushOff } from '@/lib/pwa'
 
@@ -11,8 +12,6 @@ const AuthContext = createContext(null)
 // Last known profile on this device, so a dropped connection doesn't throw
 // staff out of the till. Display only: the database still checks every action.
 const PROFILE_KEY = 'sellaris-profile'
-// A shared tablet between two people: the next one taps their name.
-const LOCK_KEY = 'sellaris-locked'
 function readCachedProfile(userId) {
   try {
     const cached = JSON.parse(localStorage.getItem(PROFILE_KEY))
@@ -42,7 +41,9 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(!start)
   const [checkedUser, setCheckedUser] = useState(start?.session.user.id || null) // whose staff record we have finished looking up
   const [switchedOff, setSwitchedOff] = useState(false) // the owner turned this login off
-  const [locked, setLocked] = useState(() => localStorage.getItem(LOCK_KEY) === '1')
+  const [locked, setLocked] = useState(() => startsLocked(!!savedSession()))
+  const [pin, setPin] = useState({}) // whether the person on screen has a PIN on this device
+  const hasPin = staff && pin.id === staff.id ? pin.has : undefined
   const lastLoad = useRef(null) // the newest look-up; an older one waits for it instead of answering
 
   function loadStaff(userId) {
@@ -126,7 +127,7 @@ export function AuthProvider({ children }) {
     return () => listener.subscription.unsubscribe()
   }, [])
 
-  async function signIn(email, password) {
+  async function signIn(email, password, { newPin } = {}) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     // Note: failed sign-ins can't be attributed to a user (no session
     // exists yet), so only successful sign-ins are logged here — RLS
@@ -135,6 +136,7 @@ export function AuthProvider({ children }) {
     // built yet, noted as a real gap rather than faked.
     if (!error) {
       logAudit('signin_success', { email })
+      if (newPin) for (const p of await listPinProfiles().catch(() => [])) if (p.userId === data.user.id) { await removePinProfile(p.staffId); await clearAttempts(p.staffId) }
       setStaff(null)
       await loadStaff(data.user.id)
       setCheckedUser(data.user.id)
@@ -153,8 +155,29 @@ export function AuthProvider({ children }) {
     return { error }
   }
 
-  function lock() { localStorage.setItem(LOCK_KEY, '1'); setLocked(true) }
-  function unlock() { localStorage.removeItem(LOCK_KEY); setLocked(false) }
+  function lock() { if (!hasPin) return; rememberLocked(); if (deviceMode() !== 'shared') document.body.classList.add('is-locked'); setLocked(true) }
+  function unlock() { rememberOpen(); setLocked(false) }
+  const lockNow = useRef(lock)
+  lockNow.current = lock
+
+  // No PIN on this device yet: let them in to choose one. A browser that cannot keep a PIN is not locked at all.
+  const staffId = staff?.id
+  useEffect(() => {
+    if (!staffId) { setPin({}); return }
+    let live = true
+    hasPinProfile(staffId).then((has) => { if (!live) return; if (!has && deviceMode() !== 'shared') unlock(); setPin({ id: staffId, has }) }, () => { if (live) { unlock(); setPin({ id: staffId, has: true, cannot: true }) } })
+    return () => { live = false }
+  }, [staffId])
+  const pinSaved = () => { rememberOpen(); setPin({ id: staffId, has: true }) }
+
+  useEffect(() => {
+    if (!hasPin || pin.cannot) return
+    navigator.storage?.persist?.().catch(() => {}) // ask the phone not to clear the sign-in by itself
+    const stop = watchScreen(() => { if (deviceMode() !== 'shared' || !wallScreen()) lockNow.current() })
+    const other = (e) => { if (e.key === LOCK_KEY && document.visibilityState === 'visible' && e.newValue === '1') setLocked(true) }
+    window.addEventListener('storage', other)
+    return () => { stop(); window.removeEventListener('storage', other) }
+  }, [hasPin, pin.cannot])
 
   // Ends this sign-in on this device only: their own phone stays signed in.
   async function signOut() {
@@ -188,7 +211,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ session, staff, loading: loading || (!!session && !staff && checkedUser !== session.user.id), switchedOff, sendPasswordReset, signIn, signUp, signOut, refreshStaff, locked, lock, unlock, switchToStaffSession }}
+      value={{ session, staff, loading: loading || (!!session && !staff && checkedUser !== session.user.id), switchedOff, sendPasswordReset, signIn, signUp, signOut, refreshStaff, locked, hasPin, pinSaved, lock, unlock, switchToStaffSession }}
     >
       {children}
     </AuthContext.Provider>

@@ -28,6 +28,10 @@ Payments | Payments | Ìsanwó | Biya | Ịkwụ ụgwọ
 Store | Shop | Ilé ìtajà | Shago | Ụlọ ahịa
 Switch person | Change person | Yí ẹni padà | Canza mutum | Gbanwee onye
 Sign out | Comot | Jáde | Fita | Pụọ
+Log out | Comot | Jáde | Fita | Pụọ
+Forgot your PIN? | You don forget your PIN? | Ṣé o gbàgbé PIN rẹ? | Ka manta PIN ɗinka? | Ichefuru PIN gị?
+Enter it again | Put am again | Tẹ̀ ẹ́ lẹ́ẹ̀kan sí i | Sake shigar da shi | Tinye ya ọzọ
+Choose four numbers | Choose four numbers | Yan nọ́ńbà mẹ́rin | Zaɓi lambobi huɗu | Họrọ nọmba anọ
 Main menu | Main menu | Àkójọ àkọ́kọ́ | Babban jeri | Nhọrọ ndị isi
 Close | Close am | Pa á dé | Rufe | Mechie
 More | More | Síi | Ƙari | Ndị ọzọ

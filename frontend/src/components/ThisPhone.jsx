@@ -4,6 +4,9 @@ import { rpc } from '@/lib/api'
 import { inStoreApp } from '@/lib/app'
 import { deviceMode } from '@/lib/floor'
 import { canPush, install, installed, isIOS, pushBlocked, pushKeep, pushOff, pushOn, pushWanted, usePwa } from '@/lib/pwa'
+import { savePinProfile, tryPin } from '@/lib/pinAuth'
+import { supabase } from '@/lib/supabase'
+import { NewPin, PinPad } from '@/components/ui/PinPad'
 import { Button } from '@/components/ui/Button'
 import { ErrorText, GoodText, Heading, Modal, Muted, Panel, Toggle, useSave } from '@/components/ui/Kit'
 
@@ -50,12 +53,26 @@ export function PhoneBanner() {
   )
 }
 
+function ChangePin({ onClose, onDone }) {
+  const { staff } = useAuth()
+  const [old, setOld] = useState(false)
+  const [error, setError] = useState(null)
+  async function check(pin) { setError(null); const r = await tryPin(staff.id, pin); if (r.ok) setOld(true); else setError(r.error) }
+  async function put(pin) {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session?.refresh_token) { setError('Your PIN was not saved. Try again.'); return }
+    await savePinProfile({ staffId: staff.id, userId: session.user.id, name: staff.name, businessName: staff.businessName, pin, refreshToken: session.refresh_token }); onDone()
+  }
+  return <Modal title="Change your PIN" onClose={onClose}>{old ? <NewPin onSave={put} error={error} /> : <><p className="text-[15px] font-medium text-center mb-4">Enter the PIN you use now</p><PinPad onComplete={check} error={error} /></>}</Modal>
+}
+
 export function ThisPhone() {
   const { staff } = useAuth()
   const { canInstall } = usePwa()
   const [on, setOn] = useState(pushWanted() && !pushBlocked())
   const [how, setHow] = useState(false)
   const [said, setSaid] = useState(null)
+  const [change, setChange] = useState(false)
   const { busy, error, save } = useSave()
   const alone = installed() || inStoreApp(); const needsHome = isIOS && !alone
   async function flip(v) {
@@ -69,9 +86,11 @@ export function ThisPhone() {
         <div className="flex items-center justify-between gap-4"><div><div className="text-[15px] font-semibold">Alerts when the phone is locked</div><Muted>{deviceMode() === 'shared' ? 'Not on a shared device, because alerts belong to one person.' : needsHome ? 'Put Sellaris on your home screen first.' : pushBlocked() ? 'Blocked in your phone settings. Allow notifications for Sellaris there.' : canPush() ? 'Orders, payments and messages meant for you.' : 'This browser cannot do it. Try Chrome.'}</Muted></div>
           <Toggle label="Alerts when the phone is locked" checked={on} disabled={busy || !canPush() || needsHome || pushBlocked()} onChange={flip} /></div>
         {!alone && (canInstall || isIOS) && <div className="flex items-center justify-between gap-4"><div><div className="text-[15px] font-semibold">Install Sellaris</div><Muted>It opens faster and keeps working without internet.</Muted></div><Button className="shrink-0" onClick={() => (canInstall ? install() : setHow(true))}>{canInstall ? 'Install' : 'Show me how'}</Button></div>}
+        <div className="flex items-center justify-between gap-4"><div><div className="text-[15px] font-semibold">Your PIN</div><Muted>Asked each time the screen goes off.</Muted></div><Button className="shrink-0" onClick={() => { setSaid(null); setChange(true) }}>Change</Button></div>
         {(on || error || said) && <div><ErrorText>{error}</ErrorText><GoodText>{said}</GoodText>{on && <Button size="sm" disabled={busy} onClick={test}>Send a test alert</Button>}</div>}
       </Panel>
       {how && <HowOnIphone onClose={() => setHow(false)} />}
+      {change && <ChangePin onClose={() => setChange(false)} onDone={() => { setChange(false); setSaid('Your PIN is changed.') }} />}
     </section>
   )
 }

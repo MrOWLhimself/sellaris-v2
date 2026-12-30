@@ -23,6 +23,7 @@ const STORE_NAME = 'pin_profiles'
 const ATTEMPTS_STORE = 'pin_attempts'
 const DB_VERSION = 2
 const MAX_ATTEMPTS = 5
+const PASSWORD_AFTER = 10 // wrong PINs in a row, then only the password opens it
 const LOCKOUT_MS = 60 * 1000 // 1 minute
 
 async function getDb() {
@@ -48,14 +49,13 @@ export async function checkLockout(staffId) {
   const record = await db.get(ATTEMPTS_STORE, staffId)
   if (!record) return { locked: false }
 
-  if (record.count >= MAX_ATTEMPTS) {
+  if (record.count >= PASSWORD_AFTER) return { locked: true, usePassword: true }
+  if (record.count % MAX_ATTEMPTS === 0) {
     const elapsed = Date.now() - record.lastAttempt
     if (elapsed < LOCKOUT_MS) {
       return { locked: true, retryInMs: LOCKOUT_MS - elapsed }
     }
-    // Lockout window passed — reset.
-    await db.delete(ATTEMPTS_STORE, staffId)
-    return { locked: false }
+    return { locked: false } // waited long enough; the count goes on until the right PIN
   }
   return { locked: false }
 }
@@ -115,6 +115,20 @@ export async function verifyPin(staffId, pin) {
   if (!profile) return null
   const candidateHash = await hashPin(pin, staffId)
   return candidateHash === profile.pinHash ? profile.refreshToken : null
+}
+
+// One try at a PIN: { ok, token } or what to tell the person.
+export async function tryPin(staffId, pin) {
+  const FULL = { error: 'Too many wrong PINs. Use your password instead.', usePassword: true }
+  const wait = await checkLockout(staffId)
+  if (wait.usePassword) return FULL
+  if (wait.locked) return { error: `Too many wrong PINs. Try again in ${Math.ceil(wait.retryInMs / 1000)} seconds.` }
+  const token = await verifyPin(staffId, pin)
+  if (token) { await clearAttempts(staffId); return { ok: true, token } }
+  const count = await recordFailedAttempt(staffId)
+  if (count >= PASSWORD_AFTER) return FULL
+  const left = MAX_ATTEMPTS - (count % MAX_ATTEMPTS)
+  return { error: count % MAX_ATTEMPTS === 0 ? 'Too many wrong PINs. Try again in 60 seconds.' : `Wrong PIN. ${left} ${left === 1 ? 'try' : 'tries'} left.` }
 }
 
 export async function removePinProfile(staffId) {

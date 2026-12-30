@@ -62,14 +62,14 @@ export default function Signup() {
     return (
       <AuthShell title="This is an admin login" intro={`${session.user.email} runs the Sellaris platform, so it does not have a business of its own. Open admin, or sign out to use a business login.`}>
         <Button variant="primary" className="w-full mb-2" onClick={() => { window.location.href = 'https://sellarisapp.com/admin/' }}>Open admin</Button>
-        <Button className="w-full" onClick={signOut}>Sign out</Button>
+        <Button className="w-full" onClick={signOut}>Log out</Button>
       </AuthShell>
     )
   }
   if (!open && !invited) {
     return (
       <AuthShell title="New sign-ups are closed for now" intro="We are not taking new businesses at the moment. Please check back soon.">
-        {session ? <Button className="w-full" onClick={signOut}>Sign out</Button> : <Link to="/login" className="text-[14px] text-[var(--brand)]">Sign in to an existing business</Link>}
+        {session ? <Button className="w-full" onClick={signOut}>Log out</Button> : <Link to="/login" className="text-[14px] text-[var(--brand)]">Sign in to an existing business</Link>}
       </AuthShell>
     )
   }
@@ -112,7 +112,7 @@ function NewBusiness({ email, onSignOut, onMade }) {
       if (logo) try { const logo_url = await uploadItemPicture(t.id, logo); await patchSettings(t.id, { shop: { ...t.settings?.shop, logo_url } }) } catch { /* added later */ }
     })) onMade()
   }
-  const foot = <p className="text-[14px] text-[var(--ink-text-muted)] mt-9 pt-6 border-t border-[var(--line)]">Signed in as {email}. Joining an existing business? Ask the owner to invite this email. <button type="button" onClick={onSignOut} className="font-semibold text-[var(--brand)]">Sign out</button></p>
+  const foot = <p className="text-[14px] text-[var(--ink-text-muted)] mt-9 pt-6 border-t border-[var(--line)]">Signed in as {email}. Joining an existing business? Ask the owner to invite this email. <button type="button" onClick={onSignOut} className="font-semibold text-[var(--brand)]">Log out</button></p>
   if (step === 1) return (
     <SetupPage at={1} title="What do you do?" intro="Pick the closest one. We set up the right tools for it, and you can change them later.">
       <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">{TRADES.map(([k, name, text]) => (

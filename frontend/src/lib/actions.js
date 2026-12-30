@@ -1,3 +1,4 @@
+import { openingSomething } from '@/lib/lock'
 import { rpc } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
 
@@ -26,6 +27,6 @@ export async function privateLink(path) {
   return data.signedUrl
 }
 export async function openPrivate(path) {
-  const tab = window.open('', '_blank') // opened first, or phones block it
+  openingSomething(); const tab = window.open('', '_blank') // opened first, or phones block it
   try { const url = await privateLink(path); if (tab) tab.location = url; else window.location = url } catch (e) { tab?.close(); throw e }
 }

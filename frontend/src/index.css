@@ -18,6 +18,9 @@
   :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [class*="text-[16"], [class*="text-[17"], [class*="text-[18"], [class*="text-[2"], [class*="text-[3"]) { font-size: 16px; }
 }
 
+/* Locked: nothing of the app may show, not even a window that was open. */
+.is-locked *:not(.lock, .lock *) { visibility: hidden !important; transition: none !important; }
+
 /* Room for the camera notch and the line at the bottom of newer phones. */
 :root { --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); }
 .side-safe { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }

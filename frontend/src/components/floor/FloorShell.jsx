@@ -62,7 +62,7 @@ export function FloorShell() {
               <NavLink to="/approvals" className={row}>My requests</NavLink>
               <div className="px-4 py-2.5"><LanguagePicker /></div>
               {shared && <button type="button" className={row} onClick={lock}>Switch person</button>}
-              <button type="button" className={row} onClick={() => { if (!shared || window.confirm('Remove your name from this device? You will need your email and password next time.')) signOut() }}>{shared ? 'Remove me from this device' : 'Sign out'}</button>
+              <button type="button" className={row} onClick={() => { if (!shared || window.confirm('Remove your name from this device? You will need your email and password next time.')) signOut() }}>{shared ? 'Remove me from this device' : 'Log out'}</button>
             </nav>
           )}
         </div>

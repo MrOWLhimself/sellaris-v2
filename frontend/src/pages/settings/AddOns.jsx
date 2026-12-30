@@ -1,3 +1,4 @@
+import { openingSomething } from '@/lib/lock'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BedDouble, Mail, Ticket, Vote } from 'lucide-react'
@@ -54,7 +55,7 @@ function Connect({ onClose, onDone }) {
   async function submit(e) {
     e.preventDefault()
     // Opened before waiting, or phones block the new page.
-    const page = window.open('', '_blank')
+    openingSomething(); const page = window.open('', '_blank')
     const ok = await save(async () => { const url = await rpc('hotel_connect', { p_tenant_id: staff.tenant_id, p_branch_id: store }); if (page) page.location.href = url; else window.location.assign(url) })
     if (ok) onDone(); else page?.close()
   }

@@ -1,3 +1,4 @@
+import { openingSomething } from '@/lib/lock'
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
@@ -36,7 +37,7 @@ function AlertsForm({ data, reload }) {
   const store = async (next, message = 'Saved.') => { setSaid(null); if (await save(() => patchSettings(staff.tenant_id, { notify: next }))) { setSaid(message); return true } return false }
   const flip = (k, v) => { const next = { ...n, [k]: v }; setN(next); store(next, null) }
   async function connect() {
-    const tab = window.open('', '_blank')
+    openingSomething(); const tab = window.open('', '_blank')
     if (!(await save(async () => { const code = await rpc('telegram_code', { p_tenant_id: staff.tenant_id }); const url = `https://t.me/${service.bot}?start=${code}`; if (tab) tab.location = url; else window.location = url }))) tab?.close()
     else setSaid('In Telegram, press Start. Then come back and refresh this page.')
   }
