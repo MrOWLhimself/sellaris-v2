@@ -18,6 +18,8 @@ import { PageGuard } from '@/components/ErrorBoundary'
 import { PlanGate } from '@/components/PlanGate'
 import { BusinessMenu, Invites } from '@/components/layout/BusinessMenu'
 import { PhoneBanner } from '@/components/ThisPhone'
+import { tap } from '@/lib/pwa'
+import { PullMark, usePull } from '@/hooks/usePull'
 
 // Tells the owner before a plan runs out, and when the business has outgrown its plan.
 function PlanNotice({ staff }) {
@@ -55,6 +57,8 @@ export function AppShell() {
   useEffect(() => setMenu(false), [pathname])
   const inMore = more.some((i) => pathname.startsWith(i.to))
   const [wide, setWide] = useState(false)
+  // Pulling down opens the page again with fresh numbers. Not where an order is being written.
+  const pull = usePull(!menu && !/^\/(pos|serve\/new|serve\/add)/.test(pathname))
   const shared = deviceMode() === 'shared'
   const quick = main.slice(0, 4)
   const inMenu = !quick.some((i) => (i.end ? pathname === i.to : pathname.startsWith(i.to)))
@@ -70,6 +74,12 @@ export function AppShell() {
   const link = ({ to, end, label, icon: Icon }) => (
     <NavLink key={to} to={to} end={end} className={({ isActive }) => `${ITEM} ${isActive ? 'bg-white text-[var(--navy)] font-semibold' : 'font-medium text-[var(--ink-text-muted)] hover:text-white hover:bg-white/8'}`}><Icon size={19} strokeWidth={1.9} />{label}</NavLink>
   )
+  const tile = ({ to, end, label, icon: Icon }) => (
+    <NavLink key={to} to={to} end={end} aria-label={label} onClick={() => { tap(); setMenu(false) }} className="group flex flex-col items-center gap-1.5 py-1 text-[12.5px] leading-tight text-center text-white/80 aria-[current=page]:text-white active:scale-95 transition-transform">
+      <span className="w-12 h-12 rounded-[15px] grid place-items-center bg-white/8 group-aria-[current=page]:bg-[var(--brand-bright)] group-aria-[current=page]:text-[#03140D]"><Icon size={21} strokeWidth={1.8} /></span><span className="max-w-full break-words">{label}</span></NavLink>
+  )
+  const spot = (on) => `flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 text-[12px] active:scale-95 transition-transform ${on ? 'text-[var(--brand)] font-semibold' : 'font-medium text-[var(--ink-text-muted)]'}`
+  const pill = (on) => `h-[26px] w-[46px] rounded-full grid place-items-center transition-colors ${on ? 'bg-[#D3F5E7]' : ''}`
   const showMore = wide || inMore
   const links = <>{main.map(link)}{more.length > 0 && !inMore && <button type="button" aria-expanded={showMore} onClick={() => setWide(!showMore)} className={`${ITEM} max-md:hidden font-medium text-[var(--ink-text-muted)] hover:text-white hover:bg-white/8`}><ChevronDown size={19} strokeWidth={1.9} className={`transition-transform ${showMore ? 'rotate-180' : ''}`} />{showMore ? 'Show less' : 'More'}</button>}<div className={`grid gap-0.5 ${showMore ? '' : 'md:hidden'}`}>{more.map(link)}</div></>
   const account = (
@@ -94,19 +104,31 @@ export function AppShell() {
       <aside className="no-print sidebar-dark hidden md:flex w-[256px] shrink-0 sticky top-0 h-dvh flex-col p-4">
         <div className="flex items-center justify-between pl-1 mb-5 mt-1"><Logo white className="h-6" />{tools}</div>
         <BusinessMenu />{store}
-        <nav className="flex-1 min-h-0 overflow-y-auto grid gap-0.5 content-start [scrollbar-width:thin] [scrollbar-color:#4b3180_transparent]">{links}</nav>
+        <nav className="flex-1 min-h-0 overflow-y-auto grid gap-0.5 content-start [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">{links}</nav>
         {account}
       </aside>
 
       <header className="no-print sidebar-dark md:hidden sticky top-0 z-20 bar-top pl-4 pr-2 flex items-center justify-between gap-3">{staff.businesses?.length > 1 ? <span className="font-display text-[18px] font-semibold truncate">{staff.businessName}</span> : <Logo white className="h-6" />}{tools}</header>
       {menu && (
-        <div className="no-print sidebar-dark md:hidden fixed inset-x-0 over-bar z-30 overflow-y-auto p-4"><BusinessMenu />{store}<div className="grid gap-0.5">{links}</div>{account}</div>
+        <>
+          <div aria-hidden="true" onClick={() => setMenu(false)} className="shade no-print md:hidden fixed inset-0 z-20 bg-[#05070B]/60" />
+          <div className="sheet no-print sidebar-dark md:hidden fixed inset-x-0 z-30 overflow-y-auto overscroll-contain rounded-t-[24px] px-4 pt-4 pb-3 shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.7)]">
+            <BusinessMenu />{store}
+            <nav aria-label="All pages" className="grid grid-cols-4 max-[339px]:grid-cols-3 gap-x-1 gap-y-3 pt-1">{[...main, ...more].map(tile)}</nav>
+            <div className="flex items-center gap-2 mt-4 pt-3 border-t border-[var(--line)]">
+              <span aria-hidden="true" className="w-9 h-9 rounded-full bg-[var(--surface-2)] grid place-items-center text-[14px] font-semibold shrink-0">{staff.name.charAt(0).toUpperCase()}</span>
+              <div className="min-w-0 flex-1"><div className="text-[14.5px] font-semibold truncate">{staff.name}</div><div className="text-[13px] text-[var(--ink-text-muted)] capitalize truncate">{staff.roleName || staff.role}</div></div>
+              {shared && <button onClick={lock} className="h-11 px-3 rounded-[var(--radius)] text-[14px] font-medium flex items-center gap-2 active:bg-white/10"><Users size={17} />Switch person</button>}
+              <button onClick={signOut} className="h-11 px-3 rounded-[var(--radius)] text-[14px] font-medium text-[var(--ink-text-muted)] flex items-center gap-2 active:bg-white/10"><LogOut size={17} strokeWidth={1.9} />Log out</button>
+            </div>
+          </div>
+        </>
       )}
-      <div aria-label="Main menu" role="navigation" className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 bar-bottom bg-[var(--surface)] border-t border-[var(--line)] flex">
+      <div aria-label="Main menu" role="navigation" className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 bar-bottom bg-[var(--surface)] border-t border-[var(--line)] flex px-1">
         {quick.map(({ to, end, label, short, icon: Icon }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex-1 min-w-0 flex flex-col items-center justify-center gap-1 text-[12.5px] ${isActive && !menu ? 'text-[var(--brand)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}><Icon size={20} strokeWidth={1.9} /><span className="truncate max-w-full px-1">{short || label}</span></NavLink>
+          <NavLink key={to} to={to} end={end} onClick={() => { tap(); setMenu(false) }} className={({ isActive }) => spot(isActive && !menu)}>{({ isActive }) => <><span className={pill(isActive && !menu)}><Icon size={19} strokeWidth={1.9} /></span><span className="truncate max-w-full px-0.5 leading-[1.2]">{short || label}</span></>}</NavLink>
         ))}
-        <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} className={`flex-1 flex flex-col items-center justify-center gap-1 text-[12.5px] ${menu || inMenu ? 'text-[var(--brand)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}>{menu ? <X size={20} /> : <Menu size={20} />}{menu ? 'Close' : 'More'}</button>
+        <button type="button" aria-expanded={menu} onClick={() => { tap(); setMenu(!menu) }} className={spot(menu || inMenu)}><span className={pill(menu || inMenu)}>{menu ? <X size={19} /> : <Menu size={19} />}</span><span className="leading-[1.2]">{menu ? 'Close' : 'More'}</span></button>
       </div>
 
       <div className="flex-1 flex flex-col min-w-0">
@@ -121,7 +143,8 @@ export function AppShell() {
         )}
         {isOnline && pending > 0 && <div className="bg-[var(--info-bg)] text-[var(--info)] text-[14px] px-4 md:px-8 py-2.5">Sending {pending} offline sale{pending > 1 ? 's' : ''}…</div>}
         {failedCount > 0 && <div className="bg-[var(--danger-bg)] text-[var(--danger)] text-[14px] px-4 md:px-8 py-2.5">{failedCount} offline sale{failedCount > 1 ? 's' : ''} could not be sent yet. We keep trying. Open the POS to see why.</div>}
-        <main className="work flex-1 min-w-0"><div className="max-w-[1440px]"><PlanGate outer><PageGuard /></PlanGate></div></main>
+        <PullMark {...pull} />
+        <main className="work flex-1 min-w-0"><div className="max-w-[1440px]"><PlanGate outer><PageGuard key={pull.turn} /></PlanGate></div></main>
         <AlertStack floating />
       </div>
     </div>

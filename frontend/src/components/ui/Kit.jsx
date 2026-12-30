@@ -85,7 +85,7 @@ export function Modal({ title, onClose, children, wide }) {
 
 export const ErrorText = ({ children }) => (children ? <p role="alert" className="text-[14px] text-[var(--danger)] mb-4">{children}</p> : null)
 export const GoodText = ({ children }) => (children ? <p role="status" className="text-[14px] text-[var(--success)] mb-4">{children}</p> : null)
-export const Loading = () => <p className="loading flex items-center gap-2.5 text-[14px] text-[var(--ink-text-muted)]"><span aria-hidden="true" className="w-4 h-4 rounded-full border-2 border-[var(--brand)]/25 border-t-[var(--brand)] animate-spin" />Loading…</p>
+export const Loading = () => <div role="status" className="loading"><span className="sr-only">Loading…</span><div aria-hidden="true" className="grid gap-3 max-w-[760px]"><div className="bone h-7 w-1/2 max-w-[240px] rounded-[10px]" />{[0, 1, 2].map((i) => <div key={i} className="bone h-[74px] rounded-[18px]" />)}</div></div>
 export const Panel = ({ className = '', ...p }) => <div className={`panel ${className}`} {...p} />
 export const Heading = ({ children, className = '' }) => <h2 className={`font-display text-[21px] font-semibold leading-tight mb-3.5 ${className}`}>{children}</h2>
 export const Muted = ({ children, className = '' }) => <span className={`text-[13px] text-[var(--ink-text-muted)] ${className}`}>{children}</span>

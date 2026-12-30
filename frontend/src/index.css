@@ -10,7 +10,7 @@
   .no-print { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; scroll-behavior: auto !important; }
+  * { transition: none !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
 
 /* Phones zoom in when a text box has small letters, so on phones they are never below 16px. */
@@ -22,15 +22,32 @@
 .is-locked *:not(.lock, .lock *) { visibility: hidden !important; transition: none !important; }
 
 /* Room for the camera notch and the line at the bottom of newer phones. */
-:root { --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); }
+/* The line at the bottom of an iPhone needs less room than the phone asks for, so the menu stays low and calm. */
+:root { --safe-t: env(safe-area-inset-top, 0px); --safe-b: max(0px, calc(env(safe-area-inset-bottom, 0px) - 14px)); --bar: 54px; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+@media (max-width: 767px) { html { overflow-x: hidden; } }
+/* Installed, it behaves like an app: no page bounce, and a long press on a button does not select its words. */
+@media (display-mode: standalone) { html { overscroll-behavior-y: none; } button, nav a, [role="navigation"] a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
 .side-safe { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 .bar-top { height: calc(56px + var(--safe-t)); padding-top: var(--safe-t); }
 .bar-floor { height: calc(64px + var(--safe-t)); padding-top: var(--safe-t); }
-.bar-bottom { height: calc(64px + var(--safe-b)); padding-bottom: var(--safe-b); }
-.over-bar { top: calc(56px + var(--safe-t)); bottom: calc(64px + var(--safe-b)); }
+.bar-bottom { height: calc(var(--bar) + var(--safe-b)); padding-bottom: var(--safe-b); }
+.sheet { bottom: calc(var(--bar) + var(--safe-b)); max-height: calc(100dvh - var(--bar) - var(--safe-b) - var(--safe-t) - 40px); animation: sheet-up .26s cubic-bezier(.2, .9, .3, 1); }
+@keyframes sheet-up { from { transform: translateY(28px); opacity: 0; } }
+.shade { animation: shade-in .2s ease-out; }
+@keyframes shade-in { from { opacity: 0; } }
 .pad-b { padding-bottom: var(--safe-b); }
 .lift-5 { bottom: calc(20px + var(--safe-b)); }
-.lift-16 { bottom: calc(64px + var(--safe-b)); }
-.lift-19 { bottom: calc(76px + var(--safe-b)); }
-.lift-20 { bottom: calc(80px + var(--safe-b)); }
+.lift-16 { bottom: calc(var(--bar) + var(--safe-b)); }
+.lift-19 { bottom: calc(var(--bar) + 12px + var(--safe-b)); }
+.lift-20 { bottom: calc(var(--bar) + 14px + var(--safe-b)); }
 @media (min-width: 768px) { .lift-16 { bottom: 0; } .lift-20 { bottom: 20px; } }
+
+/* A page on its way shows its shape instead of an empty screen. */
+.bone { background: linear-gradient(100deg, var(--surface-3) 40%, #F8FBFA 50%, var(--surface-3) 60%) 100% 0 / 300% 100%; animation: bone 1.3s linear infinite; }
+@keyframes bone { to { background-position: 0 0; } }
+/* Boxes in a row may get narrower than their words, so a row never grows past the screen. iPhones draw date boxes at their own width unless told not to. */
+@layer base {
+  .grid > *, .flex > label, label > input, label > select, fieldset { min-width: 0; }
+  @media (pointer: coarse) { input:is([type="date"], [type="time"], [type="month"], [type="datetime-local"]) { min-width: 0; max-width: 100%; appearance: none; -webkit-appearance: none; } }
+}

@@ -11,6 +11,9 @@ export const usePwa = () => useSyncExternalStore((f) => { listeners.add(f); retu
 export const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 export const installed = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 
+// A light tap you can feel, on phones that have it.
+export const tap = () => { try { navigator.vibrate?.(8) } catch { /* not on this phone */ } }
+
 let ask = null
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e; setPwa({ canInstall: true }) })
 window.addEventListener('appinstalled', () => { ask = null; setPwa({ canInstall: false }) })

@@ -29,7 +29,7 @@ export default defineConfig({
       // POS offline-sale queue (hand-built separately) actually run.
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
-        globIgnores: ['push.js'],
+        globIgnores: ['push.js', 'app-*.webp'],
         importScripts: ['push.js'], // alerts on a locked phone
         clientsClaim: true, // works without internet from the first visit
         navigateFallback: 'index.html',
@@ -38,11 +38,13 @@ export default defineConfig({
       manifest: {
         name: 'Sellaris',
         short_name: 'Sellaris',
-        description: 'Your till, stock, staff and money in one place.',
+        description: 'Your POS, stock, staff and money in one place.',
         theme_color: '#0F1117',
         background_color: '#0F1117',
         display: 'standalone',
+        display_override: ['standalone', 'minimal-ui'],
         id: '/',
+        screenshots: [['app-1.webp', 'See how the business is doing'], ['app-2.webp', 'Sell in a few taps'], ['app-3.webp', 'Take orders at the table']].map(([src, label]) => ({ src, label, sizes: '780x1688', type: 'image/webp', form_factor: 'narrow' })),
         start_url: './',
         categories: ['business', 'finance'],
         shortcuts: [{ name: 'New sale', url: './#/pos' }, { name: 'Tables', url: './#/serve' }, { name: 'Clock in', url: './#/my-work' }].map((s) => ({ ...s, icons: [{ src: 'pwa-192.png', sizes: '192x192' }] })),

@@ -107,15 +107,21 @@ body {
 }
 dialog, .paper { color: var(--ink-text); color-scheme: light; }
 .stage { position: relative; isolation: isolate; margin-top: calc(var(--pad, 16px) * -1); padding-block: 22px 50px; }
-.stage::before { content: ""; position: absolute; z-index: -2; inset: 0 -100vw; background: radial-gradient(38rem 24rem at calc(100% - 100vw - 6rem) 0%, rgba(16, 185, 129, 0.28) 0%, transparent 74%), linear-gradient(100deg, #0F1117 48%, #1A1F2E 60%, #0F1117 100%); }
+/* It reaches only as far as the page does. Older phones cannot cut off anything wider, and then the whole app grows wider than the screen. */
+.stage::before { content: ""; position: absolute; z-index: -2; inset: 0 calc(var(--pad, 16px) * -1); background: radial-gradient(24rem 16rem at 88% 0%, rgba(16, 185, 129, 0.3) 0%, transparent 74%), linear-gradient(100deg, #0F1117 30%, #1A1F2E 100%); }
 .stage::after { content: ""; position: absolute; z-index: -1; bottom: -1px; height: 27px; left: calc(var(--pad, 16px) * -1); right: calc(var(--pad, 16px) * -1); background: var(--ink); border-radius: 26px 26px 0 0; }
 @media (min-width: 768px) {
   .stage { padding-block: 30px 60px; }
-  .stage::after { height: 33px; right: -100vw; border-radius: 32px 0 0 0; }
+  .stage::after { height: 33px; }
 }
+@media (min-width: 768px) { @supports (overflow: clip) {
+  .stage::before { inset: 0 -100vw; background: radial-gradient(38rem 24rem at calc(100% - 100vw - 6rem) 0%, rgba(16, 185, 129, 0.28) 0%, transparent 74%), linear-gradient(100deg, #0F1117 48%, #1A1F2E 60%, #0F1117 100%); }
+  .stage::after { right: -100vw; border-radius: 32px 0 0 0; }
+} }
 .night-glow { background: radial-gradient(34rem 30rem at 85% 30%, rgba(16, 185, 129, 0.28) 0%, transparent 74%), linear-gradient(135deg, #1A1F2E 0%, #0F1117 70%); }
 .slot { border-top: 9px solid #05070B; border-radius: 8px 8px 0 0; }
 .no-bar { scrollbar-width: none; }
 .no-bar::-webkit-scrollbar { display: none; }
 /* A page still loading keeps its dark top, so moving between pages never flashes. */
-.work > div > .loading:only-child { margin: calc(var(--pad, 16px) * -1); padding: 0 var(--pad, 16px); min-height: 132px; color: rgba(255, 255, 255, 0.66); background: var(--night); --brand: #FFFFFF; }
+.work > div > .loading:only-child { margin: calc(var(--pad, 16px) * -1); padding: 30px var(--pad, 16px); background: linear-gradient(var(--night) 128px, var(--ink) 128px); }
+.work > div > .loading:only-child .bone:first-child { --surface-3: #262D40; background-image: none; background-color: #262D40; margin-bottom: 70px; }

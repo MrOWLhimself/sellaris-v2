@@ -1,3 +1,4 @@
+import { itemColour } from '@/lib/colour'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -397,7 +398,7 @@ export default function POS() {
                   className={`flex flex-col items-stretch justify-start text-left bg-[var(--surface)] border border-[var(--line)] shadow-[var(--shadow-card)] rounded-[20px] overflow-hidden transition-[border-color,transform] active:scale-[0.98] ${out ? 'opacity-40 cursor-not-allowed' : 'hover:border-[var(--brand-bright)]'}`}>
                   {item.representation_type === 'image' && item.image_url
                     ? <img src={item.image_url} alt="" loading="lazy" className="w-full h-32 object-cover" />
-                    : <div className="w-full h-32 flex items-center justify-center font-display text-[44px] font-semibold text-white bg-[radial-gradient(120%_120%_at_85%_0%,rgba(255,255,255,0.28)_0%,transparent_60%)]" style={{ backgroundColor: item.color || '#047857' }}>{item.name.charAt(0).toUpperCase()}</div>}
+                    : <div className="w-full h-20 md:h-28 flex items-center justify-center font-display text-[34px] md:text-[42px] font-semibold text-white bg-[radial-gradient(120%_120%_at_85%_0%,rgba(255,255,255,0.28)_0%,transparent_60%)]" style={{ backgroundColor: itemColour(item) }}>{item.name.charAt(0).toUpperCase()}</div>}
                   <div className="p-3.5">
                     <div className="text-[15px] font-semibold mb-1 leading-snug">{item.name}</div>
                     <div className="flex items-center justify-between gap-2 flex-wrap">

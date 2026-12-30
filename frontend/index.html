@@ -7,11 +7,15 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Sellaris" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <style>#opening{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#1A1F2E,#0F1117 70%)}#opening img{width:84px;height:84px;border-radius:22px;animation:o 1.4s ease-in-out infinite alternate}@keyframes o{to{transform:scale(.94);opacity:.75}}@media (prefers-reduced-motion:reduce){#opening img{animation:none}}</style>
     <meta name="description" content="Your POS, stock, staff and money in one place." />
     <title>Sellaris</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="opening"><img src="/pwa-192.png" alt="Opening Sellaris" /></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -8,3 +8,13 @@ export function brandColours(hex) {
   const tint = c.map((v) => v + (255 - v) * 0.92)
   return { '--brand': hexOf(c), '--brand-deep': hexOf(c.map((v) => v * 0.8)), '--brand-bright': hexOf(c), '--fill': hexOf(c), '--fill-hover': hexOf(c.map((v) => v * 0.8)), '--on-fill': '#FFFFFF', '--surface-3': hexOf(tint) }
 }
+
+// An item without a picture or a colour of its own takes the tone of its category, so a long menu is easy to scan.
+const TONES = ['#047857', '#1D4E5F', '#8A4B1C', '#4E6420', '#7A2E3E', '#7A5B12', '#0F5F66', '#33415C']
+const PLAIN = ['#5b3fa6', '#047857']
+export function itemColour(item) {
+  if (item.color && !PLAIN.includes(item.color.toLowerCase())) return item.color
+  const key = String(item.category_id || ''); if (!key) return TONES[0]
+  let n = 0; for (const c of key) n = (n * 31 + c.charCodeAt(0)) >>> 0
+  return TONES[n % TONES.length]
+}

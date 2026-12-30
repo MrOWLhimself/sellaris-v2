@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ImagePlus } from 'lucide-react'
 import { shrinkPicture } from '@/lib/image'
+import { itemColour } from '@/lib/colour'
 
 const COLOURS = [['#047857', 'Emerald'], ['#6A3CB5', 'Purple'], ['#C0392B', 'Red'], ['#D35400', 'Orange'], ['#B8860B', 'Gold'], ['#2E8B57', 'Green'], ['#1F6F8B', 'Teal'], ['#3F63A8', 'Blue'], ['#8E44AD', 'Violet']]
 
@@ -48,5 +49,5 @@ export function ItemPicture({ name, value, onChange }) {
 export function ItemThumb({ item, className = 'w-10 h-10 text-[15px]' }) {
   return item.representation_type === 'image' && item.image_url
     ? <img src={item.image_url} alt="" loading="lazy" className={`rounded-[var(--radius-sm)] object-cover shrink-0 ${className}`} />
-    : <span aria-hidden="true" className={`rounded-[var(--radius-sm)] shrink-0 flex items-center justify-center font-semibold text-white ${className}`} style={{ backgroundColor: item.color || '#047857' }}>{item.name.charAt(0).toUpperCase()}</span>
+    : <span aria-hidden="true" className={`rounded-[var(--radius-sm)] shrink-0 flex items-center justify-center font-semibold text-white ${className}`} style={{ backgroundColor: itemColour(item) }}>{item.name.charAt(0).toUpperCase()}</span>
 }

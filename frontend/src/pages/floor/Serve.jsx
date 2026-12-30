@@ -25,22 +25,26 @@ export default function ServeLayout() {
   const home = useLive(() => (activeBranchId ? rpc('floor_home', { p_tenant_id: staff.tenant_id, p_branch_id: activeBranchId, p_device: deviceKey() }) : null), [staff.tenant_id, activeBranchId], `serve-${staff.id}-${activeBranchId}`)
   const wide = !isFloorOnly(staff)
   const ready = home.data?.ready.length || 0
-  const tab = ({ isActive }) => `relative flex-1 h-16 flex flex-col items-center justify-center gap-1 text-[14px] ${isActive ? 'text-[var(--brand)] font-medium' : 'text-[var(--ink-text-muted)]'}`
+  const tab = ({ isActive }) => `relative flex-1 h-[58px] flex flex-col items-center justify-center gap-1 text-[13px] ${isActive ? 'text-[var(--brand)] font-medium' : 'text-[var(--ink-text-muted)]'}`
+  const seg = ({ isActive }) => `flex-1 h-10 rounded-[11px] flex items-center justify-center gap-2 text-[14.5px] whitespace-nowrap ${isActive ? 'bg-white text-[var(--brand)] font-semibold shadow-[0_1px_3px_rgba(15,23,42,0.14)]' : 'text-[var(--ink-text-muted)] font-medium'}`
+  const count = ready > 0 && <span className="min-w-5 h-5 px-1 rounded-full bg-[#F2B632] text-[#2A1D00] text-[13px] font-semibold leading-5 text-center">{ready}</span>
   if (!activeBranchId && !staff.branch_id) return <p className="p-5 text-[16px]">No store is assigned to you yet. Ask the owner.</p>
   if (home.loading || (!home.data && !home.error)) return <div className="p-4"><Loading /></div>
   if (!home.data) return <div className="p-5 max-w-[480px]"><p role="alert" className="text-[16px] mb-4">{home.error}</p><Button onClick={home.bump}>Try again</Button></div>
   return (
     <div className={wide ? 'max-w-[760px]' : 'flex-1 flex flex-col'}>
       <div className={wide ? '' : 'flex-1 w-full max-w-[760px] mx-auto p-4 pb-8'}>
-        {wide && <Stage title="Serve tables" />}
+        {wide && <><Stage title="Serve tables" />
+          {/* The app already has a menu at the bottom here, so these three sit on top. */}
+          <nav aria-label="Serve tables" className="no-print flex gap-1 p-1 mb-5 rounded-[14px] bg-[var(--surface-3)] md:max-w-[420px]"><NavLink to="/serve" end className={seg}><LayoutGrid size={17} />Tables</NavLink><NavLink to="/serve/ready" className={seg}>{count || <BellRing size={17} />}Ready</NavLink><NavLink to="/serve/night" className={seg}><Moon size={17} />My sales</NavLink></nav></>}
         <Unsent />
         <Outlet context={home} />
       </div>
-      <nav className={`no-print sticky ${wide ? 'lift-16' : 'bottom-0 pad-b'} z-10 bg-[var(--surface)] border-t border-[var(--line-strong)] flex`}>
+      {!wide && <nav className="no-print sticky bottom-0 pad-b z-10 bg-[var(--surface)] border-t border-[var(--line-strong)] flex">
         <NavLink to="/serve" end className={tab}><LayoutGrid size={20} />Tables</NavLink>
         <NavLink to="/serve/ready" className={tab}><span className="relative"><BellRing size={20} />{ready > 0 && <span className="absolute -top-2 left-3 min-w-5 h-5 px-1 rounded-full bg-[#F2B632] text-[#2A1D00] text-[13px] font-semibold leading-5 text-center">{ready}</span>}</span>Ready</NavLink>
         <NavLink to="/serve/night" className={tab}><Moon size={20} />My sales</NavLink>
-      </nav>
+      </nav>}
     </div>
   )
 }
