@@ -95,11 +95,12 @@ function Stay({ s, on, reload, onClose }) {
       <ul className="border-y border-[var(--line)] divide-y divide-[var(--line)] mb-4 text-[14.5px]">
         {s.bills.length ? s.bills.map((b) => <li key={b.id}><button type="button" className="w-full flex justify-between gap-3 py-2.5 text-left" onClick={() => setReceipt(b.id)}><span className="text-[var(--brand)]">{b.room ? 'Room' : `Food and drinks, receipt ${b.no}`}</span><span>{naira(b.total)}</span></button></li>) : s.status !== 'cancelled' && <li className="flex justify-between py-2.5"><span>Room</span><span>{naira(s.gross)}</span></li>}
         {s.money.map((m, i) => <li key={i} className="flex justify-between gap-3 py-2.5 text-[var(--ink-text-muted)]"><span>{m.kind === 'payment' ? HOTEL_METHOD[m.method] : `Given back, ${HOTEL_METHOD[m.method].toLowerCase()}`}, {fmtDate(m.at)}{m.by && m.method !== 'ticketpass' && `, ${m.by}`}</span><span>{m.kind === 'payment' ? '-' : ''}{naira(m.amount)}</span></li>)}
+        {s.history && s.status === 'out' && s.paid_status === 'paid' && Number(s.owed) === 0 && <li className="flex justify-between py-2.5 text-[var(--ink-text-muted)]"><span>Paid on HotelPass</span><span>-{naira(s.gross)}</span></li>}
         {['booked', 'in', 'out'].includes(s.status) && <li className="flex justify-between py-2.5 font-semibold"><span>Left to pay</span><span>{naira(s.owed)}</span></li>}
         {Number(s.extra) > 0 && <li className="flex justify-between py-2.5 font-semibold"><span>To give back to the guest</span><span>{naira(s.extra)}</span></li>}
       </ul>
       <ErrorText>{error}</ErrorText>
-      <Muted className="block">{s.status === 'in' ? 'The guest pays at the front desk.' : s.status === 'booked' ? 'The front desk checks the guest in and gives the room.' : ''}</Muted>
+      <Muted className="block">{s.status === 'in' ? 'The guest pays at the front desk.' : s.status === 'booked' ? 'The front desk checks the guest in and gives the room.' : s.history ? 'This booking ended before the hotel was connected, so it is not counted under Money.' : ''}</Muted>
       {on && s.status === 'booked' && paid === 0 && can(staff, 'finance') && <Button className="mt-4" disabled={busy} onClick={cancel}>{busy ? 'Cancelling…' : 'Cancel booking'}</Button>}
       {receipt && <ReceiptSheet orderId={receipt} onClose={() => { setReceipt(null); reload() }} />}
     </Modal>
@@ -212,7 +213,7 @@ function Money({ d, onOpen }) {
   const [r, setR] = useState({ from: `${today().slice(0, 8)}01`, to: today() })
   const [paying, setPaying] = useState(false)
   const { data: m, error, loading, reload } = useLoad(() => rpc('hotel_income', { p_tenant_id: staff.tenant_id, p_from: r.from, p_to: r.to }), [staff.tenant_id, r.from, r.to])
-  const owing = d.stays.filter((s) => ['in', 'out'].includes(s.status) && Number(s.owed) > 0)
+  const owing = d.stays.filter((s) => !s.history && ['in', 'out'].includes(s.status) && Number(s.owed) > 0)
   const row = (label, v, note, strong) => <div className={`flex justify-between gap-4 px-5 py-3.5 text-[15px] ${strong ? 'font-semibold' : ''}`}><span>{label}{note && <Muted className="block font-normal">{note}</Muted>}</span><span className="tabular-nums whitespace-nowrap">{naira(v)}</span></div>
   return (
     <div className="max-w-[920px]">
