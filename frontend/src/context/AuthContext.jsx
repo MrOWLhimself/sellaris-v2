@@ -3,6 +3,8 @@ import { supabase } from '@/lib/supabase'
 import { listPinProfiles, removePinProfile, updateCachedToken } from '@/lib/pinAuth'
 import { logAudit } from '@/lib/audit'
 import { FLOOR_DEFAULTS } from '@/lib/floor'
+import { forgetKept } from '@/lib/keep'
+import { pushOff } from '@/lib/pwa'
 
 const AuthContext = createContext(null)
 
@@ -20,14 +22,25 @@ function readCachedProfile(userId) {
   }
 }
 
+// The sign-in saved on this phone. Reading it directly means the app opens at once, with or without internet.
+function savedSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(supabase.auth.storageKey))
+    return s?.refresh_token && s.user?.id ? s : null
+  } catch {
+    return null
+  }
+}
+
 // Emailed links come back here; main.jsx reads what they carry.
 const siteRoot = () => window.location.origin + window.location.pathname
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(null)
-  const [staff, setStaff] = useState(null) // { id, tenant_id, branch_id, name, role }
-  const [loading, setLoading] = useState(true)
-  const [checkedUser, setCheckedUser] = useState(null) // whose staff record we have finished looking up
+  const [start] = useState(() => { const s = savedSession(); const p = s && readCachedProfile(s.user.id); return p ? { session: s, staff: p } : null })
+  const [session, setSession] = useState(start?.session || null)
+  const [staff, setStaff] = useState(start?.staff || null) // { id, tenant_id, branch_id, name, role }
+  const [loading, setLoading] = useState(!start)
+  const [checkedUser, setCheckedUser] = useState(start?.session.user.id || null) // whose staff record we have finished looking up
   const [switchedOff, setSwitchedOff] = useState(false) // the owner turned this login off
   const [locked, setLocked] = useState(() => localStorage.getItem(LOCK_KEY) === '1')
   const lastLoad = useRef(null) // the newest look-up; an older one waits for it instead of answering
@@ -90,12 +103,16 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => {
+    // No internet can look like "not signed in". Only believe that when the saved sign-in is really gone.
+    const lost = (session) => !session && !!savedSession()
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (lost(session)) { setLoading(false); return }
       setSession(session)
       loadStaff(session?.user?.id).finally(() => { setCheckedUser(session?.user?.id || null); setLoading(false) })
     })
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== 'SIGNED_OUT' && lost(session)) return
       setSession(session)
       loadStaff(session?.user?.id).finally(() => setCheckedUser(session?.user?.id || null))
 
@@ -141,7 +158,8 @@ export function AuthProvider({ children }) {
 
   // Ends this sign-in on this device only: their own phone stays signed in.
   async function signOut() {
-    localStorage.removeItem(PROFILE_KEY)
+    await Promise.race([pushOff().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]) // alerts stop with the sign-in
+    localStorage.removeItem(PROFILE_KEY); forgetKept()
     const userId = session?.user?.id
     for (const p of await listPinProfiles().catch(() => [])) if (p.userId === userId || !p.userId) await removePinProfile(p.staffId)
     await supabase.auth.signOut({ scope: 'local' })

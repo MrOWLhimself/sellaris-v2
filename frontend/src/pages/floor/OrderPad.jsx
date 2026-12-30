@@ -9,6 +9,7 @@ import { naira } from '@/lib/format'
 import { buildMenu } from '@/lib/menu'
 import { queueSale } from '@/lib/offlineQueue'
 import { ItemOptions } from '@/components/pos/ItemOptions'
+import { AllergyField, AllergyNote } from '@/components/OrderNotes'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { ErrorText, Loading, Modal } from '@/components/ui/Kit'
@@ -30,6 +31,7 @@ export default function OrderPad() {
   const [raw, setRaw] = useState(() => read(localStorage, menuKey))
   const [error, setError] = useState(null)
   const [cart, setCart] = useState(() => read(localStorage, draftKey)?.cart || [])
+  const [allergy, setAllergy] = useState(() => read(localStorage, draftKey)?.allergy || '')
   const key = useRef(read(localStorage, draftKey)?.key || crypto.randomUUID())
   const [category, setCategory] = useState(null)
   const [search, setSearch] = useState('')
@@ -42,7 +44,7 @@ export default function OrderPad() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [staff.tenant_id, activeBranchId])
   // Survives a locked tablet or a closed page.
-  useEffect(() => { if (cart.length) write(localStorage, draftKey, { cart, key: key.current }); else localStorage.removeItem(draftKey) }, [cart, draftKey])
+  useEffect(() => { if (cart.length) write(localStorage, draftKey, { cart, allergy, key: key.current }); else localStorage.removeItem(draftKey) }, [cart, allergy, draftKey])
 
   const menu = useMemo(() => (raw ? buildMenu(raw) : []), [raw])
   if (error && !raw) return <ErrorText>{error}</ErrorText>
@@ -63,7 +65,7 @@ export default function OrderPad() {
   function finish(to) { localStorage.removeItem(draftKey); setCart([]); bump(); navigate(to, { replace: true }) }
   async function send() {
     setBusy(true); setError(null)
-    const payload = { order_id: id || null, table_label: id ? null : named, order_type: 'table', items: cart.map((l) => ({ item_id: l.item_id, qty: l.qty, options: l.modifiers.map((m) => m.id), note: l.note?.trim() || null })) }
+    const payload = { order_id: id || null, table_label: id ? null : named, order_type: 'table', allergy: allergy.trim() || null, items: cart.map((l) => ({ item_id: l.item_id, qty: l.qty, options: l.modifiers.map((m) => m.id), note: l.note?.trim() || null })) }
     try {
       if (!navigator.onLine) throw new Error('Failed to fetch')
       const r = await rpc('floor_order', { p_tenant_id: staff.tenant_id, p_branch_id: activeBranchId, p_sale: payload, p_key: key.current, p_device: deviceKey() })
@@ -90,7 +92,7 @@ export default function OrderPad() {
             <span aria-label={n ? `${n} added` : undefined} className={`shrink-0 min-w-11 h-11 px-3 rounded-full flex items-center justify-center text-[18px] font-medium ${n ? 'bg-[var(--fill)] text-[var(--on-fill)]' : 'bg-[var(--surface-2)] text-[var(--brand)]'}`}>{n || '+'}</span></button></li>
         )
       })}</ul>
-      {cart.length > 0 && !review && <button type="button" onClick={() => { setError(null); setReview(true) }} className="fixed z-20 bottom-19 inset-x-3 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[480px] h-14 rounded-[var(--radius)] bg-[var(--fill)] text-[var(--on-fill)] px-5 flex items-center justify-between text-[17px] font-medium shadow-lg"><span>Check {count} item{count === 1 ? '' : 's'}</span><span>{naira(total)}</span></button>}
+      {cart.length > 0 && !review && <button type="button" onClick={() => { setError(null); setReview(true) }} className="fixed z-20 lift-19 inset-x-3 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[480px] h-14 rounded-[var(--radius)] bg-[var(--fill)] text-[var(--on-fill)] px-5 flex items-center justify-between text-[17px] font-medium shadow-lg"><span>Check {count} item{count === 1 ? '' : 's'}</span><span>{naira(total)}</span></button>}
       {choosing && <ItemOptions item={choosing} soldOut={soldOut} onClose={() => setChoosing(null)} onAdd={(l) => { setChoosing(null); add(l) }} />}
       {review && (
         <Modal title={`Order for ${label}`} onClose={() => setReview(false)}>
@@ -100,6 +102,8 @@ export default function OrderPad() {
               <span className="flex items-center gap-1 shrink-0"><button type="button" aria-label={`Remove one ${l.name}`} className="w-11 h-11 rounded-full bg-[var(--surface-2)] text-[20px]" onClick={() => change(l.key, { qty: l.qty - 1 })}>−</button><span className="w-9 text-center text-[17px]">{l.qty}</span><button type="button" aria-label={`Add one ${l.name}`} className="w-11 h-11 rounded-full bg-[var(--surface-2)] text-[20px]" onClick={() => change(l.key, { qty: l.qty + 1 })}>+</button></span></div>
               <Input value={l.note || ''} maxLength={200} onChange={(e) => change(l.key, { note: e.target.value })} placeholder="Note, e.g. no pepper" aria-label={`Note for ${l.name}`} className="mt-2 text-[16px]" /></li>
           ))}</ul>
+          {bill?.allergy && <AllergyNote text={bill.allergy} className="mt-2" />}
+          <AllergyField className="mt-3" label={bill?.allergy ? 'Another allergy at this table' : 'Allergy at this table'} value={allergy} onChange={setAllergy} />
           <div className="mt-3"><ErrorText>{error}</ErrorText></div>
           <Button variant="primary" className="w-full h-14 text-[17px] mt-1" disabled={busy || !cart.length} onClick={send}>{busy ? 'Sending…' : 'Send order'}</Button>
         </Modal>

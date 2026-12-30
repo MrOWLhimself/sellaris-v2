@@ -2,12 +2,19 @@ import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { get, updateRow } from '@/lib/api'
+import { roleCan } from '@/lib/permissions'
+import { hasTool } from '@/lib/tools'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { DataTable, ErrorText, Field, Loading, Modal, PageIntro, SaveBar, ToggleRow, useLoad, useSave } from '@/components/ui/Kit'
 
 const RIGHTS = [
-  ['sales', 'Sell', 'Use the till, open tickets, receipts and customers.'],
+  ['sales', 'Sell', 'Use the till, open tickets, receipts and online orders.'],
+  ['customers', 'Customers', 'See the customer list, what each one owes, gift cards and offers.'],
+  ['bookings', 'Bookings', 'Appointments, rooms and table reservations for everyone.', ['appointments', 'rooms', 'reservations', 'hotelpass']],
+  ['own_bookings', 'Their own bookings', 'See only the customers booked with them. No prices or phone numbers.', ['appointments']],
+  ['jobs', 'Quotes, jobs and deliveries', 'Send prices, take on work and give orders to riders.', ['quotes', 'jobs', 'deliveries']],
+  ['pharmacy', 'Pharmacy', 'Sell medicine that needs a prescription and see the prescription book.', ['pharmacy']],
   ['serve', 'Serve tables', 'Take orders at tables and collect payment. Someone else confirms the money.'],
   ['bar', 'Bar screen', 'See drink orders and mark them ready. No prices.'],
   ['kitchen', 'Kitchen screen', 'See food orders and mark them ready. No prices.'],
@@ -18,6 +25,7 @@ const RIGHTS = [
   ['payroll', 'Payroll', 'See everyone’s pay and prepare payroll.'],
   ['settings', 'Settings', 'Change how the business is set up.'],
 ]
+const SPLIT = ['customers', 'bookings', 'jobs', 'pharmacy']
 const fixed = (r) => ['owner', 'administrator'].includes(r.name.toLowerCase())
 
 export default function AccessRights() {
@@ -37,7 +45,7 @@ export default function AccessRights() {
       <PageIntro action={boss && <Button variant="primary" onClick={() => setEditing({})}>Add role</Button>}>What each role can do. The Owner and Administrator roles can always do everything.{!boss && ' Only they can change this page.'}</PageIntro>
       <ErrorText>{error}</ErrorText>
       <DataTable rows={data || []} onRow={boss ? (r) => !fixed(r) && setEditing(r) : undefined} empty="No roles." columns={[
-        { label: 'Role', get: (r) => r.name }, { label: 'Can use', get: (r) => (fixed(r) ? 'Everything' : RIGHTS.filter(([k]) => r.permissions?.[k]).map(([, n]) => n).join(', ') || 'Nothing') }, { label: 'People', right: true, get: (r) => r.people },
+        { label: 'Role', get: (r) => r.name }, { label: 'Can use', get: (r) => (fixed(r) ? 'Everything' : RIGHTS.filter(([k, , , tools]) => roleCan(r.permissions, k) && (!tools || tools.some((t) => hasTool(staff, t)))).map(([, n]) => n).join(', ') || 'Nothing') }, { label: 'People', right: true, get: (r) => r.people },
       ]} />
       {editing && <RoleForm role={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload() }} />}
     </div>
@@ -48,7 +56,7 @@ function RoleForm({ role, onClose, onDone }) {
   const { staff } = useAuth()
   const { busy, error, save } = useSave()
   const [name, setName] = useState(role.name || '')
-  const [p, setP] = useState(role.permissions || { sales: true, shifts: true })
+  const [p, setP] = useState({ ...(role.permissions || { sales: true, shifts: true }), ...Object.fromEntries(SPLIT.map((k) => [k, role.permissions ? roleCan(role.permissions, k) : false])) })
   async function submit(e) {
     e.preventDefault()
     const row = { name: name.trim(), permissions: { ...p, pos: !!p.sales }, pos_access: !!p.sales, back_office_access: !!(p.inventory || p.finance || p.staff || p.payroll || p.settings) }
@@ -59,7 +67,7 @@ function RoleForm({ role, onClose, onDone }) {
     <Modal title={role.id ? `Edit ${role.name}` : 'Add role'} onClose={onClose}>
       <form onSubmit={submit}>
         <Field label="Name" className="mb-4"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Shift supervisor" required /></Field>
-        {RIGHTS.map(([k, title, desc]) => <ToggleRow key={k} title={title} desc={desc} checked={!!p[k]} onChange={(v) => setP({ ...p, [k]: v })} />)}
+        {RIGHTS.filter(([k, , , tools]) => !tools || p[k] || tools.some((t) => hasTool(staff, t))).map(([k, title, desc]) => <ToggleRow key={k} title={title} desc={desc} checked={!!p[k]} onChange={(v) => setP({ ...p, [k]: v })} />)}
         <ErrorText>{error}</ErrorText>
         <SaveBar busy={busy} label="Save role" onCancel={onClose} />
         {role.id && !role.people && <button type="button" disabled={busy} onClick={remove} className="text-[14px] text-[var(--danger)]">Delete role</button>}

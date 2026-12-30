@@ -6,7 +6,7 @@ import { get, getAll, rpc, stockable } from '@/lib/api'
 import { can } from '@/lib/permissions'
 import { appLink, hasTool } from '@/lib/tools'
 import { saleTotals } from '@/lib/money'
-import { fmtDate, naira, today } from '@/lib/format'
+import { addDays, fmtDate, naira, today } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Input, Select, Textarea } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
@@ -35,6 +35,9 @@ export default function Quotes() {
   const [editing, setEditing] = useState(null)
   const [open, setOpen] = useState(null)
   const s = q.trim().toLowerCase()
+  const money = can(staff, 'finance')
+  const { data: repeats, reload: reloadRepeats } = useLoad(() => (money ? rpc('repeat_list', { p_tenant_id: staff.tenant_id }) : []), [staff.tenant_id, money])
+  const [changing, setChanging] = useState(null)
   const rows = (data || []).filter((x) => (tab === 'invoices') === (x.status === 'invoiced')).filter((x) => !s || `${x.number} ${x.receipt_no || ''} ${x.customer} ${x.title || ''} ${x.phone || ''}`.toLowerCase().includes(s))
   const owed = (data || []).filter((x) => x.order_status === 'on_account').reduce((sum, x) => sum + totalOf(x) - Number(x.paid), 0)
   const now = data?.find((x) => x.id === open)
@@ -42,27 +45,51 @@ export default function Quotes() {
     <div>
       <PageIntro title="Quotations and invoices" action={<Button variant="primary" onClick={() => setEditing({})}>New quotation</Button>}>Send a price, let the customer accept it on their phone, then turn it into an invoice.</PageIntro>
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        {[['quotes', 'Quotations'], ['invoices', 'Invoices']].map(([k, l]) => <Button key={k} aria-pressed={tab === k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>{l}</Button>)}
-        <Input className="max-w-[260px]" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" placeholder="Customer, number or title" />
+        {[['quotes', 'Quotations'], ['invoices', 'Invoices'], ...(repeats?.length ? [['repeats', 'Every month']] : [])].map(([k, l]) => <Button key={k} aria-pressed={tab === k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>{l}</Button>)}
+        {tab !== 'repeats' && <Input className="max-w-[260px]" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" placeholder="Customer, number or title" />}
         {tab === 'invoices' && owed > 0 && <span className="text-[14.5px] ml-auto">Still to be paid: <span className="font-semibold">{naira(owed)}</span></span>}
       </div>
       <ErrorText>{error}</ErrorText>
-      {loading ? <Loading /> : <DataTable rows={rows} onRow={(x) => setOpen(x.id)} empty={s ? 'Nothing matches.' : tab === 'quotes' ? 'No quotations yet.' : 'No invoices yet. Open an accepted quotation and turn it into an invoice.'} columns={[
+      {tab === 'repeats' ? <DataTable rows={repeats || []} onRow={setChanging} empty="Nothing repeats." columns={[
+        { label: 'Customer', get: (x) => <>{x.customer}{x.title && <Muted className="block">{x.title}</Muted>}</> }, { label: 'Next invoice', get: (x) => (x.active ? fmtDate(x.next_on) : '—') }, { label: 'Made', right: true, get: (x) => Number(x.made) },
+        { label: 'Status', get: (x) => <><Badge tone={!x.active ? 'neutral' : x.problem ? 'danger' : 'success'}>{!x.active ? 'Stopped' : x.problem ? 'Needs attention' : 'On'}</Badge>{x.active && x.problem && <Muted className="block mt-1 max-w-[260px]">{x.problem}</Muted>}</> }, { label: 'Each month', right: true, get: (x) => naira(x.total) },
+      ]} /> : loading ? <Loading /> : <DataTable rows={rows} onRow={(x) => setOpen(x.id)} empty={s ? 'Nothing matches.' : tab === 'quotes' ? 'No quotations yet.' : 'No invoices yet. Open an accepted quotation and turn it into an invoice.'} columns={[
         { label: 'Number', get: (x) => (tab === 'quotes' ? x.number : x.receipt_no) }, { label: 'Customer', get: (x) => <>{x.customer}{x.title && <Muted className="block">{x.title}</Muted>}</> },
         { label: tab === 'quotes' ? 'Good until' : 'Due', get: (x) => fmtDate(tab === 'quotes' ? x.valid_until : x.due_date) }, { label: 'Status', get: (x) => { const [t, tone] = stateOf(x); return <Badge tone={tone}>{t}</Badge> } },
         { label: 'Total', right: true, get: (x) => naira(totalOf(x)) },
       ]} />}
       {editing && <QuoteForm quote={editing} onClose={() => setEditing(null)} onDone={async (id) => { setEditing(null); await reload(); setTab('quotes'); setOpen(id) }} />}
-      {now && !editing && <One q={now} reload={reload} onClose={() => setOpen(null)} onEdit={() => setEditing(now)} onInvoiced={() => setTab('invoices')} />}
+      {now && !editing && <One q={now} reload={reload} onClose={() => setOpen(null)} onEdit={() => setEditing(now)} onInvoiced={() => setTab('invoices')} onRepeat={async () => { await reloadRepeats(); await reload() }} />}
+      {changing && <Modal title={changing.customer} onClose={() => setChanging(null)}><RepeatForm repeat={changing} onCancel={() => setChanging(null)} onDone={async () => { setChanging(null); await reloadRepeats(); reload() }} /></Modal>}
     </div>
   )
 }
 
-function One({ q, reload, onClose, onEdit, onInvoiced }) {
+// The same invoice, made and sent by itself on one day of every month.
+function RepeatForm({ quote, repeat, onCancel, onDone }) {
+  const { staff } = useAuth()
+  const { busy, error, save } = useSave()
+  const soon = () => { const d = addDays(today(), 28); return Number(d.slice(8)) > 28 ? `${d.slice(0, 8)}28` : d }
+  const [f, setF] = useState({ first_on: repeat?.next_on && repeat.next_on >= today() ? repeat.next_on : soon(), due_days: String(repeat?.due_days ?? 7), ends_on: repeat?.ends_on || '' })
+  const send = async (p) => { if (await save(() => rpc('save_repeat', { p_tenant_id: staff.tenant_id, p_id: repeat?.id || null, p }))) onDone() }
+  return (
+    <form className={repeat ? '' : 'mt-4 p-4 rounded-[var(--radius)] bg-[var(--surface-2)]'} onSubmit={(e) => { e.preventDefault(); send({ ...f, ...(quote ? { quote_id: quote.id } : { active: true }) }) }}>
+      {repeat && <ul className="border-y border-[var(--line)] divide-y divide-[var(--line)] text-[14.5px] mb-4">{repeat.lines.map((l, i) => <li key={i} className="py-2 flex justify-between gap-3"><span>{Number(l.qty)} × {l.name}</span><span className="tabular-nums">{naira(l.qty * l.price)}</span></li>)}</ul>}
+      <Muted className="block mb-3">On that day of every month Sellaris makes the invoice{quote ? ' with the same work and prices' : ''}, tells you, and texts it to the customer if payment reminders are switched on.</Muted>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3"><Field label={repeat ? 'Next invoice' : 'First one'} hint="From the 1st to the 28th"><Input type="date" min={today()} value={f.first_on} onChange={(e) => setF({ ...f, first_on: e.target.value })} required /></Field><Field label="Days to pay"><Input type="number" min="0" max="90" value={f.due_days} onChange={(e) => setF({ ...f, due_days: e.target.value })} required /></Field><Field label="Last day"><Input type="date" min={f.first_on} value={f.ends_on} onChange={(e) => setF({ ...f, ends_on: e.target.value })} /></Field></div>
+      <div className="mt-3"><ErrorText>{error}</ErrorText></div>
+      <SaveBar busy={busy} label={repeat ? (repeat.active ? 'Save changes' : 'Start again') : 'Repeat every month'} onCancel={onCancel} />
+      {repeat?.active && <button type="button" disabled={busy} className="mt-3 min-h-11 text-[14px] text-[var(--danger)]" onClick={() => { if (window.confirm(`Stop the monthly invoice for ${repeat.customer}?`)) send({ active: false }) }}>Stop it</button>}
+    </form>
+  )
+}
+
+function One({ q, reload, onClose, onEdit, onInvoiced, onRepeat }) {
   const { staff } = useAuth()
   const { activeBranchId, availableBranches } = useBranch()
   const { busy, error, save } = useSave()
   const [making, setMaking] = useState(false)
+  const [repeating, setRepeating] = useState(false)
   const [due, setDue] = useState(new Date(Date.now() + 7 * 86400000).toLocaleDateString('en-CA'))
   const [branch, setBranch] = useState(q.branch_id || activeBranchId || '')
   const [receipt, setReceipt] = useState(false)
@@ -81,11 +108,12 @@ function One({ q, reload, onClose, onEdit, onInvoiced }) {
       <ErrorText>{error}</ErrorText><GoodText>{said}</GoodText>
       <ShareLink url={appLink(`/quote/${q.token}`)} phone={q.phone} onUse={sent} text={invoiced ? `Hello ${q.customer}, here is invoice ${q.receipt_no} from ${staff.businessName}, ${naira(totalOf(q) - q.paid)}, due ${fmtDate(q.due_date)}:` : `Hello ${q.customer}, here is your quotation from ${staff.businessName}:`} />
       <div className="flex flex-wrap gap-2 mt-3">
-        {q.status !== 'draft' && <a className="inline-flex items-center h-9 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-semibold" href={appLink(`/quote/${q.token}`)} target="_blank" rel="noreferrer">Open and print</a>}
+        {q.status !== 'draft' && <a className="inline-flex items-center h-10 md:h-9 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-semibold" href={appLink(`/quote/${q.token}`)} target="_blank" rel="noreferrer">Open and print</a>}
         {!invoiced && <Button size="sm" onClick={onEdit}>Edit</Button>}
         {['sent', 'declined'].includes(q.status) && <Button size="sm" disabled={busy} onClick={() => run(() => rpc('quote_status', { p_id: q.id, p_status: 'accepted' }))}>Mark as accepted</Button>}
         {invoiced && <Button size="sm" onClick={() => setReceipt(true)}>{q.order_status === 'on_account' ? 'Record a payment' : 'Receipt'}</Button>}
         {hasTool(staff, 'jobs') && ['accepted', 'invoiced'].includes(q.status) && <Button size="sm" onClick={() => setJob(true)}>Start a job</Button>}
+        {['accepted', 'invoiced'].includes(q.status) && !repeating && !q.repeats && can(staff, 'finance') && <Button size="sm" onClick={() => setRepeating(true)}>Repeat every month</Button>}
         {!invoiced && !making && can(staff, 'finance') && <Button size="sm" variant="primary" onClick={() => setMaking(true)}>Turn into invoice</Button>}
       </div>
       {making && !invoiced && (
@@ -95,6 +123,8 @@ function One({ q, reload, onClose, onEdit, onInvoiced }) {
             {availableBranches.length > 1 && <Field label="Store"><Select value={branch} onChange={(e) => setBranch(e.target.value)}>{availableBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>}</div>
           <SaveBar busy={busy} label="Make invoice" onCancel={() => setMaking(false)} />
         </form>)}
+      {q.repeats && !said && <Muted className="block mt-3">This repeats every month.</Muted>}
+      {repeating && <RepeatForm quote={q} onCancel={() => setRepeating(false)} onDone={async () => { setRepeating(false); await onRepeat(); setSaid('It will repeat every month. You can change or stop it under Every month.') }} />}
       {receipt && <ReceiptSheet orderId={q.order_id} onClose={() => { setReceipt(false); reload() }} />}
       {job && <JobForm job={{ customer_id: q.customer_id, customers: { id: q.customer_id, name: q.customer, phone: q.phone }, title: q.title || q.lines[0].name, quote_id: q.id, order_id: q.order_id }} onClose={() => setJob(false)} onDone={() => { setJob(false); setSaid('Job added.') }} />}
     </Modal>

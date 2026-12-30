@@ -22,13 +22,16 @@ export default defineConfig({
     tailwindcss(),
     own,
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt', // the app says when a new version is ready
       // App-shell caching only (JS/CSS/HTML/icons) — NOT Supabase API
       // responses. Live business data (stock, orders) must never be
       // served stale; the app shell loading offline is what lets the
       // POS offline-sale queue (hand-built separately) actually run.
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globIgnores: ['push.js'],
+        importScripts: ['push.js'], // alerts on a locked phone
+        clientsClaim: true, // works without internet from the first visit
         navigateFallback: 'index.html',
         runtimeCaching: [], // deliberately empty — no caching of API calls
       },
@@ -39,7 +42,10 @@ export default defineConfig({
         theme_color: '#0F1117',
         background_color: '#0F1117',
         display: 'standalone',
+        id: '/',
         start_url: './',
+        categories: ['business', 'finance'],
+        shortcuts: [{ name: 'New sale', url: './#/pos' }, { name: 'Tables', url: './#/serve' }, { name: 'Clock in', url: './#/my-work' }].map((s) => ({ ...s, icons: [{ src: 'pwa-192.png', sizes: '192x192' }] })),
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },

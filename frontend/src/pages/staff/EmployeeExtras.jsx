@@ -32,7 +32,7 @@ export function EmployeeExtras({ employee }) {
   const addPhoto = pick((f) => save(async () => { if (!f.type.startsWith('image/')) throw new Error('Choose a photo.'); const p = await uploadPrivate(staff, folder, f, 'Photo'); await updateRow('employees', employee.id, { photo_path: p }); setPath(p) }))
   const addDoc = pick(async (f) => { if (await save(() => uploadPrivate(staff, folder, f, docName || 'Document'))) { setDocName(''); reload() } })
   const removeDoc = async (f) => { if (window.confirm(`Delete ${niceName(f.name)}?`) && await save(async () => { const { error: e } = await supabase.storage.from('private-files').remove([`${staff.tenant_id}/${folder}/${f.name}`]); if (e) throw new Error('Not deleted. Try again.') })) reload() }
-  const chooser = 'inline-flex items-center h-8 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-medium cursor-pointer hover:bg-[var(--surface-2)] focus-within:outline-2 focus-within:outline-[var(--brand)]'
+  const chooser = 'inline-flex items-center h-10 md:h-8 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-medium cursor-pointer hover:bg-[var(--surface-2)] focus-within:outline-2 focus-within:outline-[var(--brand)]'
   return (
     <div className="mb-7 pb-6 border-b border-[var(--line)]">
       <ErrorText>{error}</ErrorText>

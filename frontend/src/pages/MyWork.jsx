@@ -3,7 +3,11 @@ import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { rpc } from '@/lib/api'
 import { hasTool } from '@/lib/tools'
-import { clock12, dayIn, longDay } from '@/lib/format'
+import { Link } from 'react-router-dom'
+import { isFloorOnly } from '@/lib/floor'
+import { dayIn, longDay, today } from '@/lib/format'
+import { MyVisits } from '@/components/MyVisits'
+import { ThisPhone } from '@/components/ThisPhone'
 import { Earned } from '@/pages/tools/Appointments'
 import { Due, JOB } from '@/pages/tools/Jobs'
 import { fmtDate, fmtMonth, fmtTime, naira } from '@/lib/format'
@@ -19,6 +23,16 @@ import { LanguagePicker } from '@/i18n/LanguagePicker'
 import { clockNow } from '@/lib/clock'
 import { MyRoster } from '@/components/MyRoster'
 import { hoursBetween } from '@/lib/hours'
+
+// Today's bookings, or the next day that has some.
+function MyNextBookings({ visits, reload }) {
+  const day = dayIn(visits[0].starts_at); const now = day === today()
+  return (
+    <section className="mb-7"><Heading>{now ? 'Your bookings today' : `Your next bookings, ${longDay(day)}`}</Heading>
+      <MyVisits visits={visits.filter((v) => dayIn(v.starts_at) === day)} reload={reload} coming={!now} />
+      <Link to="/my-bookings" className="inline-flex items-center h-11 text-[14.5px] font-medium text-[var(--brand)]">All your bookings</Link></section>
+  )
+}
 
 // What each person can see and do about their own work.
 export default function MyWork() {
@@ -43,9 +57,10 @@ export default function MyWork() {
         <Button variant="primary" size="lg" disabled={busy} onClick={() => act(() => clockNow(staff.tenant_id, activeBranchId))}>{w.open_since ? 'Clock out' : 'Clock in'}</Button></div>
       </Panel>
       <GoodText>{said}</GoodText>
+      <ThisPhone />
       {hasTool(staff, 'rosters') && <MyRoster />}
       {w.rooms.length > 0 && <section className="mb-7"><Heading>Rooms to clean</Heading><div className="grid gap-2">{w.rooms.map((r) => <Panel key={r.id} className="p-4 flex justify-between items-center gap-3"><div><div className="text-[16px] font-semibold">Room {r.name}</div><Muted>{r.type}{r.note && `. ${r.note}`}</Muted></div><Button variant="primary" disabled={busy} onClick={() => act(() => rpc('room_status', { p_id: r.id, p_status: 'clean' }))}>It is clean</Button></Panel>)}</div></section>}
-      {w.visits.length > 0 && <section className="mb-7"><Heading>Your bookings</Heading><div className="grid gap-2">{w.visits.map((v) => <Panel key={v.id} className="p-4 flex justify-between items-center gap-3"><div><div className="text-[14.5px] font-semibold">{clock12(v.starts_at)}, {v.name}</div><Muted className="block">{longDay(dayIn(v.starts_at))}. {v.services.map((s) => s.name).join(', ')}</Muted>{v.note && <p className="text-[14px] mt-1">“{v.note}”</p>}</div>{v.status === 'booked' ? <Button size="sm" disabled={busy} onClick={() => act(() => rpc('visit_status', { p_id: v.id, p_status: 'arrived' }))}>They are here</Button> : <Button size="sm" variant="primary" disabled={busy} onClick={() => act(() => rpc('visit_status', { p_id: v.id, p_status: 'done' }))}>Finished</Button>}</Panel>)}</div></section>}
+      {!isFloorOnly(staff) && w.visits.some((v) => v.status !== 'done') && <MyNextBookings visits={w.visits.filter((v) => v.status !== 'done')} reload={reload} />}
       {w.jobs.length > 0 && <section className="mb-7"><Heading>Your jobs</Heading><div className="grid gap-3">{w.jobs.map((j) => (
         <Panel key={j.id} className="p-4"><div className="flex justify-between gap-3"><div><div className="text-[14.5px] font-semibold">{j.title}</div><Muted>Job {j.number}, {j.customer}</Muted></div><div className="text-right"><Badge tone={JOB[j.status][1]}>{JOB[j.status][0]}</Badge><div className="mt-1"><Due j={j} /></div></div></div>
           {j.details && <p className="text-[14.5px] mt-2 whitespace-pre-wrap">{j.details}</p>}
@@ -68,7 +83,7 @@ export default function MyWork() {
           ]} />
         </>
       )}
-      {hasTool(staff, 'appointments') && <section className="mt-7"><Heading>Your commission</Heading><Earned mine /></section>}
+      {!isFloorOnly(staff) && hasTool(staff, 'appointments') && <section className="mt-7"><Heading>Your commission</Heading><Earned mine /></section>}
       <div className="flex flex-wrap gap-2 justify-between items-center mt-7 mb-3"><Heading className="mb-0!">Money you claimed back</Heading><Button size="sm" onClick={() => setClaiming(true)}>Claim money back</Button></div>
       <DataTable rows={w.day.claims} empty="If you pay for something for the business, claim it here with a photo of the receipt." columns={[
         { label: 'What', get: (c) => c.description || c.category || 'Expense' }, { label: 'Date', get: (c) => fmtDate(c.expense_date) }, { label: 'Status', get: (c) => <Badge tone={c.repaid_on ? 'success' : 'warning'}>{c.repaid_on ? `Paid back ${fmtDate(c.repaid_on)}` : 'Approved, not paid yet'}</Badge> }, { label: 'Amount', right: true, get: (c) => naira(c.amount) },

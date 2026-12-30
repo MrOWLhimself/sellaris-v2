@@ -7,6 +7,8 @@ import { rpc } from '@/lib/api'
 import { can } from '@/lib/permissions'
 import { isFloorOnly, linesText, minutesSince } from '@/lib/floor'
 import { play, soundReady, wakeSound } from '@/lib/sound'
+import { AllergyNote } from '@/components/OrderNotes'
+import { clock12, whenText } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { ErrorText, Loading, Stage } from '@/components/ui/Kit'
 
@@ -30,7 +32,7 @@ export default function Station() {
   useEffect(() => { listen(station); return () => listen(null) }, [station, listen])
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t) }, [])
   useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 8000); return () => clearTimeout(t) }, [undo])
-  const { data, error, loading, reload } = useLive(() => (activeBranchId ? rpc('floor_station', { p_tenant_id: staff.tenant_id, p_branch_id: activeBranchId, p_station: station }) : null), [staff.tenant_id, activeBranchId, station])
+  const { data, error, loading, reload } = useLive(() => (activeBranchId ? rpc('floor_station', { p_tenant_id: staff.tenant_id, p_branch_id: activeBranchId, p_station: station }) : null), [staff.tenant_id, activeBranchId, station], `station-${staff.id}-${activeBranchId}-${station}`)
   const [moved, setMoved] = useState({}) // shown at once, before the server answers
 
   async function move(ticket, lines, to) {
@@ -94,6 +96,8 @@ export default function Station() {
                 <div className="min-w-0"><h2 className="font-display text-[24px] leading-tight font-semibold break-words">{t.label}</h2><p className="text-[14px]">{[station === 'all' && NAMES[t.place], t.server, t.order_type === 'takeaway' && 'Takeaway', t.order_type === 'delivery' && 'Delivery'].filter(Boolean).join(', ')}</p></div>
                 <p className="text-right whitespace-nowrap"><span className="text-[24px] leading-tight font-semibold tabular-nums">{mins}</span> <span className="text-[14px]">min</span></p>
               </header>
+              {t.allergy && <AllergyNote big text={t.allergy} className="rounded-none!" />}
+              {t.wanted_at && <p className="px-4 pt-3 text-[16px] font-semibold">Ready by {clock12(t.wanted_at)}</p>}
               <ul className="px-4 py-2 divide-y divide-[var(--line)]">{t.todo.map((l) => (
                 <li key={l.id} className="py-2.5 flex justify-between items-start gap-3">
                   <div className="text-[20px] leading-snug font-medium">{Number(l.qty)} × {l.name}
@@ -113,12 +117,18 @@ export default function Station() {
           )
         })}
       </div>
-      {undo && <div role="status" className="fixed z-20 bottom-5 left-1/2 -translate-x-1/2 bg-[#17151F] text-white rounded-[var(--radius)] pl-5 pr-2 py-2 flex items-center gap-4 text-[15px]">{undo.label} marked ready<button className="h-11 px-4 rounded-[var(--radius-sm)] bg-white/15 font-medium" onClick={() => move(undo.ticket, undo.lines, 'preparing')}>Undo</button></div>}
+      {undo && <div role="status" className="fixed z-20 lift-5 left-1/2 -translate-x-1/2 bg-[#17151F] text-white rounded-[var(--radius)] pl-5 pr-2 py-2 flex items-center gap-4 text-[15px]">{undo.label} marked ready<button className="h-11 px-4 rounded-[var(--radius-sm)] bg-white/15 font-medium" onClick={() => move(undo.ticket, undo.lines, 'preparing')}>Undo</button></div>}
 
       {waiting.length > 0 && (
         <section className="mt-8"><h2 className="font-display text-[19px] font-semibold mb-3">Ready, waiting to be collected</h2>
           <ul className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))]">{waiting.map((t) => (
             <li key={t.key} className="flex justify-between items-center gap-3 p-3.5 rounded-[var(--radius)] bg-[var(--success-bg)]"><div><div className="text-[17px] font-medium">{t.label}</div><div className="text-[14px]">{linesText(t.todo)}</div></div><Button className="shrink-0 h-11 bg-[var(--surface)]" onClick={() => move(t, t.todo, 'served')}>Collected</Button></li>
+          ))}</ul></section>
+      )}
+      {data?.later?.length > 0 && (
+        <section className="mt-8"><h2 className="font-display text-[19px] font-semibold mb-1">Orders for later</h2><p className="text-[14px] text-[var(--ink-text-muted)] mb-3">Each one moves up and rings when it is time to start.</p>
+          <ul className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))]">{data.later.map((t) => (
+            <li key={t.order_id} className="p-3.5 rounded-[var(--radius)] bg-[var(--surface-2)]"><div className="flex justify-between gap-3 text-[17px] font-medium"><span>{t.label}</span></div><div className="text-[14.5px] font-semibold">For {whenText(t.wanted_at)}, start at {clock12(t.start_at)}</div><div className="text-[14px] mt-1">{linesText(t.lines)}</div>{t.allergy && <AllergyNote text={t.allergy} className="mt-2" />}</li>
           ))}</ul></section>
       )}
       {station !== 'kitchen' && data?.low?.length > 0 && (

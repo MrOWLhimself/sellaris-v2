@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { naira } from '@/lib/format'
+import { TipField, takesTip } from '@/components/OrderNotes'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
 import { ErrorText, Field, Modal, Muted } from '@/components/ui/Kit'
 import { PayExtras } from '@/components/ReceiptSheet'
 
 // Takes one or several payments for a new sale. Cash works out the change.
-export function PayDialog({ total, methods: usual, bank, customer, pointValue, online, giftCards, busy, error, onPay, onClose }) {
+export function PayDialog({ total, methods: usual, bank, customer, pointValue, online, giftCards, tips, busy, error, onPay, onClose }) {
   const wallet = online ? Number(customer?.wallet || 0) : 0
   const methods = [...usual, ...(wallet > 0 ? ['wallet'] : []), ...(giftCards && online ? ['gift card'] : [])]
   const [rows, setRows] = useState([{ method: methods[0], amount: '' }])
@@ -27,7 +28,7 @@ export function PayDialog({ total, methods: usual, bank, customer, pointValue, o
   const set = (i, patch) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   function submit(e) {
     e.preventDefault()
-    const payments = rows.map((r, i) => ({ method: r.method, amount: Math.round((typed[i] - (i === cashAt ? change : 0)) * 100) / 100, ...(r.reference ? { reference: r.reference } : {}) })).filter((p) => p.amount > 0)
+    const payments = rows.map((r, i) => ({ method: r.method, amount: Math.round((typed[i] - (i === cashAt ? change : 0)) * 100) / 100, ...(r.reference ? { reference: r.reference } : {}), ...(tips && takesTip(r.method) && Number(r.tip) > 0 ? { tip: Number(r.tip) } : {}) })).filter((p) => p.amount > 0)
     onPay({ payments, points: pointsOff > 0 ? Number(points) : 0, change })
   }
   const notes = [...new Set([500, 1000, 5000, 10000].map((n) => Math.ceil(due / n) * n))].filter((n) => n > due).slice(0, 3)
@@ -45,7 +46,7 @@ export function PayDialog({ total, methods: usual, bank, customer, pointValue, o
             <Field label="Paid by" className="flex-1"><Select value={r.method} onChange={(e) => set(i, { method: e.target.value, reference: '', ...(e.target.value === 'wallet' && wallet < due ? { amount: String(wallet) } : {}) })} className="capitalize h-12">{methods.map((m) => <option key={m} value={m}>{m}</option>)}</Select></Field>
             <Field label={r.method === 'cash' ? 'Cash given' : 'Amount'} className="flex-1"><Input type="number" min="0" step="any" inputMode="decimal" className="h-12" value={r.amount} placeholder={rows.length === 1 ? String(due) : '0'} onChange={(e) => set(i, { amount: e.target.value })} /></Field>
             {rows.length > 1 && <Button type="button" variant="ghost" className="h-12" aria-label="Remove this payment" onClick={() => setRows(rows.filter((_, j) => j !== i))}>✕</Button>}
-          </div><PayExtras method={r.method} bank={bank} wallet={wallet} reference={r.reference || ''} onReference={(v) => set(i, { reference: v })} onBalance={(left) => set(i, { amount: String(Math.min(left, Math.max(due - typed.reduce((s, n, j) => (j === i ? s : s + n), 0), 0))) })} /></div>
+          </div><PayExtras method={r.method} bank={bank} wallet={wallet} reference={r.reference || ''} onReference={(v) => set(i, { reference: v })} onBalance={(left) => set(i, { amount: String(Math.min(left, Math.max(due - typed.reduce((s, n, j) => (j === i ? s : s + n), 0), 0))) })} />{tips && takesTip(r.method) && <div className="mt-3"><TipField value={r.tip || ''} onChange={(v) => set(i, { tip: v })} amount={typed[i]} /></div>}</div>
         ))}
         {rows.length === 1 && rows[0].method === 'cash' && notes.length > 0 && (
           <div className="flex gap-2 mb-3">{notes.map((n) => <Button key={n} type="button" size="sm" onClick={() => set(0, { amount: String(n) })}>{naira(n)}</Button>)}</div>

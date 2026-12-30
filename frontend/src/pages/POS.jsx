@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Input, Select } from '@/components/ui/Input'
 import { ErrorText, Field, Modal, Muted, useSave } from '@/components/ui/Kit'
 import { ItemOptions } from '@/components/pos/ItemOptions'
+import { AllergyField, AllergyNote, WantedField } from '@/components/OrderNotes'
 import { PayDialog } from '@/components/pos/PayDialog'
 import { PrintButtons, ReceiptSheet } from '@/components/ReceiptSheet'
 import { Scanner, canScan } from '@/components/Scanner'
@@ -13,7 +14,7 @@ import { useBranch } from '@/context/BranchContext'
 import { get, getAll, getSettings, rpc } from '@/lib/api'
 import { can } from '@/lib/permissions'
 import { hasTool } from '@/lib/tools'
-import { naira } from '@/lib/format'
+import { naira, whenText } from '@/lib/format'
 import { readWeightBarcode, saleTotals } from '@/lib/money'
 import { buildMenu } from '@/lib/menu'
 import { listPrice } from '@/lib/prices'
@@ -88,6 +89,8 @@ export default function POS() {
   const [customer, setCustomer] = useState(null)
   const [discount, setDiscount] = useState(null)
   const [ticket, setTicket] = useState(null) // open ticket being added to
+  const [allergy, setAllergy] = useState(null) // null while nobody has asked
+  const [wanted, setWanted] = useState(null) // the time it should be ready
   const [rx, setRx] = useState(null) // the prescription for this sale
   const [after, setAfter] = useState(null) // what to do once it is written down
   const saleKey = useRef(null)
@@ -125,14 +128,14 @@ export default function POS() {
     const d = activeBranchId && readStore(sessionStorage, draftKey(activeBranchId, staff.id))
     resetOrder()
     if (d?.cart?.length) {
-      setCart(d.cart); setLabel(d.label); setOrderType(d.orderType); setPhone(d.phone); setCustomer(d.customer); setDiscount(d.discount); setTicket(d.ticket); setRx(d.rx || null)
+      setCart(d.cart); setLabel(d.label); setOrderType(d.orderType); setPhone(d.phone); setCustomer(d.customer); setDiscount(d.discount); setTicket(d.ticket); setRx(d.rx || null); setAllergy(d.allergy ?? null); setWanted(d.wanted ?? null)
       saleKey.current = d.key
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeBranchId, staff.id])
   const saveDraft = useCallback(() => {
-    if (activeBranchId) writeStore(sessionStorage, draftKey(activeBranchId, staff.id), done ? null : { cart: lines, label, orderType, phone, customer, discount, ticket, rx, key: saleKey.current })
-  }, [activeBranchId, staff.id, lines, label, orderType, phone, customer, discount, ticket, rx, done])
+    if (activeBranchId) writeStore(sessionStorage, draftKey(activeBranchId, staff.id), done ? null : { cart: lines, label, orderType, phone, customer, discount, ticket, rx, allergy, wanted, key: saleKey.current })
+  }, [activeBranchId, staff.id, lines, label, orderType, phone, customer, discount, ticket, rx, allergy, wanted, done])
   useEffect(saveDraft, [saveDraft])
 
   const refreshQueue = useCallback(async () => {
@@ -177,7 +180,7 @@ export default function POS() {
 
   function changed() { saleKey.current = null; setSaleError(null) }
   function resetOrder() {
-    setCart([]); setLabel(''); setPhone(''); setCustomer(null); setDiscount(null); setTicket(null); setRx(null); setDone(null); setDialog(null); changed()
+    setCart([]); setLabel(''); setPhone(''); setCustomer(null); setDiscount(null); setTicket(null); setRx(null); setAllergy(null); setWanted(null); setDone(null); setDialog(null); changed()
   }
 
   function addLine({ item, unit = null, qty = 1, modifiers = [], note = '' }) {
@@ -243,10 +246,12 @@ export default function POS() {
   async function lookUpCustomer() {
     const p = phone.trim()
     if (!p || !navigator.onLine) { setCustomer(null); return }
-    const { data } = await supabase.from('customers').select('id, name, phone, loyalty_points, price_list_id').eq('tenant_id', staff.tenant_id).in('phone', samePhone(p)).is('archived_at', null).order('created_at').limit(1)
+    const { data } = await supabase.from('customers').select('id, name, phone, loyalty_points, price_list_id, allergy').eq('tenant_id', staff.tenant_id).in('phone', samePhone(p)).is('archived_at', null).order('created_at').limit(1)
     const found = data?.[0]
-    const wallet = found ? await rpc('wallet_info', { p_customer_id: found.id }).then((w) => Number(w.balance), () => 0) : 0
-    setCustomer(found ? { ...found, points: Number(found.loyalty_points), wallet } : null)
+    const [wallet, packs] = found ? await Promise.all([rpc('wallet_info', { p_customer_id: found.id }).then((w) => Number(w.balance), () => 0), hasTool(staff, 'appointments') ? rpc('package_info', { p_customer_id: found.id }).then((r) => r.filter((p) => p.state === 'active'), () => []) : []]) : [0, []]
+    setCustomer(found ? { ...found, points: Number(found.loyalty_points), wallet, visits: packs.filter((p) => p.kind === 'visits') } : null)
+    const member = packs.filter((p) => p.kind === 'member').sort((a, b) => b.percent_off - a.percent_off)[0]
+    if (member) { saleKey.current = null; setDiscount((d) => d || { member: member.id, type: 'percent', value: Number(member.percent_off), reason: member.name }) }
   }
 
   // ---------- Second screen ----------
@@ -263,6 +268,7 @@ export default function POS() {
   // ---------- Saving ----------
   async function save({ payments = [], points = 0, change = 0 } = {}) {
     if (!cart.length || saving) return
+    if (wanted && !ticket && new Date(wanted) <= new Date()) { setSaleError('Choose a time that has not passed.'); return }
     if (!payments.length && !points && totals.total > 0 && !ticket && !label.trim()) {
       setSaleError(hasTables ? 'Enter the table or a name for this ticket first.' : 'Enter a name for this ticket first.'); return
     }
@@ -273,7 +279,7 @@ export default function POS() {
     const payload = {
       order_id: ticket?.id || null, table_label: label.trim() || null, order_type: orderType,
       customer_id: customer?.id || null, customer_phone: phone.trim() || null, discount: ticket ? null : discount, points,
-      items: cart.map((l) => ({ item_id: l.item_id, unit_id: l.unit?.id || null, qty: l.qty, options: l.modifiers.map((m) => m.id), note: l.note || null })), payments, ...(needsRx && rx ? { prescription: rx } : {}),
+      items: cart.map((l) => ({ item_id: l.item_id, unit_id: l.unit?.id || null, qty: l.qty, options: l.modifiers.map((m) => m.id), note: l.note || null })), payments, ...(allergy?.trim() ? { allergy: allergy.trim() } : {}), ...(wanted && !ticket ? { wanted_at: wanted } : {}), ...(needsRx && rx ? { prescription: rx } : {}),
     }
     try {
       if (!navigator.onLine) throw new Error('Failed to fetch')
@@ -346,6 +352,7 @@ export default function POS() {
   const limit = Number(settings.till_discount_limit || 0)
   const types = ORDER_TYPES.filter((t) => hasTables || !t.tables)
   const chip = (on) => `shrink-0 px-4 h-10 rounded-full text-[14.5px] transition-colors ${on ? 'bg-[var(--fill)] text-[var(--on-fill)] font-semibold' : 'bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--line-strong)] text-[var(--ink-text-muted)] hover:text-[var(--ink-text)]'}`
+  const food = hasTool(staff, 'bar_flow')
   const count = cart.reduce((s, l) => s + (Number.isInteger(l.qty) ? l.qty : 1), 0)
 
   return (
@@ -422,12 +429,24 @@ export default function POS() {
                 <Input value={label} onChange={(e) => { setLabel(e.target.value); changed() }} placeholder={hasTables ? 'Table or name' : 'Name (optional)'} aria-label="Table or name" className="bg-[var(--surface)]" />
                 {(hasTables || settings.dining_options) && <Select value={orderType} onChange={(e) => { setOrderType(e.target.value); changed() }} aria-label="Order type" className="bg-[var(--surface)]">{types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</Select>}
                 <div className="col-span-2">
-                  <Input type="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setCustomer(null); changed() }} onBlur={lookUpCustomer} placeholder="Customer phone (optional)" aria-label="Customer phone" className="bg-[var(--surface)]" />
+                  <Input type="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setCustomer(null); setDiscount((d) => (d?.member ? null : d)); changed() }} onBlur={lookUpCustomer} placeholder="Customer phone (optional)" aria-label="Customer phone" className="bg-[var(--surface)]" />
                   {customer && <Muted className="block mt-1">{customer.name}, {customer.points} points{customer.wallet > 0 ? `, ${naira(customer.wallet)} in their wallet` : ''}{till.priceLists?.some((p) => p.id === customer.price_list_id) ? `, ${till.priceLists.find((p) => p.id === customer.price_list_id).name} prices` : ''}</Muted>}
+                  {customer?.visits?.length > 0 && <Muted className="block mt-1">They have {customer.visits.map((p) => `${Number(p.left)} ${p.item} left`).join(', ')}. Save the order, then open it to use one.</Muted>}
                 </div>
               </div>
             )}
 
+            {food && (
+              <div className="grid grid-cols-1 gap-2 mb-3">
+                {(customer?.allergy || ticket?.allergy) && <AllergyNote text={customer?.allergy || ticket.allergy} />}
+                {allergy !== null && <AllergyField value={allergy} autoFocus={!allergy} onChange={(v) => { setAllergy(v); changed() }} />}
+                {wanted !== null && !ticket && <WantedField value={wanted} onChange={(v) => { setWanted(v); changed() }} />}
+                <div className="flex gap-5 text-[14px] font-medium text-[var(--brand)]">
+                  <button type="button" className="min-h-9" onClick={() => { setAllergy(allergy === null ? '' : null); changed() }}>{allergy === null ? 'Add allergy' : 'No allergy'}</button>
+                  {!ticket && <button type="button" className="min-h-9" onClick={() => { setWanted(wanted === null ? '' : null); changed() }}>{wanted === null ? 'Order for later' : 'Make it now'}</button>}
+                </div>
+              </div>
+            )}
             {cart.length === 0 ? (
               <p className="flex-1 text-[14px] text-[var(--ink-text-muted)] py-10 text-center">Tap or scan an item to start.</p>
             ) : (
@@ -454,7 +473,7 @@ export default function POS() {
             <div className="pt-4 mt-2">
               <Row label={ticket ? 'New items' : 'Subtotal'} value={naira(totals.subtotal)} />
               {!ticket && cart.length > 0 && online && (
-                <Row label={<button onClick={() => setDialog('discount')} className="text-[var(--brand)]">{discount ? `Discount${discount.type === 'percent' ? ` ${discount.value}%` : ''}, change` : '+ Add discount'}</button>} value={discount ? `-${naira(totals.discount)}` : ''} />
+                <Row label={<button onClick={() => setDialog('discount')} className="text-[var(--brand)]">{discount ? `${discount.member ? discount.reason : 'Discount'}${discount.type === 'percent' ? ` ${discount.value}%` : ''}, change` : '+ Add discount'}</button>} value={discount ? `-${naira(totals.discount)}` : ''} />
               )}
               <Row label={`VAT (${(till.vatRate * 100).toFixed(1)}%)`} value={naira(totals.vat)} />
               <div className="flex justify-between font-display text-[34px] leading-tight tracking-[-0.035em] font-semibold mt-3 pt-3 border-t-2 border-dashed border-[#CBD5E1]"><span>{ticket ? 'To add' : 'Total'}</span><span>{naira(totals.total)}</span></div>
@@ -494,7 +513,7 @@ export default function POS() {
       </div>
 
       {!done && !cartInView && cart.length > 0 && (
-        <button onClick={() => showCart.current?.scrollIntoView({ behavior: 'smooth' })} className="md:hidden fixed bottom-20 inset-x-4 h-13 rounded-[var(--radius)] bg-[var(--fill)] text-[var(--on-fill)] px-5 flex items-center justify-between text-[15px] font-medium shadow-lg z-10">
+        <button onClick={() => showCart.current?.scrollIntoView({ behavior: 'smooth' })} className="md:hidden fixed lift-20 inset-x-4 h-13 rounded-[var(--radius)] bg-[var(--fill)] text-[var(--on-fill)] px-5 flex items-center justify-between text-[15px] font-medium shadow-lg z-10">
           <span>View order, {count} item{count === 1 ? '' : 's'}</span><span>{naira(totals.total)}</span>
         </button>
       )}
@@ -502,7 +521,7 @@ export default function POS() {
       {dialog === 'options' && choosing && <ItemOptions item={choosing} {...{ soldOut, priced, packOut }} onClose={() => setDialog(null)} onAdd={(line) => { setDialog(null); addLine(line) }} />}
       {dialog === 'rx' && <PrescriptionDialog value={rx} items={[...new Map(cart.map((l) => [l.item_id, till.items.find((i) => i.id === l.item_id)])).values()].filter((i) => i?.prescription)} customer={customer} phone={phone} onClose={() => setDialog(null)} onSave={(v) => { setRx(v); changed(); setDialog(null); setAfter(null); if (after === 'pay') setDialog('pay'); else if (after) setAfter('go') }} />}
       {dialog === 'scan' && <Scanner onCode={applyCode} onClose={() => setDialog(null)} />}
-      {dialog === 'pay' && <PayDialog giftCards={hasTool(staff, 'gift_cards')} total={totals.total} methods={till.paymentTypes} bank={settings.bank_transfer} customer={customer} pointValue={Number(settings.loyalty_point_value ?? 1)} online={online} busy={saving} error={saleError} onClose={() => setDialog(null)} onPay={save} />}
+      {dialog === 'pay' && <PayDialog tips={food} giftCards={hasTool(staff, 'gift_cards')} total={totals.total} methods={till.paymentTypes} bank={settings.bank_transfer} customer={customer} pointValue={Number(settings.loyalty_point_value ?? 1)} online={online} busy={saving} error={saleError} onClose={() => setDialog(null)} onPay={save} />}
       {dialog === 'discount' && <DiscountDialog {...{ discount, isFinance, limit, customer }} subtotal={totals.subtotal} onClose={() => setDialog(null)} onSave={(d) => { changed(); setDiscount(d); setDialog(null) }} />}
       {dialog === 'tickets' && <Tickets tenantId={staff.tenant_id} branchId={activeBranchId} onClose={() => setDialog(null)} onView={(id) => { setDialog(null); setOpenReceipt(id) }}
         onAdd={(t) => { if (done) resetOrder(); changed(); setDiscount(null); openTicket(t, t.table_label || `receipt ${t.receipt_no}`); setDialog(null) }} />}
@@ -527,7 +546,7 @@ function DonePanel({ done, hasTables, onNew, onOpen, openDrawer }) {
     <div role="status">
       <h2 className="font-display text-[26px] font-semibold leading-tight mb-1">{done.offline ? 'Saved on this device' : done.added ? 'Added to the ticket' : left > 0 ? (hasTables ? 'Order sent' : 'Saved for later') : 'Sale complete'}</h2>
       <p className="text-[14px] text-[var(--ink-text-muted)] mb-5">
-        {done.offline ? 'It will be sent by itself when the internet returns.' : `Receipt ${r.receipt_no}${r.table_label ? `, ${r.table_label}` : ''}.${waiting ? ' A manager still has to confirm the payment.' : ''}`}
+        {done.offline ? 'It will be sent by itself when the internet returns.' : `Receipt ${r.receipt_no}${r.table_label ? `, ${r.table_label}` : ''}${r.wanted_at ? `, for ${whenText(r.wanted_at)}` : ''}.${waiting ? ' A manager still has to confirm the payment.' : ''}`}
       </p>
       <div className="flex justify-between font-display text-[32px] tracking-[-0.03em] font-semibold mb-1"><span>{done.offline && done.added ? 'Added' : 'Total'}</span><span>{naira(r.total)}</span></div>
       {done.change > 0 && <div className="flex justify-between text-[20px] font-medium text-[var(--success)]"><span>Change to give</span><span>{naira(done.change)}</span></div>}
@@ -545,7 +564,7 @@ function DonePanel({ done, hasTables, onNew, onOpen, openDrawer }) {
 function DiscountDialog({ discount, customer, isFinance, limit, subtotal, onSave, onClose }) {
   const { staff } = useAuth()
   const [type, setType] = useState(discount?.type || 'percent')
-  const [value, setValue] = useState(discount?.code ? '' : discount?.value || '')
+  const [value, setValue] = useState(discount?.code || discount?.member ? '' : discount?.value || '')
   const [code, setCode] = useState(discount?.code || '')
   const { busy, error, save } = useSave()
   const [reason, setReason] = useState(discount?.reason || '')

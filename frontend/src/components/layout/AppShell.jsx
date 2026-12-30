@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { ChevronDown, LogOut, Menu, Users, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { fmtDate } from '@/lib/format'
@@ -13,6 +13,8 @@ import { Logo } from '@/components/ui/Logo'
 import { splitNav } from '@/lib/modules'
 import { deviceMode } from '@/lib/floor'
 import { AlertStack, SoundButton } from '@/components/floor/Alerts'
+import { PageGuard } from '@/components/ErrorBoundary'
+import { PhoneBanner } from '@/components/ThisPhone'
 
 // Reminds the owner before Sellaris stops selling, and says why once it has.
 function PlanNotice({ staff }) {
@@ -83,7 +85,7 @@ export function AppShell() {
   )
 
   return (
-    <div className="min-h-dvh md:flex">
+    <div className="min-h-dvh md:flex side-safe">
       <aside className="no-print sidebar-dark hidden md:flex w-[256px] shrink-0 sticky top-0 h-dvh flex-col p-4">
         <div className="flex items-center justify-between pl-1 mb-6 mt-1"><Logo white className="h-6" />{tools}</div>
         {store}
@@ -91,11 +93,11 @@ export function AppShell() {
         {account}
       </aside>
 
-      <header className="no-print sidebar-dark md:hidden sticky top-0 z-20 h-14 pl-4 pr-2 flex items-center justify-between"><Logo white className="h-6" />{tools}</header>
+      <header className="no-print sidebar-dark md:hidden sticky top-0 z-20 bar-top pl-4 pr-2 flex items-center justify-between"><Logo white className="h-6" />{tools}</header>
       {menu && (
-        <div className="no-print sidebar-dark md:hidden fixed inset-x-0 top-14 bottom-16 z-30 overflow-y-auto p-4">{store}<div className="grid gap-0.5">{links}</div>{account}</div>
+        <div className="no-print sidebar-dark md:hidden fixed inset-x-0 over-bar z-30 overflow-y-auto p-4">{store}<div className="grid gap-0.5">{links}</div>{account}</div>
       )}
-      <div aria-label="Main menu" role="navigation" className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[var(--surface)] border-t border-[var(--line)] flex">
+      <div aria-label="Main menu" role="navigation" className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 bar-bottom bg-[var(--surface)] border-t border-[var(--line)] flex">
         {quick.map(({ to, end, label, short, icon: Icon }) => (
           <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex-1 min-w-0 flex flex-col items-center justify-center gap-1 text-[12.5px] ${isActive && !menu ? 'text-[var(--brand)] font-semibold' : 'text-[var(--ink-text-muted)]'}`}><Icon size={20} strokeWidth={1.9} /><span className="truncate max-w-full px-1">{short || label}</span></NavLink>
         ))}
@@ -103,6 +105,7 @@ export function AppShell() {
       </div>
 
       <div className="flex-1 flex flex-col min-w-0">
+        <PhoneBanner />
         <PlanNotice staff={staff} />
         {!isOnline && (
           <div className="bg-[var(--warning-bg)] text-[var(--warning)] text-[14px] px-4 md:px-8 py-2.5 flex items-center justify-between">
@@ -112,7 +115,7 @@ export function AppShell() {
         )}
         {isOnline && pending > 0 && <div className="bg-[var(--info-bg)] text-[var(--info)] text-[14px] px-4 md:px-8 py-2.5">Sending {pending} offline sale{pending > 1 ? 's' : ''}…</div>}
         {failedCount > 0 && <div className="bg-[var(--danger-bg)] text-[var(--danger)] text-[14px] px-4 md:px-8 py-2.5">{failedCount} offline sale{failedCount > 1 ? 's' : ''} could not be sent yet. We keep trying. Open the till to see why.</div>}
-        <main className="work flex-1 min-w-0"><div className="max-w-[1440px]"><Outlet /></div></main>
+        <main className="work flex-1 min-w-0"><div className="max-w-[1440px]"><PageGuard /></div></main>
         <AlertStack floating />
       </div>
     </div>

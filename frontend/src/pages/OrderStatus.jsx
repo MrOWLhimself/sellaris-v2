@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { rpc } from '@/lib/api'
 import { shopPay } from '@/lib/billing'
 import { naira } from '@/lib/format'
+import { whenText } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { ErrorText, GoodText, Muted, useSave } from '@/components/ui/Kit'
 import { PublicFrame } from '@/pages/PublicMenu'
@@ -33,7 +34,8 @@ export default function OrderStatus() {
     <PublicFrame>
       <Muted>{o.business}, order {o.code}{o.table_label ? `, ${o.table_label}` : ''}</Muted>
       <h1 className="font-display text-[28px] font-medium mt-1">{title}</h1>
-      <p className="text-[14px] mt-1 mb-6" aria-live="polite">{o.status === 'declined' ? o.reason : typeof text === 'string' ? text : text[o.kind]}</p>
+      <p className="text-[14px] mt-1 mb-6" aria-live="polite">{o.status === 'declined' ? o.reason : o.status === 'accepted' && new Date(o.wanted_at) > new Date() ? `It will be ready ${whenText(o.wanted_at)}.` : typeof text === 'string' ? text : text[o.kind]}</p>
+      {o.wanted_at && o.status === 'waiting' && <p className="text-[14.5px] mb-3">You asked for it {whenText(o.wanted_at)}.</p>}{o.allergy && <p className="text-[14.5px] mb-4">Allergies you told them about: <span className="font-semibold">{o.allergy}</span></p>}
       {o.delivery && <p className="mb-5"><Link to={`/track/${o.delivery}`} className="text-[14px] font-semibold text-[var(--brand)]">Follow your delivery</Link></p>}
       {params.get('paid') && <GoodText>Your payment was received.</GoodText>}
       <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)] text-[14px] mb-4">{o.lines.map((l, i) => <li key={i} className="py-2.5 flex justify-between gap-3"><span>{l.qty} × {l.name}{l.modifiers?.length > 0 && <Muted className="block">{l.modifiers.map((m) => m.name).join(', ')}</Muted>}</span>{naira(l.qty * l.price)}</li>)}</ul>

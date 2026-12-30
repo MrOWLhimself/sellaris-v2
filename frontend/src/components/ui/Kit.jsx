@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Label } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
+import { isNetworkError, NO_NET, sayError } from '@/lib/errors'
 
 export function Tabs({ tabs }) {
   const bar = useRef(null)
@@ -28,7 +29,7 @@ export function Tabs({ tabs }) {
 export function Toggle({ checked, onChange, label, disabled }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}
-      className={`w-11 h-6 rounded-full transition-colors relative shrink-0 disabled:opacity-40 ${checked ? 'bg-[var(--brand)]' : 'bg-[var(--ink-text-faint)]'}`}>
+      className={`before:absolute before:-inset-x-1 before:-inset-y-2.5 w-11 h-6 rounded-full transition-colors relative shrink-0 disabled:opacity-40 ${checked ? 'bg-[var(--brand)]' : 'bg-[var(--ink-text-faint)]'}`}>
       <span className={`absolute left-0 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5.5' : 'translate-x-0.5'}`} />
     </button>
   )
@@ -73,7 +74,7 @@ export function Modal({ title, onClose, children, wide }) {
       <div className="p-5 md:p-7">
         <div className="no-print flex items-start justify-between gap-4 mb-4">
           <h2 id={id} className="font-display text-[26px] font-semibold leading-tight">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 -mr-1 rounded-full hover:bg-[var(--surface-2)] text-[var(--ink-text-muted)]">✕</button>
+          <button type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 -mr-2.5 -mt-1.5 shrink-0 rounded-full hover:bg-[var(--surface-2)] text-[var(--ink-text-muted)]">✕</button>
         </div>
         {children}
       </div>
@@ -165,14 +166,19 @@ export function useLoad(fn, deps) {
       const data = await fn()
       if (id === latest.current) setState({ data, error: null, loading: false })
     } catch (e) {
-      if (id === latest.current) setState((s) => ({ data: s.data, error: e.message, loading: false }))
+      if (id === latest.current) setState((s) => ({ data: s.data, error: sayError(e), loading: false }))
     }
   }, deps)
   useEffect(() => { run(); return () => { latest.current++ } }, [run])
+  useEffect(() => {
+    if (state.error !== NO_NET) return
+    window.addEventListener('online', run); return () => window.removeEventListener('online', run)
+  }, [state.error, run])
   return { ...state, reload: run }
 }
 
 // Runs a save, tracks busy and error. Returns true when it worked.
+// A save that takes the key can be sent again safely: the server counts it once. Others say to check first.
 export function useSave() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -180,7 +186,7 @@ export function useSave() {
   const key = useRef(crypto.randomUUID())
   async function save(fn) {
     setBusy(true); setError(null)
-    try { await fn(key.current); key.current = crypto.randomUUID(); return true } catch (e) { setError(e.message); return false } finally { setBusy(false) }
+    try { await fn(key.current); key.current = crypto.randomUUID(); return true } catch (e) { setError(!isNetworkError(e) ? e.message : fn.length ? 'The internet dropped. Try again when it is back. It will not be counted twice.' : 'The internet dropped before Sellaris answered. When it is back, check whether this was saved before you try again.'); return false } finally { setBusy(false) }
   }
   return { busy, error, setError, save }
 }

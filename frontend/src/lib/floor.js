@@ -1,12 +1,13 @@
 import { rpc } from '@/lib/api'
+import { roleCan } from '@/lib/permissions'
 
-const has = (staff, k) => staff?.permissions?.[k] === true
+const has = (staff, k) => roleCan(staff?.permissions, k)
 const boss = (staff) => ['owner', 'administrator'].includes((staff?.roleName || staff?.role || '').toLowerCase())
-// People who only serve, pour or cook get their own screens instead of the full app. Mirrors app_private.floor_only_tenants.
-export const isFloorOnly = (staff) => !!staff && !boss(staff) && ['serve', 'bar', 'kitchen'].some((k) => has(staff, k))
-  && !['sales', 'finance', 'inventory', 'shifts', 'staff', 'payroll', 'settings'].some((k) => has(staff, k))
+// People who only serve, pour, cook or take their own bookings get their own screens instead of the full app. Mirrors app_private.floor_only_tenants.
+export const isFloorOnly = (staff) => !!staff && !boss(staff) && ['serve', 'bar', 'kitchen', 'own_bookings'].some((k) => has(staff, k))
+  && !['sales', 'finance', 'inventory', 'shifts', 'staff', 'payroll', 'settings', 'customers', 'bookings', 'jobs', 'pharmacy'].some((k) => has(staff, k))
 export const servesTables = (staff) => has(staff, 'serve')
-export const floorHome = (staff) => (servesTables(staff) ? '/serve' : '/bar-flow')
+export const floorHome = (staff) => (servesTables(staff) ? '/serve' : has(staff, 'bar') || has(staff, 'kitchen') ? '/bar-flow' : '/my-bookings')
 export const FLOOR_DEFAULTS = { on: false, own_phone: true, shared: true, cash: true, lock_seconds: 60, bar_minutes: 8, kitchen_minutes: 20 }
 
 // ---------- This device ----------
@@ -38,5 +39,5 @@ const FOOD = /food|kitchen|meal|rice|soup|swallow|grill|suya|chop|snack|starter|
 export const guessStation = (name) => (FOOD.test(name || '') ? 'kitchen' : 'bar')
 export const minutesSince = (t, now = Date.now()) => Math.max(0, Math.floor((now - new Date(t)) / 60000))
 export const linesText = (lines) => lines.map((l) => `${Number(l.qty)} × ${l.name}`).join(', ')
-export const METHOD_NAME = { cash: 'Cash', transfer: 'Transfer', card: 'POS machine', pos: 'POS machine', online: 'Paid online', wallet: 'Wallet', loyalty: 'Points', 'gift card': 'Gift card', hotel: 'Hotel room' }
+export const METHOD_NAME = { cash: 'Cash', transfer: 'Transfer', card: 'POS machine', pos: 'POS machine', online: 'Paid online', wallet: 'Wallet', loyalty: 'Points', 'gift card': 'Gift card', hotel: 'Hotel room', exchange: 'Goods exchanged' }
 export const methodName = (m) => METHOD_NAME[m] || m[0].toUpperCase() + m.slice(1)

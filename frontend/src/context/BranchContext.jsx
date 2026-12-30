@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { can } from '@/lib/permissions'
+import { keep, kept } from '@/lib/keep'
 
 // A staff member's `branch_id` on the staff table is their DEFAULT/home
 // branch. Back-office roles (owner, administrator, manager) can switch
@@ -32,18 +33,22 @@ export function BranchProvider({ children }) {
 
     setActiveBranchId(homeBranchId)
 
+    let live = true
+    const show = (branches) => { setAvailableBranches(branches || []); setCanSwitch(backOffice && (branches?.length || 0) > 1) }
+    show(kept(`branches-${tenantId}`))
     async function loadBranches() {
-      const { data: branches } = await supabase
+      const { data: branches, error } = await supabase
         .from('branches')
         .select('id, name, is_warehouse')
         .eq('tenant_id', tenantId)
         .eq('is_warehouse', false)
         .is('archived_at', null)
         .order('name')
-      setAvailableBranches(branches || [])
-      setCanSwitch(backOffice && (branches?.length || 0) > 1)
+      if (!live || error) return // offline: keep the list we had
+      keep(`branches-${tenantId}`, branches); show(branches)
     }
     loadBranches()
+    return () => { live = false }
   // Individual fields, not the staff object: it is rebuilt on every token
   // refresh, which would silently switch the till back to the home branch.
   }, [staffId, tenantId, homeBranchId, backOffice])

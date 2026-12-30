@@ -80,12 +80,13 @@ export function PurchaseForm({ start, onClose, onDone }) {
   const [lines, setLines] = useState(start?.length ? start : [{ ...BLANK_LINE }])
   const [note, setNote] = useState('')
   const { data } = useLoad(async () => {
-    const [suppliers, items, stores] = await Promise.all([
+    const [suppliers, items, stores, units] = await Promise.all([
       get(supabase.from('suppliers').select('id, name').eq('tenant_id', staff.tenant_id).is('archived_at', null).order('name')),
       getAll(() => supabase.from('items').select('id, name, parent_item_id, archived_at').eq('tenant_id', staff.tenant_id).is('archived_at', null).order('name').order('id')),
       get(supabase.from('branches').select('id').eq('tenant_id', staff.tenant_id).eq('is_warehouse', true).is('archived_at', null).limit(1)),
+      getAll(() => supabase.from('item_units').select('id, item_id, name, size').eq('tenant_id', staff.tenant_id).order('size').order('id')),
     ])
-    return { suppliers, items: stockable(items), store: stores[0]?.id || activeBranchId }
+    return { suppliers, units, items: stockable(items), store: stores[0]?.id || activeBranchId }
   }, [staff.tenant_id])
   const direct = can(staff, 'inventory')
   async function submit(e) {
@@ -99,7 +100,7 @@ export function PurchaseForm({ start, onClose, onDone }) {
     <Modal title={direct ? 'New purchase order' : 'Ask to buy stock'} onClose={onClose} wide>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Supplier"><Select value={supplier} onChange={(e) => setSupplier(e.target.value)}><option value="">No supplier selected</option>{data?.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
-        <ItemLines items={data?.items || []} lines={lines} setLines={setLines} cost />
+        <ItemLines items={data?.items || []} units={data?.units} lines={lines} setLines={setLines} />
         <Muted>Leave the cost empty to use what you usually pay.</Muted>
         <Field label="Note"><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={direct ? 'Optional' : 'Why is it needed?'} /></Field>
         <ErrorText>{error}</ErrorText>

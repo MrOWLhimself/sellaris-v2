@@ -26,7 +26,8 @@ function Form({ t, onDone }) {
   const [fee, setFee] = useState(() => { const i = t.items.find((x) => x.id === t.settings?.online_orders?.delivery_item_id); return i ? String(Number(i.price)) : '' })
   const [saved, setSaved] = useState(false)
   const [menu, setMenu] = useState(t.public_menu_enabled)
-  const [f, setF] = useState({ on: false, branch_id: '', pickup: true, delivery: false, delivery_item_id: '', message: '', areas: [], ...t.settings?.online_orders })
+  const [f, setF] = useState({ on: false, branch_id: '', pickup: true, delivery: false, delivery_item_id: '', message: '', areas: [], prep_minutes: 45, ...t.settings?.online_orders, later: { on: false, days: 7, open: '09:00', close: '21:00', ...t.settings?.online_orders?.later } })
+  const setLater = (k, v) => set('later', { ...f.later, [k]: v })
   const set = (k, v) => { setF({ ...f, [k]: v }); setSaved(false) }
   const link = menuLink(t.slug)
   async function submit(e) {
@@ -42,7 +43,7 @@ function Form({ t, onDone }) {
         else item = (await get(supabase.from('items').insert({ tenant_id: staff.tenant_id, name: 'Delivery', price, track_stock: false }).select('id').single())).id
         setF((x) => ({ ...x, delivery_item_id: item, areas }))
       }
-      await updateRow('tenants', staff.tenant_id, { public_menu_enabled: menu }); await patchSettings(staff.tenant_id, { online_orders: { ...f, areas, delivery_item_id: item, on: menu && f.on } })
+      await updateRow('tenants', staff.tenant_id, { public_menu_enabled: menu }); await patchSettings(staff.tenant_id, { online_orders: { ...f, prep_minutes: Math.min(600, Math.max(5, Number(f.prep_minutes) || 45)), later: { ...f.later, days: Math.min(60, Math.max(1, Number(f.later.days) || 7)) }, areas, delivery_item_id: item, on: menu && f.on } })
     })) { setSaved(true); refreshStaff(); onDone() }
   }
   return (
@@ -54,7 +55,9 @@ function Form({ t, onDone }) {
         {menu && f.on && <>
           <ToggleRow title="Pickup" checked={f.pickup} onChange={(v) => set('pickup', v)} />
           <ToggleRow title="Delivery" checked={f.delivery} onChange={(v) => set('delivery', v)} />
+          <ToggleRow title="Orders for later" desc="Customers can choose the day and time they want it." checked={f.later.on} onChange={(v) => setLater('on', v)} />
           <div className="grid gap-4 mt-4">
+            {f.later.on && <div className="grid grid-cols-2 sm:grid-cols-4 gap-3"><Field label="From"><Input type="time" value={f.later.open} onChange={(e) => setLater('open', e.target.value)} required /></Field><Field label="Until"><Input type="time" value={f.later.close} onChange={(e) => setLater('close', e.target.value)} required /></Field><Field label="Days ahead"><Input type="number" min="1" max="60" value={f.later.days} onChange={(e) => setLater('days', e.target.value)} /></Field><Field label="Minutes to prepare"><Input type="number" min="5" max="600" value={f.prep_minutes} onChange={(e) => set('prep_minutes', e.target.value)} /></Field></div>}
             {f.delivery && <Areas list={f.areas || []} onChange={(v) => set('areas', v)} fee={fee} onFee={(v) => { setFee(v); setSaved(false) }} />}
             {availableBranches.length > 1 && <Field label="Store that gets the orders"><Select value={f.branch_id || ''} onChange={(e) => set('branch_id', e.target.value)}><option value="">Main store</option>{availableBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>}
             <Field label="Message at the top of the menu"><Input value={f.message || ''} maxLength={200} onChange={(e) => set('message', e.target.value)} placeholder="e.g. Open 10am to 10pm. Delivery within Lekki only." /></Field>
@@ -66,7 +69,7 @@ function Form({ t, onDone }) {
         <section className="mt-9"><Heading>Your link</Heading>
           <div className="flex flex-wrap items-center gap-5"><QrCode text={link} size={150} label="Code for your menu" />
             <div className="min-w-0 flex-1"><a href={link} target="_blank" rel="noreferrer" className="text-[14.5px] text-[var(--brand)] break-all">{link}</a><Muted className="block mt-1 mb-3">Share it, or print the code for your door and flyers.</Muted>
-              <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => navigator.clipboard.writeText(link)}>Copy link</Button><a className="inline-flex items-center h-8 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-medium" target="_blank" rel="noreferrer" href={whatsappLink(null, `Order from ${staff.businessName}: ${link}`)}>Share on WhatsApp</a></div></div></div>
+              <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => navigator.clipboard.writeText(link)}>Copy link</Button><a className="inline-flex items-center h-10 md:h-8 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-medium" target="_blank" rel="noreferrer" href={whatsappLink(null, `Order from ${staff.businessName}: ${link}`)}>Share on WhatsApp</a></div></div></div>
         </section>)}
     </div>
   )

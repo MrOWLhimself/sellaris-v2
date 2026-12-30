@@ -12,3 +12,22 @@
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Phones zoom in when a text box has small letters, so on phones they are never below 16px. */
+@media (max-width: 767px), (pointer: coarse) {
+  :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [class*="text-[16"], [class*="text-[17"], [class*="text-[18"], [class*="text-[2"], [class*="text-[3"]) { font-size: 16px; }
+}
+
+/* Room for the camera notch and the line at the bottom of newer phones. */
+:root { --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); }
+.side-safe { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.bar-top { height: calc(56px + var(--safe-t)); padding-top: var(--safe-t); }
+.bar-floor { height: calc(64px + var(--safe-t)); padding-top: var(--safe-t); }
+.bar-bottom { height: calc(64px + var(--safe-b)); padding-bottom: var(--safe-b); }
+.over-bar { top: calc(56px + var(--safe-t)); bottom: calc(64px + var(--safe-b)); }
+.pad-b { padding-bottom: var(--safe-b); }
+.lift-5 { bottom: calc(20px + var(--safe-b)); }
+.lift-16 { bottom: calc(64px + var(--safe-b)); }
+.lift-19 { bottom: calc(76px + var(--safe-b)); }
+.lift-20 { bottom: calc(80px + var(--safe-b)); }
+@media (min-width: 768px) { .lift-16 { bottom: 0; } .lift-20 { bottom: 20px; } }

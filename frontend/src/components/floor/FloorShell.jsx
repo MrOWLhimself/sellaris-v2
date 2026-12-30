@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useFloor } from '@/context/FloorContext'
@@ -8,6 +8,9 @@ import { deviceMode, floorHome, servesTables } from '@/lib/floor'
 import { LanguagePicker } from '@/i18n/LanguagePicker'
 import { Bell } from '@/components/layout/Bell'
 import { AlertStack, SoundButton } from '@/components/floor/Alerts'
+import { PageGuard } from '@/components/ErrorBoundary'
+import { PhoneBanner } from '@/components/ThisPhone'
+import { can } from '@/lib/permissions'
 
 export function FloorShell() {
   const { staff, lock, signOut } = useAuth()
@@ -17,7 +20,7 @@ export function FloorShell() {
   const [menu, setMenu] = useState(false)
   const box = useRef(null)
   const shared = deviceMode() === 'shared'
-  const makes = staff.permissions.bar || staff.permissions.kitchen
+  const makes = staff.permissions.bar || staff.permissions.kitchen; const books = can(staff, 'own_bookings')
   useEffect(() => setMenu(false), [pathname])
   useEffect(() => {
     if (!menu) return
@@ -42,8 +45,8 @@ export function FloorShell() {
 
   const row = 'block w-full text-left px-4 py-3.5 text-[15px] hover:bg-[var(--surface-2)]'
   return (
-    <div className="h-dvh flex flex-col bg-[var(--ink)]">
-      <header className="no-print sidebar-dark relative z-30 flex items-center gap-1 pl-4 pr-2 h-16 shrink-0 bg-[radial-gradient(22rem_10rem_at_75%_0%,rgba(16,185,129,0.28)_0%,transparent_75%)]!">
+    <div className="h-dvh flex flex-col bg-[var(--ink)] side-safe">
+      <header className="no-print sidebar-dark relative z-30 flex items-center gap-1 pl-4 pr-2 bar-floor shrink-0 bg-[radial-gradient(22rem_10rem_at_75%_0%,rgba(16,185,129,0.28)_0%,transparent_75%)]!">
         <Link to={floorHome(staff)} className="mr-auto min-w-0"><span className="block font-display text-[19px] font-semibold leading-tight truncate">{staff.name}</span><span className="block text-[13px] text-[var(--ink-text-muted)] truncate">{staff.businessName}</span></Link>
         {on && <SoundButton />}
         <Bell tenantId={staff.tenant_id} />
@@ -53,6 +56,7 @@ export function FloorShell() {
           {menu && (
             <nav className="absolute right-0 top-12 z-40 w-60 bg-[var(--surface)] text-[#17151F] rounded-[var(--radius)] shadow-xl border border-black/10 overflow-hidden [--surface-2:#F5F3FA]">
               {servesTables(staff) && <NavLink to="/serve" className={row}>Tables</NavLink>}
+              {books && <NavLink to="/my-bookings" className={row}>My bookings</NavLink>}
               {makes && <NavLink to="/bar-flow" className={row}>Orders to make</NavLink>}
               <NavLink to="/my-work" className={row}>Clock in, leave and pay</NavLink>
               <NavLink to="/approvals" className={row}>My requests</NavLink>
@@ -63,10 +67,11 @@ export function FloorShell() {
           )}
         </div>
       </header>
-      {!isOnline && <p role="status" className="shrink-0 bg-[var(--warning-bg)] text-[#7A5806] text-[14px] px-4 py-2.5">No internet. {servesTables(staff) ? 'New orders wait on this phone, so tell the kitchen and bar yourself.' : 'New orders will not show until it is back.'}</p>}
+      {!isOnline && <p role="status" className="shrink-0 bg-[var(--warning-bg)] text-[#7A5806] text-[14px] px-4 py-2.5">No internet. {servesTables(staff) ? 'New orders wait on this phone, so tell the kitchen and bar yourself.' : !makes ? 'You see what was here before.' : 'New orders will not show until it is back.'}</p>}
+      <PhoneBanner />
       <AlertStack />
       <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
-        <div className={pathname === '/bar-flow' ? 'p-3 md:p-4' : pathname.startsWith('/serve') ? 'flex-1 flex flex-col' : 'p-4 w-full max-w-[760px] mx-auto'}><Outlet /></div>
+        <div className={pathname === '/bar-flow' ? 'p-3 md:p-4' : pathname.startsWith('/serve') ? 'flex-1 flex flex-col' : 'p-4 w-full max-w-[760px] mx-auto'}><PageGuard /></div>
       </main>
     </div>
   )

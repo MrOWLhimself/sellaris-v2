@@ -46,6 +46,7 @@ export function buildReceiptBytes(r, { businessName, header, footer, openDrawer 
   push(`${new Date(r.opened_at || Date.now()).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}\n`)
   if (r.table_label) push(`${r.table_label}\n`)
   if (r.staff) push(`Served by ${r.staff}\n`)
+  if (r.wanted_at) push(`For ${new Date(r.wanted_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos' })}\n`)
   push(rule)
   for (const l of r.lines) {
     push(pair(`${Number(l.qty)} x ${l.name}`, money(l.qty * l.unit_price)))
@@ -61,6 +62,8 @@ export function buildReceiptBytes(r, { businessName, header, footer, openDrawer 
   push(pair('TOTAL N', money(r.total)))
   raw(ESC, 0x21, 0x00)
   for (const p of (r.payments || []).filter((x) => x.status !== 'rejected')) push(pair(`${p.method}${p.status === 'pending' ? ' (to confirm)' : ''}`, money(p.amount)))
+  const tips = (r.payments || []).filter((x) => x.status !== 'rejected').reduce((s, p) => s + Number(p.tip || 0), 0)
+  if (tips > 0) push(pair('Tip, thank you', money(tips)))
   for (const f of r.refunds || []) push(pair('Refund', `-${money(f.amount)}`))
   push('\n')
   raw(ESC, 0x61, 0x01)
@@ -71,11 +74,12 @@ export function buildReceiptBytes(r, { businessName, header, footer, openDrawer 
 }
 
 // A paper order for the kitchen or bar when the internet is down. No prices.
-export function buildOrderBytes({ label, by, at, lines }) {
+export function buildOrderBytes({ label, by, at, lines, allergy }) {
   const enc = textEncoder(); const out = []
   const push = (s) => out.push(...enc.encode(plain(s)))
   out.push(ESC, 0x40, ESC, 0x61, 0x01, ESC, 0x21, 0x30); push(`${label}\n`)
   out.push(ESC, 0x21, 0x00, ESC, 0x61, 0x00); push(`${new Date(at || Date.now()).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}, ${by}\n${'-'.repeat(WIDTH)}\n`)
+  if (allergy) { out.push(ESC, 0x21, 0x10); push(`*** ALLERGY: ${allergy} ***\n${'-'.repeat(WIDTH)}\n`); out.push(ESC, 0x21, 0x00) }
   for (const l of lines) {
     out.push(ESC, 0x21, 0x10); push(`${Number(l.qty)} x ${l.name}\n`); out.push(ESC, 0x21, 0x00)
     for (const m of l.modifiers || []) push(`   ${m.name}\n`)

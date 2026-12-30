@@ -37,3 +37,5 @@ export const daysBetween = (a, b) => Math.round((new Date(`${b}T12:00:00Z`) - ne
 export const clock12 = (at) => new Date(at).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' }).replace(/ ?([ap])m/i, (_, x) => ` ${x.toLowerCase()}m`)
 export const longDay = (day) => new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 export const dayIn = (at) => new Date(at).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
+// "today at 5:00 pm", "Friday 2 January at 5:00 pm"
+export const whenText = (at) => `${dayIn(at) === today() ? 'today' : dayIn(at) === addDays(today(), 1) ? 'tomorrow' : longDay(dayIn(at))} at ${clock12(at)}`

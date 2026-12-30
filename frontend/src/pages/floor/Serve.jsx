@@ -21,7 +21,7 @@ export const useServe = () => useOutletContext()
 export default function ServeLayout() {
   const { staff } = useAuth()
   const { activeBranchId } = useBranch()
-  const home = useLive(() => (activeBranchId ? rpc('floor_home', { p_tenant_id: staff.tenant_id, p_branch_id: activeBranchId, p_device: deviceKey() }) : null), [staff.tenant_id, activeBranchId])
+  const home = useLive(() => (activeBranchId ? rpc('floor_home', { p_tenant_id: staff.tenant_id, p_branch_id: activeBranchId, p_device: deviceKey() }) : null), [staff.tenant_id, activeBranchId], `serve-${staff.id}-${activeBranchId}`)
   const wide = !isFloorOnly(staff)
   const ready = home.data?.ready.length || 0
   const tab = ({ isActive }) => `relative flex-1 h-16 flex flex-col items-center justify-center gap-1 text-[14px] ${isActive ? 'text-[var(--brand)] font-medium' : 'text-[var(--ink-text-muted)]'}`
@@ -35,7 +35,7 @@ export default function ServeLayout() {
         <Unsent />
         <Outlet context={home} />
       </div>
-      <nav className={`no-print sticky ${wide ? 'bottom-16 md:bottom-0' : 'bottom-0'} z-10 bg-[var(--surface)] border-t border-[var(--line-strong)] flex`}>
+      <nav className={`no-print sticky ${wide ? 'lift-16' : 'bottom-0 pad-b'} z-10 bg-[var(--surface)] border-t border-[var(--line-strong)] flex`}>
         <NavLink to="/serve" end className={tab}><LayoutGrid size={20} />Tables</NavLink>
         <NavLink to="/serve/ready" className={tab}><span className="relative"><BellRing size={20} />{ready > 0 && <span className="absolute -top-2 left-3 min-w-5 h-5 px-1 rounded-full bg-[#F2B632] text-[#2A1D00] text-[13px] font-semibold leading-5 text-center">{ready}</span>}</span>Ready</NavLink>
         <NavLink to="/serve/night" className={tab}><Moon size={20} />My sales</NavLink>
@@ -54,7 +54,7 @@ function Unsent() {
   const look = useCallback(() => getAllQueuedSales().then((all) => setRows(all.filter((s) => s.rpc === 'floor_order' && s.staffId === staff.id))).catch(() => {}), [staff.id])
   useEffect(() => { look(); const t = setInterval(look, 3000); return () => clearInterval(t) }, [look, tick])
   async function send(s) { setBusy(s.localId); if (s.status === 'failed') await retrySale(s.localId); await syncPendingSales(staff.tenant_id, staff.id); await look(); bump(); setBusy(null) }
-  async function print(s) { setError(null); try { await printViaBluetooth(buildOrderBytes({ label: s.payload.table_label || s.label, by: staff.name, at: s.createdAt, lines: s.cartLines })) } catch (e) { if (e.name !== 'NotFoundError') setError(e.message) } }
+  async function print(s) { setError(null); try { await printViaBluetooth(buildOrderBytes({ label: s.payload.table_label || s.label, by: staff.name, at: s.createdAt, lines: s.cartLines, allergy: s.payload.allergy })) } catch (e) { if (e.name !== 'NotFoundError') setError(e.message) } }
   async function drop(s) { if (window.confirm(`Delete this order for ${s.label}? It was never sent.`)) { await removeSale(s.localId); look() } }
   if (!rows.length) return null
   return (
@@ -145,7 +145,7 @@ export function MyNight() {
     <div>
       <h1 className="font-display text-[20px] font-semibold">My sales</h1><p className="text-[14px] text-[var(--ink-text-muted)] mb-3">Since 6 {new Date().getHours() < 6 ? 'yesterday' : 'this'} morning</p><ErrorText>{error}</ErrorText>
       {!me ? <p className="text-[15px] text-[var(--ink-text-muted)]">No sales yet.</p> : <>
-        <dl className="ticket bg-white rounded-t-[10px] px-5 pt-2 pb-7"><Line strong label={`${me.bills} bill${me.bills === 1 ? '' : 's'}`} value={naira(me.sales)} /><Line label="Paid and confirmed" value={naira(me.confirmed)} />{Object.entries(me.ways).map(([m, v]) => <div key={m} className="flex justify-between py-1.5 pl-4 text-[14px] text-[var(--ink-text-muted)]"><dt>{methodName(m)}</dt><dd>{naira(v)}</dd></div>)}<Line label="Waiting to be confirmed" value={naira(me.waiting)} /><Line label="Not paid yet" value={naira(me.unpaid)} /></dl>
+        <dl className="ticket bg-white rounded-t-[10px] px-5 pt-2 pb-7"><Line strong label={`${me.bills} bill${me.bills === 1 ? '' : 's'}`} value={naira(me.sales)} /><Line label="Paid and confirmed" value={naira(me.confirmed)} />{Object.entries(me.ways).map(([m, v]) => <div key={m} className="flex justify-between py-1.5 pl-4 text-[14px] text-[var(--ink-text-muted)]"><dt>{methodName(m)}</dt><dd>{naira(v)}</dd></div>)}<Line label="Waiting to be confirmed" value={naira(me.waiting)} /><Line label="Not paid yet" value={naira(me.unpaid)} />{Number(me.tips) > 0 && <Line label="Tips for you" value={naira(me.tips)} />}</dl>
         {Number(me.cash) > 0 && <p className="mt-4 p-4 rounded-[var(--radius)] bg-[var(--danger-bg)] text-[16px]">Hand {naira(me.cash)} cash to the cashier.</p>}
         {me.open.length > 0 && <p className="mt-4 text-[14px] text-[var(--ink-text-muted)]">Still open: {me.open.map((o) => `${o.label} ${naira(o.left)}`).join(', ')}</p>}
       </>}

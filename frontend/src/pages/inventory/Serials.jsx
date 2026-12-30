@@ -57,7 +57,7 @@ function One({ s, onClose, reload }) {
       <div className="text-[14.5px] grid gap-1 mb-5"><span className="font-medium">{s.item}</span>
         {s.sold_at ? <span>Sold {fmtDate(s.sold_at)}{s.customer ? ` to ${s.customer}` : ''}</span> : <span>At {s.branch || 'no store'}</span>}<span className="mt-1"><Warranty s={s} /></span></div>
       <div className="flex flex-wrap gap-2 mb-5">{s.order_id && <Button size="sm" onClick={() => setReceipt(true)}>Receipt {s.receipt_no}</Button>}
-        {s.phone && <a className="inline-flex items-center h-9 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-semibold" target="_blank" rel="noreferrer" href={whatsappLink(s.phone, `Hello ${s.customer}, about your ${s.item} from ${staff.businessName}: `)}>WhatsApp</a>}
+        {s.phone && <a className="inline-flex items-center h-10 md:h-9 px-3 rounded-[var(--radius)] border border-[var(--line-strong)] text-[14px] font-semibold" target="_blank" rel="noreferrer" href={whatsappLink(s.phone, `Hello ${s.customer}, about your ${s.item} from ${staff.businessName}: `)}>WhatsApp</a>}
         {can(staff, 'inventory') && s.status === 'sold' && <Button size="sm" disabled={busy} onClick={() => run(() => rpc('set_serial', { p_id: s.id, p_status: 'returned' }))}>Customer returned it</Button>}
         {can(staff, 'inventory') && ['returned', 'removed'].includes(s.status) && <Button size="sm" disabled={busy} onClick={() => run(() => rpc('set_serial', { p_id: s.id, p_status: 'in_stock' }))}>Back in stock</Button>}
         {can(staff, 'inventory') && s.status === 'in_stock' && <Button size="sm" disabled={busy} onClick={() => run(() => rpc('set_serial', { p_id: s.id, p_status: 'removed' }))}>Remove</Button>}</div>

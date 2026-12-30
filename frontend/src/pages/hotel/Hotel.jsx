@@ -23,7 +23,7 @@ export default function Hotel() {
   const [open, setOpen] = useState(null)
   const [booking, setBooking] = useState(null)
   const [said, setSaid] = useState(null)
-  const { data: d, error, loading, reload } = useLoad(() => rpc('hotel_page', { p_tenant_id: staff.tenant_id }), [staff.tenant_id])
+  const { data: d, error, loading, reload } = useLoad(async () => { const x = await rpc('hotel_page', { p_tenant_id: staff.tenant_id }); return { ...x, stays: x.stays || [], setup: x.setup || {} } }, [staff.tenant_id])
   if (loading && !d) return <Loading />
   if (!d) return <ErrorText>{error}</ErrorText>
   const on = d.link?.status === 'on'
@@ -32,13 +32,13 @@ export default function Hotel() {
   const now = d.stays.find((s) => s.id === open)
   return (
     <div>
-      <Stage title={d.link?.name || 'Hotel'} action={on && <><a className={`${linkButton} h-11!`} href={d.desk} target="_blank" rel="noreferrer">Open front desk</a>{can(staff, 'sales') && <Button variant="primary" onClick={() => { setSaid(null); setBooking({}) }}>New booking</Button>}</>}
+      <Stage title={d.link?.name || 'Hotel'} action={on && <><a className={`${linkButton} h-11!`} href={d.desk} target="_blank" rel="noreferrer">Open front desk</a>{can(staff, 'bookings') && <Button variant="primary" onClick={() => { setSaid(null); setBooking({}) }}>New booking</Button>}</>}
         tabs={<div className="flex flex-wrap gap-2">{tabs.map(([k, l]) => <Button key={k} aria-pressed={tab === k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => { setSaid(null); setQ(k === 'now' ? {} : { tab: k }) }}>{l}</Button>)}</div>} />
       <ErrorText>{error}</ErrorText><GoodText>{said}</GoodText>
       {!on && <Panel className="p-5 mb-5 text-[14.5px]">The hotel is not connected now. These are your past records.</Panel>}
       {on && d.link.error && <Panel className="p-5 mb-5 text-[14.5px]"><span className="font-semibold">HotelPass is not answering.</span> Since {fmtTime(d.link.error_since)}. {d.link.waiting > 0 ? `${d.link.waiting === 1 ? '1 room charge is' : `${d.link.waiting} room charges are`} waiting to reach the front desk. Tell reception about ${d.link.waiting === 1 ? 'it' : 'them'} until it is back.` : 'New bookings and payments will show here when it is back.'} We keep trying, and nothing is lost.</Panel>}
       {tab === 'now' ? <Now d={d} onOpen={setOpen} /> : tab === 'list' ? <List d={d} onOpen={setOpen} /> : tab === 'rooms' ? <Rooms d={d} reload={reload} /> : <Money d={d} onOpen={setOpen} />}
-      {booking && <Book types={d.setup.types} onClose={() => setBooking(null)} onDone={(ref) => { setBooking(null); setSaid(`Booked. The front desk has it now, as ${ref}.`); reload() }} />}
+      {booking && <Book types={d.setup.types || []} onClose={() => setBooking(null)} onDone={(ref) => { setBooking(null); setSaid(`Booked. The front desk has it now, as ${ref}.`); reload() }} />}
       {now && <Stay s={now} on={on} reload={reload} onClose={() => setOpen(null)} />}
     </div>
   )

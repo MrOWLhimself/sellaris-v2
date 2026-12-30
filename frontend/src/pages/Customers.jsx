@@ -6,6 +6,8 @@ import { get, getAll, rpc, updateRow } from '@/lib/api'
 import { can } from '@/lib/permissions'
 import { hasTool } from '@/lib/tools'
 import { fmtDate, naira, whatsappLink } from '@/lib/format'
+import { AllergyField } from '@/components/OrderNotes'
+import { PackagesOf } from '@/pages/customers/Packages'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
 import { PayLink } from '@/components/PayLink'
@@ -21,7 +23,7 @@ export default function Customers() {
   const [archived, setArchived] = useState(false)
   const [editing, setEditing] = useState(null)
   const { data, error, loading, reload } = useLoad(() => getAll(() => {
-    const q = supabase.from('customers').select('id, name, phone, email, loyalty_points, archived_at, birthday, no_promos').eq('tenant_id', staff.tenant_id)
+    const q = supabase.from('customers').select('id, name, phone, email, loyalty_points, archived_at, birthday, no_promos, allergy').eq('tenant_id', staff.tenant_id)
     return (archived ? q.not('archived_at', 'is', null) : q.is('archived_at', null)).order('name').order('id')
   }), [staff.tenant_id, archived])
   const q = search.trim().toLowerCase()
@@ -48,7 +50,7 @@ export default function Customers() {
 function CustomerForm({ customer, onClose, onDone }) {
   const { staff } = useAuth()
   const { busy, error, save } = useSave()
-  const [f, setF] = useState({ name: customer.name || '', phone: customer.phone || '', email: customer.email || '', month: customer.birthday?.slice(0, 2) || '', day: customer.birthday?.slice(3) || '', no_promos: !!customer.no_promos })
+  const [f, setF] = useState({ name: customer.name || '', phone: customer.phone || '', email: customer.email || '', month: customer.birthday?.slice(0, 2) || '', day: customer.birthday?.slice(3) || '', no_promos: !!customer.no_promos, allergy: customer.allergy || '' })
   const [openId, setOpenId] = useState(null)
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const { data: orders } = useLoad(async () => (customer.id
@@ -56,7 +58,7 @@ function CustomerForm({ customer, onClose, onDone }) {
   const { data: offers } = useLoad(() => (customer.id ? rpc('customer_offers', { p_customer_id: customer.id }) : []), [customer.id])
   async function submit(e) {
     e.preventDefault()
-    const row = { name: f.name.trim(), phone: f.phone.trim() || null, email: f.email.trim() || null, birthday: f.month && f.day ? `${f.month}-${f.day}` : null, no_promos: f.no_promos }
+    const row = { name: f.name.trim(), phone: f.phone.trim() || null, email: f.email.trim() || null, birthday: f.month && f.day ? `${f.month}-${f.day}` : null, no_promos: f.no_promos, allergy: f.allergy.trim() || null }
     if (await save(async () => {
       if (row.phone) {
         const same = await get(supabase.from('customers').select('id, name').eq('tenant_id', staff.tenant_id).eq('phone', row.phone).is('archived_at', null).limit(2))
@@ -78,6 +80,7 @@ function CustomerForm({ customer, onClose, onDone }) {
           <Field label="Birthday month"><Select value={f.month} onChange={(e) => setF({ ...f, month: e.target.value, day: e.target.value ? f.day || '01' : '' })}><option value="">Not known</option>{MONTHS.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}</Select></Field>
           <Field label="Day"><Select value={f.day} disabled={!f.month} onChange={on('day')}>{!f.month && <option value="">—</option>}{f.month && Array.from({ length: new Date(2024, Number(f.month), 0).getDate() }, (_, i) => <option key={i} value={String(i + 1).padStart(2, '0')}>{i + 1}</option>)}</Select></Field>
         </div>
+        {(hasTool(staff, 'bar_flow') || hasTool(staff, 'appointments') || hasTool(staff, 'pharmacy') || f.allergy) && <AllergyField value={f.allergy} onChange={(v) => setF({ ...f, allergy: v })} />}
         {customer.id && <label className="text-[14px] flex gap-2 items-center"><input type="checkbox" checked={f.no_promos} onChange={(e) => setF({ ...f, no_promos: e.target.checked })} className="w-4 h-4 accent-[var(--brand)]" />Do not send them offers</label>}
         {offers?.length > 0 && <p className="text-[14.5px] p-3 rounded-[var(--radius)] bg-[var(--surface-3)]">Theirs to use: {offers.map((o) => `${o.code}, ${off(o)}${o.ends_on ? ` until ${fmtDate(o.ends_on)}` : ''}`).join('; ')}</p>}
         <ErrorText>{error}</ErrorText>
@@ -90,6 +93,7 @@ function CustomerForm({ customer, onClose, onDone }) {
             {(customer.archived_at || can(staff, 'finance') || can(staff, 'settings')) && <button onClick={archive} disabled={busy} className={customer.archived_at ? 'text-[var(--brand)]' : 'text-[var(--danger)]'}>{customer.archived_at ? 'Bring back' : 'Remove customer'}</button>}
           </div>
           {hasTool(staff, 'wholesale') && can(staff, 'finance') && <Terms customer={customer} />}
+          {hasTool(staff, 'appointments') && <PackagesOf customer={customer} />}
           <Wallet customer={customer} />
           <Heading>Recent purchases</Heading>
           {!orders?.length ? <Muted>Nothing bought yet.</Muted> : (

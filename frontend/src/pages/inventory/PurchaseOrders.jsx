@@ -29,7 +29,7 @@ export default function PurchaseOrders() {
         supabase.from('branches').select('id, is_warehouse').eq('tenant_id', staff.tenant_id).is('archived_at', null),
         supabase
           .from('purchase_orders')
-          .select('id, status, created_at, suppliers(name), purchase_order_items(id, item_id, qty_ordered, unit_cost, items(name, track_expiry))')
+          .select('id, status, created_at, suppliers(name), purchase_order_items(id, item_id, qty_ordered, unit_cost, unit_name, unit_size, items(name, track_expiry))')
           .eq('tenant_id', staff.tenant_id)
           .order('created_at', { ascending: false }),
       ])
@@ -74,7 +74,7 @@ export default function PurchaseOrders() {
                   </div>
                 </div>
                 <div className="text-[13px] text-[var(--ink-text-muted)] mb-2">
-                  {po.purchase_order_items.map((li) => `${li.items?.name} ×${li.qty_ordered}`).join(', ')}
+                  {po.purchase_order_items.map((li) => `${Number(li.qty_ordered)} × ${li.items?.name}${li.unit_name ? ` (${li.unit_name.toLowerCase()} of ${Number(li.unit_size)})` : ''}`).join(', ')}
                 </div>
                 {po.status !== 'received' && (
                   <Button
@@ -95,7 +95,7 @@ export default function PurchaseOrders() {
 // What arrived is often not what was ordered, so both numbers can be changed.
 function ReceiveForm({ po, branchId, onClose, onDone }) {
   const { busy, error, save } = useSave()
-  const [lines, setLines] = useState(po.purchase_order_items.map((l) => ({ id: l.id, name: l.items?.name, qty: l.qty_ordered, cost: l.unit_cost, expires: !!l.items?.track_expiry, date: '', batch: '' })))
+  const [lines, setLines] = useState(po.purchase_order_items.map((l) => ({ id: l.id, name: l.items?.name, qty: l.qty_ordered, cost: l.unit_cost, unit: l.unit_name, size: Number(l.unit_size), expires: !!l.items?.track_expiry, date: '', batch: '' })))
   const set = (i, patch) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)))
   async function submit(e) {
     e.preventDefault()
@@ -105,9 +105,9 @@ function ReceiveForm({ po, branchId, onClose, onDone }) {
     <Modal title="What arrived?" onClose={onClose}>
       <form onSubmit={submit}>
         <p className="text-[14px] text-[var(--ink-text-muted)] mb-4">Change anything that differs from the order. The stock goes into your warehouse, and the bill appears in Finance.</p>
-        <div className="grid grid-cols-[1fr_80px_110px] gap-2 items-center text-[14px]">
+        <div className="grid grid-cols-[1fr_72px_116px] gap-2 items-center text-[14px]">
           <Muted>Item</Muted><Muted>Quantity</Muted><Muted>Cost each</Muted>
-          {lines.map((l, i) => <Fragment key={l.id}><span>{l.name}</span>
+          {lines.map((l, i) => <Fragment key={l.id}><span>{l.name}{l.unit && <Muted className="block">{l.unit} of {l.size}{Number(l.qty) > 0 && `, ${Math.round(l.qty * l.size * 100) / 100} pieces`}</Muted>}</span>
             <Input type="number" min="0" step="any" aria-label={`${l.name} quantity`} value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} />
             <Input type="number" min="0" step="any" aria-label={`${l.name} cost`} value={l.cost} onChange={(e) => set(i, { cost: e.target.value })} />
             {l.expires && Number(l.qty) > 0 && <div className="col-span-3 grid grid-cols-2 gap-2 pb-2"><label><Muted className="block mb-1">Expires on</Muted><Input type="date" aria-label={`${l.name} expiry date`} value={l.date} onChange={(e) => set(i, { date: e.target.value })} required /></label><label><Muted className="block mb-1">Batch number</Muted><Input aria-label={`${l.name} batch number`} value={l.batch} maxLength={60} placeholder="Optional" onChange={(e) => set(i, { batch: e.target.value })} /></label></div>}</Fragment>)}

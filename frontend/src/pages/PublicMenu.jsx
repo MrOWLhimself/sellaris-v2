@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { rpc } from '@/lib/api'
 import { naira } from '@/lib/format'
+import { AllergyField, LaterPicker } from '@/components/OrderNotes'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
 import { GuideTable } from '@/components/ItemExtras'
@@ -126,7 +127,7 @@ function Checkout({ shop, slug, table, basket, setCart, sum, onClose }) {
   const { busy, error, save } = useSave()
   const [key] = useState(() => crypto.randomUUID())
   const kinds = table ? ['table'] : [...(shop.pickup ? ['pickup'] : []), ...(shop.delivery ? ['delivery'] : [])]
-  const [f, setF] = useState(() => ({ name: '', phone: '', address: '', ...readSaved('sellaris-me'), note: '', kind: kinds[0], area: '' }))
+  const [f, setF] = useState(() => ({ name: '', phone: '', address: '', allergy: '', ...readSaved('sellaris-me'), wanted: '', note: '', kind: kinds[0], area: '' }))
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const areas = f.kind === 'delivery' ? shop.areas || [] : []
   const fee = f.kind !== 'delivery' ? 0 : Number(areas.length ? areas.find((a) => a.id === f.area)?.fee || 0 : shop.delivery_fee || 0)
@@ -137,8 +138,8 @@ function Checkout({ shop, slug, table, basket, setCart, sum, onClose }) {
   const setQty = (i, q) => { const next = q < 1 ? basket.filter((_, j) => j !== i) : basket.map((c, j) => (j === i ? { ...c, qty: q } : c)); setCart(next); if (!next.length) onClose() }
   async function submit(e) {
     e.preventDefault()
-    if (await save(() => rpc('place_online_order', { p_slug: slug, p_key: key, p_order: { kind: f.kind, name: f.name, phone: f.phone, address: f.address, area: f.area || null, table_label: table, note: f.note, code: offer?.code || null, items: basket.map(({ item_id, unit_id, qty, options, note }) => ({ item_id, unit_id: unit_id || null, qty, options, note })) } }))) {
-      keep('sellaris-me', { name: f.name, phone: f.phone, address: f.address }); setCart([]); navigate(`/order/${key}`)
+    if (await save(() => rpc('place_online_order', { p_slug: slug, p_key: key, p_order: { kind: f.kind, name: f.name, phone: f.phone, address: f.address, area: f.area || null, table_label: table, note: f.note, allergy: shop.food ? f.allergy.trim() || null : null, wanted_at: !table && f.wanted ? f.wanted : null, code: offer?.code || null, items: basket.map(({ item_id, unit_id, qty, options, note }) => ({ item_id, unit_id: unit_id || null, qty, options, note })) } }))) {
+      keep('sellaris-me', { name: f.name, phone: f.phone, address: f.address, allergy: f.allergy }); setCart([]); navigate(`/order/${key}`)
     }
   }
   return (
@@ -151,6 +152,8 @@ function Checkout({ shop, slug, table, basket, setCart, sum, onClose }) {
         <Field label={f.kind === 'table' ? 'Phone number, if you like' : 'Phone number'}><Input type="tel" value={f.phone} onChange={on('phone')} autoComplete="tel" required={f.kind !== 'table'} placeholder="0803 000 0000" /></Field>
         {areas.length > 0 && <Field label="Your area"><Select value={f.area} onChange={on('area')} required><option value="">Choose…</option>{areas.map((a) => <option key={a.id} value={a.id}>{a.name}, {Number(a.fee) > 0 ? naira(a.fee) : 'free'}</option>)}</Select></Field>}
         {f.kind === 'delivery' && <Field label="Delivery address"><Input value={f.address} onChange={on('address')} autoComplete="street-address" minLength={5} maxLength={300} required /></Field>}
+        {shop.later && f.kind !== 'table' && <LaterPicker later={shop.later} value={f.wanted} onChange={(v) => setF({ ...f, wanted: v })} />}
+        {shop.food && <AllergyField label="Any allergies?" value={f.allergy} onChange={(v) => setF({ ...f, allergy: v })} placeholder="Leave empty if none" />}
         <Field label="Anything else?"><Input value={f.note} onChange={on('note')} maxLength={300} placeholder="Optional" /></Field>
         {shop.codes && <div><div className="flex items-end gap-2"><Field label="Offer code" className="flex-1"><Input value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setOffer(null) }} placeholder="If you have one" autoComplete="off" /></Field><Button type="button" className="h-11" disabled={check.busy || !code.trim()} onClick={applyCode}>{offer ? 'Added' : 'Use code'}</Button></div><div className="mt-1.5"><ErrorText>{check.error}</ErrorText></div></div>}
         <ErrorText>{error}</ErrorText>

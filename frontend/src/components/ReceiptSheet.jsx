@@ -9,6 +9,9 @@ import { MedicineLabels } from '@/components/MedicineLabels'
 import { PartsList, PlanForm } from '@/pages/tools/Instalments'
 import { SerialLine } from '@/components/SerialLine'
 import { DoneBy, RoomPicker } from '@/components/LineExtras'
+import { AllergyNote, ForLater, TipField, takesTip } from '@/components/OrderNotes'
+import { ExchangeForm } from '@/components/ExchangeForm'
+import { methodName } from '@/lib/floor'
 import { PayLink } from '@/components/PayLink'
 import { ConfirmButtons } from '@/components/floor/Alerts'
 import { rpc, get, getSettings } from '@/lib/api'
@@ -42,17 +45,18 @@ export function PrintButtons({ receipt, openDrawer }) {
   return (
     <div>
       <ErrorText>{error}</ErrorText>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-[1.35fr_1fr_1fr] gap-2">
         <Button size="sm" className="px-1.5 whitespace-nowrap" disabled={busy} onClick={() => print('bluetooth')}>{busy === 'bluetooth' ? 'Printing…' : 'Print, Bluetooth'}</Button>
         <Button size="sm" className="px-1.5 whitespace-nowrap" disabled={busy} onClick={() => print('serial')}>{busy === 'serial' ? 'Printing…' : 'Print, cable'}</Button>
-        <a className="inline-flex items-center justify-center h-8 rounded-[var(--radius)] border border-[var(--line-strong)] text-[13px] font-medium hover:bg-[var(--surface-2)]"
+        <a className="inline-flex items-center justify-center h-10 md:h-8 rounded-[var(--radius)] border border-[var(--line-strong)] text-[13px] font-medium hover:bg-[var(--surface-2)]"
           href={whatsappLink(receipt.customer?.phone, receiptText(receipt, staff.businessName))} target="_blank" rel="noreferrer">WhatsApp</a>
       </div>
     </div>
   )
 }
 
-export function ReceiptSheet({ orderId, onClose, onChanged }) {
+export function ReceiptSheet({ orderId: first, onClose, onChanged }) {
+  const [orderId, setOrderId] = useState(first) // an exchange moves on to the new receipt
   const { staff } = useAuth()
   const isFinance = can(staff, 'finance')
   const [r, setR] = useState(null)
@@ -60,6 +64,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
   const [bank, setBank] = useState(null)
   const [wallet, setWallet] = useState(0)
   const [online, setOnline] = useState(false)
+  const [packs, setPacks] = useState([])
   const [action, setAction] = useState(null)
   const [done, setDone] = useState(null)
   const { busy, error, setError, save } = useSave()
@@ -73,7 +78,8 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
   }, [orderId])
 
   async function run(fn, message) {
-    const ok = await save(async (key) => { await fn(key); const next = await refresh(); onChanged?.(next) })
+    const work = async (key) => { await fn(key); const next = await refresh(); onChanged?.(next) }
+    const ok = await save(fn.length ? (key) => work(key) : () => work()) // only a keyed action may be sent again
     if (ok) { setAction(null); setDone(message) }
     return ok
   }
@@ -92,6 +98,8 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
 
   const customerId = r?.customer?.id
   useEffect(() => { if (customerId) rpc('wallet_info', { p_customer_id: customerId }).then((w) => setWallet(Number(w.balance))).catch(() => {}) }, [customerId, r])
+  const salon = hasTool(staff, 'appointments')
+  useEffect(() => { if (customerId && salon) rpc('package_info', { p_customer_id: customerId }).then((d) => setPacks(d.filter((p) => p.state === 'active'))).catch(() => {}) }, [customerId, salon, r])
 
   if (!r) return <Modal title="Receipt" onClose={onClose}><ErrorText>{error}</ErrorText>{!error && <Muted>Loading…</Muted>}</Modal>
 
@@ -103,6 +111,9 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
   const left = r.total - live.reduce((s, p) => s + Number(p.amount), 0)
   const payWith = [...methods, ...(wallet > 0 ? ['wallet'] : []), ...(hasTool(staff, 'gift_cards') ? ['gift card'] : [])]; const refundWith = customerId ? [...methods, 'wallet'] : methods
   const medicines = hasTool(staff, 'pharmacy') ? r.lines.filter((l) => l.directions || l.reg_no) : []
+  const covers = (l) => (open && !l.covered ? packs.find((p) => p.kind === 'visits' && [l.item_id, l.parent_id].includes(p.item_id) && Number(p.left) >= Number(l.qty)) : null)
+  const member = open && !(r.discount > 0) && packs.find((p) => p.kind === 'member')
+  const freed = open && left <= 0 && r.total <= 0 && r.lines.some((l) => l.covered)
   const [label, tone] = STATUS[r.status] || [r.status, 'neutral']
 
   return (
@@ -116,12 +127,15 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
         <Badge tone={tone}>{label}</Badge>
       </div>
 
+      <ForLater at={r.wanted_at} className="mb-2" />{r.allergy && <AllergyNote text={r.allergy} className="mb-3" />}
       <ul className="border-y border-[var(--line)] divide-y divide-[var(--line)] mb-3">
         {r.lines.map((l) => (
           <li key={l.id} className="py-2 flex justify-between gap-3 text-[13px]">
             <span>{Number(l.qty)} × {l.name}
               {l.modifiers.length > 0 && <Muted className="block">{l.modifiers.map((m) => m.name).join(', ')}</Muted>}
               {l.note && <Muted className="block">“{l.note}”</Muted>}
+              {l.covered && <Muted className="block">Paid with their {l.covered}{open && <button type="button" disabled={busy} className="ml-2 text-[var(--brand)]" onClick={() => run(() => rpc('unuse_package', { p_line_id: l.id }), 'Back to the usual price.')}>Undo</button>}</Muted>}
+              {covers(l) && can(staff, 'sales') && <button type="button" disabled={busy} className="block min-h-9 text-left text-[14px] font-semibold text-[var(--brand)]" onClick={() => run(() => rpc('use_package', { p_line_id: l.id, p_id: covers(l).id }), 'Taken from their package.')}>Use {covers(l).name}, {Number(covers(l).left)} left</button>}
               {l.returned > 0 && <Muted className="block">{Number(l.returned)} returned</Muted>}
               {l.service && !['voided', 'merged'].includes(r.status) && can(staff, 'sales') && hasTool(staff, 'appointments') && <DoneBy line={l} onSaved={(n) => { setR(n); onChanged?.(n) }} />}
               {l.track_serials && !['voided', 'merged'].includes(r.status) && <SerialLine line={l} canAdd={can(staff, 'sales')} onSaved={(n) => { setR(n); onChanged?.(n) }} />}
@@ -137,7 +151,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
 
       {r.payments.map((p) => (
         <div key={p.id} className="flex justify-between items-center gap-2 text-[13px] mt-2">
-          <span className="capitalize">{p.method === 'loyalty' ? 'Points' : p.method === 'hotel' ? 'Hotel desk' : p.method}, {naira(p.amount)}{p.at_table && <Muted className="block normal-case">Taken at the table by {p.by}</Muted>}{p.reference && !p.reference.startsWith('pay_') && <Muted className="block normal-case">Reference {p.reference}</Muted>}</span>
+          <span>{p.method === 'hotel' ? 'Hotel desk' : methodName(p.method)}, {naira(p.amount)}{Number(p.tip) > 0 && `, and ${naira(p.tip)} tip`}{p.at_table && <Muted className="block normal-case">Taken at the table by {p.by}</Muted>}{p.reference && !p.reference.startsWith('pay_') && <Muted className="block normal-case">{p.method === 'exchange' ? 'From' : 'Reference'} {p.method === 'exchange' ? p.reference.toLowerCase() : p.reference}</Muted>}</span>
           {p.status === 'pending' && p.at_table ? <ConfirmButtons size="sm" payment={p} onError={setError} onDone={(ok) => run(async () => {}, ok ? 'Money received.' : 'Not received. The table is owing again.')} /> : p.status === 'pending' && isFinance ? (
             <span className="flex gap-1.5">
               <Button size="sm" variant="primary" disabled={busy} onClick={() => decide(p, 'confirmed')}>Confirm</Button>
@@ -146,7 +160,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
           ) : <Badge tone={p.status === 'confirmed' ? 'success' : p.status === 'pending' ? 'warning' : 'danger'}>{p.status === 'pending' ? 'Waiting for manager' : p.status}</Badge>}
         </div>
       ))}
-      {r.refunds.map((f, i) => <Sum key={i} label={`Refund, ${f.method}${f.reason ? `, ${f.reason}` : ''}`} value={-f.amount} />)}
+      {r.refunds.map((f, i) => <Sum key={i} label={`${f.method === 'exchange' ? 'Exchanged for other goods' : `Refund, ${f.method}`}${f.reason ? `, ${f.reason}` : ''}`} value={-f.amount} />)}
 
       {onRoom && left > 0 && <p className="text-[14.5px] mt-3">The guest pays this at the front desk.</p>}
       {r.prescription && <p className="text-[14px] mt-3">Prescription {r.prescription.number} for {r.prescription.patient}, from {r.prescription.prescriber}.</p>}
@@ -157,6 +171,8 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
         <>
           <PrintButtons receipt={r} />
           <div className="flex flex-wrap gap-2 mt-3">
+            {freed && <Button size="sm" variant="primary" disabled={busy} onClick={() => run(() => rpc('finish_free', { p_order_id: r.id }), 'Finished. Nothing was left to pay.')}>Finish, nothing to pay</Button>}
+            {member && <Button size="sm" disabled={busy} onClick={() => run(() => rpc('use_membership', { p_order_id: r.id, p_id: member.id }), `${member.name} price given.`)}>Give {member.name} price, {Number(member.percent_off)}% off</Button>}
             {owing && !onRoom && left > 0 && <Button size="sm" variant="primary" onClick={() => setAction('pay')}>Take payment</Button>}
             {owing && !onRoom && left > 0 && online && <Button size="sm" onClick={() => setAction('link')}>Pay by QR or link</Button>}
             {open && <Button size="sm" onClick={() => setAction('discount')}>Discount</Button>}
@@ -166,6 +182,7 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
             {open && isFinance && left > 0 && hasTool(staff, 'instalments') && <Button size="sm" onClick={() => setAction('parts')}>Pay in parts</Button>}
             {medicines.length > 0 && !['voided', 'merged'].includes(r.status) && <Button size="sm" onClick={() => setAction('labels')}>Medicine labels</Button>}
             {owing && live.length === 0 && <Button size="sm" onClick={() => setAction('void')}>{isFinance ? 'Void' : 'Ask to void'}</Button>}
+            {r.status === 'settled' && !hasTool(staff, 'bar_flow') && can(staff, 'sales') && r.lines.some((l) => l.qty > l.returned) && <Button size="sm" onClick={() => setAction('exchange')}>Exchange</Button>}
             {r.status === 'settled' && <Button size="sm" onClick={() => setAction('refund')}>{isFinance ? 'Refund' : 'Ask to refund'}</Button>}
             {open && (hasTool(staff, 'rooms') || hasTool(staff, 'hotelpass')) && can(staff, 'sales') && !r.table_label?.startsWith('Room ') && <Button size="sm" onClick={() => setAction('room')}>Put on a room</Button>}
             {hasTool(staff, 'deliveries') && can(staff, 'sales') && !['voided', 'merged'].includes(r.status) && <Button size="sm" onClick={() => setAction('deliver')}>Send for delivery</Button>}
@@ -174,13 +191,19 @@ export function ReceiptSheet({ orderId, onClose, onChanged }) {
       )}
       {action === 'parts' && <PlanForm {...{ r, left, busy, methods }} onCancel={() => setAction(null)} onSave={(customer, p) => run((p_key) => rpc('start_plan', { p_order_id: r.id, p_customer_id: customer, p, p_key }), 'The plan has started. You can follow it under Paying in parts.')} />}
       {action === 'labels' && <MedicineLabels lines={medicines} patient={r.prescription?.patient || r.customer?.name} prescriber={r.prescription?.prescriber} date={r.opened_at} onClose={() => setAction(null)} />}
-      {action === 'pay' && <PayForm {...{ methods: payWith, left, busy, bank, wallet }} onCancel={() => setAction(null)} onSave={(m, a, ref) => run((p_key) => rpc('take_payment', { p_order_id: r.id, p_method: m, p_amount: a, p_reference: ref || null, p_key }), 'Payment recorded.')} />}
+      {action === 'pay' && <PayForm {...{ methods: payWith, left, busy, bank, wallet }} tips={hasTool(staff, 'bar_flow')} onCancel={() => setAction(null)} onSave={(m, a, ref, tip) => run((p_key) => rpc('take_payment', { p_order_id: r.id, p_method: m, p_amount: a, p_reference: ref || null, p_key, p_tip: tip }), 'Payment recorded.')} />}
       {action === 'link' && <PayLink kind="order" id={r.id} phone={r.customer?.phone} business={staff.businessName} onPaid={() => refresh().then((n) => onChanged?.(n))} onClose={() => setAction(null)} />}
       {action === 'discount' && <DiscountForm {...{ r, busy }} onCancel={() => setAction(null)} onCode={(c) => run(() => rpc('use_voucher', { p_order_id: r.id, p_code: c }), 'Code used.')} onSave={(t, v, why) => (v > 0 ? ask('discount', { type: t, value: v, reason: why }, why, 'Discount applied.') : run(() => rpc('discount_order', { p_order_id: r.id, p_type: t, p_value: v, p_reason: why }), 'Discount removed.'))} />}
       {action === 'rename' && <RenameForm {...{ r, busy }} onCancel={() => setAction(null)} onSave={(name) => run(() => rpc('rename_ticket', { p_order_id: r.id, p_label: name }), 'Renamed.')} />}
       {action === 'move' && <MoveForm {...{ r, busy, setError }} onCancel={() => setAction(null)} onSave={(lines, to, name) => run(() => rpc('move_order_lines', { p_order_id: r.id, p_lines: lines, p_to_order_id: to, p_label: name }), 'Items moved.')} />}
       {action === 'void' && <VoidForm direct={isFinance} {...{ r, busy, setError }} onCancel={() => setAction(null)} onSave={(lines, why, restock) => ask('void', { lines, reason: why, restock }, why, 'Voided.')} />}
       {action === 'refund' && <RefundForm {...{ r, busy, direct: isFinance, methods: refundWith }} onCancel={() => setAction(null)} onSave={(a, m, why, back) => ask('refund', { amount: a, method: m, reason: why, returns: back }, why, 'Refund recorded.')} />}
+      {action === 'exchange' && <ExchangeForm {...{ r, busy, methods }} onCancel={() => setAction(null)} onSave={async (returns, items, rest, why) => {
+        let next
+        if (!await save(async (p_key) => { next = await rpc('exchange_sale', { p_order_id: r.id, p_returns: returns, p_items: items, p_rest: rest, p_reason: why || null, p_key }) })) return
+        const owes = next.total - next.payments.filter((p) => p.status !== 'rejected').reduce((s, p) => s + Number(p.amount), 0)
+        setR(next); setOrderId(next.id); onChanged?.(next); setAction(owes > 0 ? 'pay' : null); setDone(owes > 0 ? `Exchanged. This is the new receipt, with ${naira(owes)} left to pay.` : 'Exchanged. This is the new receipt.')
+      }} />}
       {action === 'room' && <RoomPicker orderId={r.id} onClose={() => setAction(null)} onDone={(name) => { setAction(null); setDone(`Added to the bill of ${name}.`); refresh().then((n) => onChanged?.(n)) }} />}
       {action === 'deliver' && <DeliveryForm delivery={{ order_id: r.id, name: r.customer?.name, phone: r.customer?.phone, what: r.lines.map((l) => `${Number(l.qty)} × ${l.name}`).join(', ').slice(0, 500) }} onClose={() => setAction(null)} onDone={() => { setAction(null); setDone('Added to deliveries.') }} />}
       {action === 'account' && <AccountForm {...{ r, busy }} onCancel={() => setAction(null)} onSave={(c, due) => run(() => rpc('put_on_account', { p_order_id: r.id, p_customer_id: c, p_due: due || null }), 'Added to the customer’s account.')} />}
@@ -216,17 +239,19 @@ function GiftCode({ reference, onReference, onBalance }) {
 const submit = (fn) => (e) => { e.preventDefault(); fn() }
 const box = 'mt-3 p-4 bg-[var(--surface-2)] rounded-[var(--radius)]'
 
-function PayForm({ methods, left, busy, bank, wallet, onSave, onCancel }) {
+function PayForm({ methods, left, busy, bank, wallet, tips, onSave, onCancel }) {
+  const [tip, setTip] = useState('')
   const [ref, setRef] = useState('')
   const [method, setMethod] = useState(methods[0])
   const [amount, setAmount] = useState(String(left))
   return (
-    <form className={box} onSubmit={submit(() => onSave(method, Number(amount), ref))}>
+    <form className={box} onSubmit={submit(() => onSave(method, Number(amount), ref, tips && takesTip(method) ? Number(tip) || 0 : 0))}>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Paid by"><Select value={method} onChange={(e) => { setMethod(e.target.value); if (e.target.value === 'wallet') setAmount(String(Math.min(left, wallet))) }} className="capitalize">{methods.map((m) => <option key={m}>{m}</option>)}</Select></Field>
         <Field label="Amount" hint={`${naira(left)} left to pay`}><Input type="number" step="any" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} required /></Field>
       </div>
       <PayExtras {...{ method, bank, wallet }} reference={ref} onReference={setRef} onBalance={(n) => setAmount(String(Math.min(left, n)))} />
+      {tips && takesTip(method) && <div className="mt-3"><TipField value={tip} onChange={setTip} amount={amount} /></div>}
       <SaveBar busy={busy} label="Record payment" onCancel={onCancel} />
     </form>
   )
@@ -260,7 +285,7 @@ function RenameForm({ r, busy, onSave, onCancel }) {
   )
 }
 
-function LinePicker({ lines, picked, setPicked, max }) {
+export function LinePicker({ lines, picked, setPicked, max }) {
   return (
     <ul className="divide-y divide-[var(--line)] mb-3">
       {lines.map((l) => {
@@ -276,7 +301,7 @@ function LinePicker({ lines, picked, setPicked, max }) {
     </ul>
   )
 }
-const pickedLines = (picked) => Object.entries(picked).filter(([, q]) => q != null && q !== '').map(([id, qty]) => ({ id, qty: Number(qty) }))
+export const pickedLines = (picked) => Object.entries(picked).filter(([, q]) => q != null && q !== '').map(([id, qty]) => ({ id, qty: Number(qty) }))
 
 function MoveForm({ r, busy, setError, onSave, onCancel }) {
   const [picked, setPicked] = useState({})

@@ -4,6 +4,8 @@ import { rpc } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { isFloorOnly } from '@/lib/floor'
+import { sayError } from '@/lib/errors'
+import { keep, kept, unkeep } from '@/lib/keep'
 import { onSoundChange, play, setSoundOn, soundOn, soundReady, wakeSound } from '@/lib/sound'
 
 // Keeps every open screen up to date and repeats the sound until someone answers.
@@ -12,6 +14,7 @@ import { onSoundChange, play, setSoundOn, soundOn, soundReady, wakeSound } from 
 const FloorContext = createContext({ alerts: [], tick: 0, watch: () => () => {}, setStation: () => {}, answer: async () => {} })
 const RANK = ['late', 'returned', 'ready', 'new', 'payment']
 const REPEAT = 4000
+const REFUSED = ['P0001', '42501', 'PGRST301', 'PGRST303']
 const own = (staff) => (isFloorOnly(staff) ? (staff.permissions.bar && staff.permissions.kitchen ? 'all' : staff.permissions.bar ? 'bar' : staff.permissions.kitchen ? 'kitchen' : null) : null)
 
 export function FloorProvider({ children }) {
@@ -94,14 +97,24 @@ export function FloorProvider({ children }) {
 export const useFloor = () => useContext(FloorContext)
 
 // Loads something and keeps it fresh for as long as the page is open.
-export function useLive(fn, deps) {
+// With a name, it first shows what this screen showed last time, so it opens at once and works without internet.
+export function useLive(fn, deps, name) {
   const { tick, watch, bump } = useFloor()
-  const [state, setState] = useState({ data: null, error: null, loading: true })
+  const first = () => { const data = name ? kept(name) : null; return { data, error: null, loading: !data } }
+  const [state, setState] = useState(first)
   const latest = useRef(0)
+  const shown = useRef(name)
+  useEffect(() => { if (shown.current !== name) { shown.current = name; setState(first()) } }) // another table, another screen
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const run = useCallback(async () => {
     const id = ++latest.current
-    try { const data = await fn(); if (id === latest.current) setState({ data, error: null, loading: false }) } catch (e) { if (id === latest.current) setState((s) => ({ data: s.data, error: e.message, loading: false })) }
+    try { const data = await fn(); if (id === latest.current) { if (name && data) keep(name, data); setState({ data, error: null, loading: false }) } } catch (e) {
+      if (id !== latest.current) return
+      // The server said no to this person, so what the screen remembered must go too. Without internet it stays.
+      const refused = name && REFUSED.includes(e.code)
+      if (refused) unkeep(name)
+      setState((s) => ({ data: refused ? null : s.data, error: sayError(e), loading: false }))
+    }
   }, deps)
   useEffect(() => watch(), [watch])
   useEffect(() => { run(); return () => { latest.current++ } }, [run, tick])

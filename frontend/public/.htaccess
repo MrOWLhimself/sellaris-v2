@@ -18,7 +18,7 @@ AddType application/manifest+json .webmanifest
   Header set X-Frame-Options "SAMEORIGIN"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
   # Always check for a new version of the app...
-  <FilesMatch "\.(html|webmanifest)$|^(sw|registerSW)\.js$">
+  <FilesMatch "\.(html|webmanifest)$|^(sw|registerSW|push)\.js$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
   # ...but keep fingerprinted files.
